@@ -1,0 +1,13 @@
+<resources>
+    <string name="getting_started_language">Wika</string>
+    <string name="getting_started_title">Handa ka na!</string>
+    <string name="getting_started_body">Paano kita matutulungan ngayon?</string>
+    <string name="getting_started_aid_body">Alamin kung paano hugasan ang sugat.</string>
+    <string name="getting_started_center_body">Maghanap ayon sa bayan.</string>
+    <string name="getting_started_guide">Gabay sa rabies</string>
+    <string name="getting_started_guide_body">Mga post ng Health Office.</string>
+    <string name="getting_started_replay">Ulitin ang tour</string>
+    <string name="getting_started_home">Pumunta sa Home</string>
+    <string name="getting_started_pending">Hindi pa available ang %1$s.</string>
+    <string name="getting_started_home_label">Home</string>
+</resources>

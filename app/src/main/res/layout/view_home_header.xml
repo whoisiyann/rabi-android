@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginHorizontal="20dp"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:id="@+id/town"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="44dp"
+            android:paddingVertical="6dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_soft"
+            android:paddingHorizontal="@dimen/home_town_padding">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                app:srcCompat="@drawable/ic_rabi_map_pin"
+                android:contentDescription="@null"
+                app:tint="@color/rabi_brown" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="@string/location_region"
+                android:textStyle="bold"
+                android:textColor="@color/rabi_brown"
+                android:gravity="center"
+                android:layout_weight="1" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                app:srcCompat="@drawable/ic_rabi_chevron_down"
+                android:contentDescription="@null"
+                app:tint="@color/rabi_brown" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="@dimen/home_toolbar_gap"
+            android:layout_height="1dp" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/notifications"
+            style="@style/Widget.Rabi.NavIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            app:srcCompat="@drawable/ic_rabi_bell"
+            android:contentDescription="@string/home_notifications"
+            app:tint="@color/rabi_progress"
+            android:enabled="false" />
+
+        <Space
+            android:layout_width="6dp"
+            android:layout_height="1dp" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/settings"
+            style="@style/Widget.Rabi.NavIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            app:srcCompat="@drawable/ic_rabi_settings"
+            android:contentDescription="@string/home_settings"
+            app:tint="@color/rabi_progress"
+            android:enabled="false" />
+    </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/today"
+        style="@style/Widget.Rabi.OnboardingText.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="11dp"
+        android:textSize="12sp"
+        android:minHeight="16dp" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/greeting"
+        style="@style/Widget.Rabi.OnboardingText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/rabi_ink"
+        android:letterSpacing="-0.021"
+        android:textSize="25sp"
+        app:lineHeight="31sp"
+        android:gravity="center_vertical"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="3dp"
+        android:minHeight="32dp" />
+
+    <Space
+        android:layout_width="1dp"
+        android:layout_height="7dp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="150dp">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="56dp"
+            android:background="@color/rabi_accent" />
+
+        <FrameLayout
+            android:layout_width="124dp"
+            android:layout_height="150dp"
+            android:layout_gravity="center_vertical|start">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="124dp"
+                android:layout_height="190dp"
+                app:srcCompat="@drawable/rabi_calm"
+                android:contentDescription="@null"
+                android:layout_gravity="top|start" />
+        </FrameLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            app:srcCompat="@drawable/ic_rabi_pointer"
+            android:contentDescription="@null"
+            android:layout_marginStart="94dp"
+            android:layout_gravity="center_vertical"
+            android:translationY="14dp"
+            app:tint="@color/rabi_bubble" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginStart="129dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="29dp"
+            android:layout_marginBottom="19dp"
+            android:minHeight="102dp"
+            android:paddingHorizontal="15dp"
+            android:paddingVertical="8dp"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_home_bubble">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:gravity="center_vertical"
+                android:textColor="@color/rabi_brown"
+                android:textStyle="bold"
+                android:minHeight="20dp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_advice"
+                android:gravity="center_vertical"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rabi_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="76dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="2dp"
+                android:contentDescription="@string/app_name"
+                app:srcCompat="@drawable/rabi_wordmark"
+                app:tint="@color/rabi_brand" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/change_language"
+                style="@style/Widget.Rabi.TextButton.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="92dp"
+                android:text="@string/getting_started_language" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/getting_started_art_width"
+            android:layout_height="@dimen/getting_started_art_height"
+            android:layout_marginTop="@dimen/getting_started_art_margin"
+            android:contentDescription="@null"
+            app:srcCompat="@drawable/rabi_happy" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Title.Display"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="38dp"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="@string/getting_started_title" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="24dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/getting_started_body" />
+
+        <include
+            android:id="@+id/aid_shortcut"
+            layout="@layout/view_getting_started_shortcut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" />
+
+        <include
+            android:id="@+id/center_shortcut"
+            layout="@layout/view_getting_started_shortcut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <include
+            android:id="@+id/guide_shortcut"
+            layout="@layout/view_getting_started_shortcut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="18dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/replay_tour"
+                style="@style/Widget.Rabi.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="140"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="5dp"
+                android:text="@string/getting_started_replay" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/go_home"
+                style="@style/Widget.Rabi.PrimaryButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="202"
+                android:text="@string/getting_started_home" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

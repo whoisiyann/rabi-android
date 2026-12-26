@@ -46,7 +46,7 @@
     <string name="location_manual">Choose a city or town instead</string>
     <string name="location_disclaimer_title">Before you start</string>
     <string name="location_disclaimer">Rabi provides first-aid information. It can’t replace an assessment by a doctor or nurse.</string>
-    <string name="location_continue">Continue to Home</string>
+    <string name="location_continue">Continue</string>
     <string name="location_region">Pangasinan</string>
     <string name="aid_care_title">Get medical care right away</string>
     <string name="aid_care_text">Go to an animal bite treatment center or the nearest health facility. A clinician can check what treatment you need.</string>

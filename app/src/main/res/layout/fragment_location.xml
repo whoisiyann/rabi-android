@@ -197,12 +197,11 @@
         </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/home"
+            android:id="@+id/continue_setup"
             style="@style/Widget.Rabi.PrimaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/location_continue"
-            android:enabled="false"
             android:layout_marginTop="7dp"
             android:layout_marginBottom="15dp" />
     </LinearLayout>

@@ -11,6 +11,7 @@ class LocationFragment : Fragment(R.layout.fragment_location) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentLocationBinding.bind(view)
         binding.root.applyOnboardingInsets()
+        binding.continueSetup.setOnClickListener { openScreen(R.id.getting_started) }
         binding.up.setOnClickListener { findNavController().popBackStack() }
     }
 }

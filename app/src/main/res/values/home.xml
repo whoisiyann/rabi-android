@@ -1,0 +1,18 @@
+<resources>
+    <string name="home_morning">Good morning, <b>Friend!</b></string>
+    <string name="home_afternoon">Good afternoon, <b>Friend!</b></string>
+    <string name="home_evening">Good evening, <b>Friend!</b></string>
+    <string name="home_notifications">Notifications</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_advice">Bitten or scratched? Get medical care right away.</string>
+    <string name="home_check_body">Answer 3 quick questions to see what to do next.</string>
+    <string name="home_start_check">Start check</string>
+    <string name="home_queue">My queue</string>
+    <string name="home_queue_empty">No active queue number</string>
+    <string name="home_office">Health Office</string>
+    <string name="home_topic">Myth vs. fact</string>
+    <string name="home_post">Read verified rabies information</string>
+    <string name="home_guide">Guide</string>
+    <string name="home_summary">Summary</string>
+    <string name="home_centers">Centers</string>
+</resources>

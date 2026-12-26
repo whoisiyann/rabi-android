@@ -29,4 +29,14 @@
         android:id="@+id/location"
         android:name="com.rabicheck.app.ui.onboarding.LocationFragment"
         tools:layout="@layout/fragment_location" />
+
+    <fragment
+        android:id="@+id/getting_started"
+        android:name="com.rabicheck.app.ui.onboarding.GettingStartedFragment"
+        tools:layout="@layout/fragment_getting_started" />
+
+    <fragment
+        android:id="@+id/home"
+        android:name="com.rabicheck.app.ui.home.HomeFragment"
+        tools:layout="@layout/fragment_home" />
 </navigation>

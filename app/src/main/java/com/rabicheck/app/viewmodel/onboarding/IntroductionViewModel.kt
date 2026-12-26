@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 
 enum class IntroductionPhase(val timeoutMillis: Long?) {
     SPLASH(1_050),
-    MEET(750),
+    MEET(null),
     WELCOME(null),
 }
 

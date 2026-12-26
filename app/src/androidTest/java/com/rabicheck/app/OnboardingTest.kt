@@ -2,6 +2,8 @@ package com.rabicheck.app
 
 import android.os.SystemClock
 import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
@@ -12,17 +14,87 @@ import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rabicheck.app.data.repository.OnboardingPreferences
 import org.hamcrest.CoreMatchers.not
+import org.junit.After
+import org.junit.Assert.assertSame
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class OnboardingTest {
+    private val preferences = OnboardingPreferences(InstrumentationRegistry.getInstrumentation().targetContext)
+    private var previousCompletion = false
+
+    @Before
+    fun startFresh() {
+        previousCompletion = preferences.completed
+        preferences.completed = false
+    }
+
+    @After
+    fun restoreCompletion() {
+        preferences.completed = previousCompletion
+    }
+
+    @Test
+    fun languageSwitchKeepsWelcomeAttached() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet)
+            lateinit var title: TextView
+            scenario.onActivity { title = it.findViewById(R.id.welcome_title) }
+            val original = AppCompatDelegate.getApplicationLocales()
+            try {
+                for (language in listOf(R.id.filipino, R.id.english)) {
+                    tap(language)
+                    val deadline = SystemClock.uptimeMillis() + 5_000
+                    while (true) {
+                        var updated = false
+                        scenario.onActivity {
+                            assertSame(title, it.findViewById<View>(R.id.welcome_title))
+                            val tag = it.resources.configuration.locales[0].language
+                            updated = tag == (if (language == R.id.filipino) "fil" else "en") &&
+                                title.text == it.getString(R.string.welcome_title)
+                        }
+                        if (updated) break
+                        if (SystemClock.uptimeMillis() >= deadline) fail("Language switch timed out")
+                        SystemClock.sleep(50)
+                    }
+                    visible(R.string.start_tour)
+                    visible(R.string.aid_shortcut)
+                }
+            } finally {
+                scenario.onActivity { AppCompatDelegate.setApplicationLocales(original) }
+            }
+        }
+    }
+
+    @Test
+    fun meetWaitsForTapEvenAfterHelpAndRecreation() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            SystemClock.sleep(1_200)
+            visible(R.string.meet_hint)
+            tap(R.id.first_aid)
+            visible(R.string.aid_heading)
+            pressBack()
+            visible(R.string.meet_hint)
+            scenario.recreate()
+            visible(R.string.meet_hint)
+            scenario.continueToWelcome(R.id.brand)
+            visible(R.string.welcome_title)
+        }
+    }
+
     @Test
     fun tourRestoresProgressAndReturnsFromHelpBeforeFinish() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.awaitWelcome()
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet)
             tap(R.id.start_tour)
             visible(R.string.tour_check_title)
             tap(R.id.next)
@@ -59,7 +131,8 @@ class OnboardingTest {
     @Test
     fun skipFromWelcomeOrTourStopsBeforePermissions() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.awaitWelcome()
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet_hint)
             tap(R.id.first_aid)
             visible(R.string.aid_heading)
             pressBack()
@@ -75,23 +148,72 @@ class OnboardingTest {
         }
     }
 
-    private fun ActivityScenario<MainActivity>.awaitWelcome() {
+    @Test
+    fun gettingStartedReturnsFromHelpAndResetsReplay() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet)
+            tap(R.id.skip_tour)
+            tap(R.id.continue_setup)
+            visible(R.string.getting_started_title)
+            tap(R.id.aid_shortcut)
+            visible(R.string.aid_heading)
+            pressBack()
+            visible(R.string.getting_started_title)
+            tap(R.id.change_language)
+            visible(R.string.welcome_title)
+            tap(R.id.skip_tour)
+            tap(R.id.continue_setup)
+            scenario.recreate()
+            visible(R.string.getting_started_title)
+            tap(R.id.replay_tour)
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            visible(R.string.meet_hint)
+        }
+    }
+
+    @Test
+    fun completedTourOpensHomeOnReturn() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet)
+            tap(R.id.skip_tour)
+            tap(R.id.continue_setup)
+            tap(R.id.go_home)
+            visible(R.string.home_queue)
+            tap(R.id.first_aid)
+            visible(R.string.aid_heading)
+            pressBack()
+            visible(R.string.home_queue)
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.greeting)
+            visible(R.string.home_queue)
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.continueToWelcome(target: Int) {
+        tap(target)
+        awaitTransition(R.id.meet, R.id.welcome)
+    }
+
+    private fun ActivityScenario<MainActivity>.awaitTransition(from: Int, to: Int) {
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (SystemClock.uptimeMillis() < deadline) {
             var ready = false
             onActivity {
-                ready = it.findViewById<View>(R.id.welcome)?.isShown == true &&
-                    it.findViewById<View>(R.id.meet)?.isShown == false
+                ready = it.findViewById<View>(to)?.isShown == true &&
+                    it.findViewById<View>(from)?.isShown != true
             }
             if (ready) return
             SystemClock.sleep(50)
         }
-        fail("Welcome did not appear automatically")
+        fail("Introduction transition timed out")
     }
 
     private fun assertLocationPreview() {
         visible(R.string.location_heading)
-        for (button in listOf(R.id.allow_location, R.id.manual_location, R.id.home)) {
+        for (button in listOf(R.id.allow_location, R.id.manual_location)) {
             onView(withId(button)).check(matches(not(isEnabled())))
         }
     }

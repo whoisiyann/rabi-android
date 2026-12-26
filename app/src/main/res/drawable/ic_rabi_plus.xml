@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="30"
+    android:viewportHeight="30">
+    <path
+        android:pathData="M15,6V24 M6,15H24"
+        android:strokeColor="@color/rabi_button_ink"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+</vector>

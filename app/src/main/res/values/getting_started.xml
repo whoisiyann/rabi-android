@@ -1,0 +1,13 @@
+<resources>
+    <string name="getting_started_language">Language</string>
+    <string name="getting_started_title">You’re all set!</string>
+    <string name="getting_started_body">How can I help you today?</string>
+    <string name="getting_started_aid_body">See how to wash the wound.</string>
+    <string name="getting_started_center_body">Search by city or town.</string>
+    <string name="getting_started_guide">Rabies guide</string>
+    <string name="getting_started_guide_body">Read Health Office posts.</string>
+    <string name="getting_started_replay">Replay tour</string>
+    <string name="getting_started_home">Go to Home</string>
+    <string name="getting_started_pending">%1$s is not available yet.</string>
+    <string name="getting_started_home_label">Home</string>
+</resources>

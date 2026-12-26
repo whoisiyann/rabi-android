@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="getting_started_art_width">165dp</dimen>
+    <dimen name="getting_started_art_height">201.49dp</dimen>
+    <dimen name="getting_started_art_margin">40dp</dimen>
+</resources>

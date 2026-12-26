@@ -97,6 +97,7 @@
                         style="@style/Widget.Rabi.OnboardingText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:id="@+id/welcome_body"
                         android:text="@string/welcome_body"
                         android:gravity="center"
                         android:layout_marginHorizontal="29dp"
@@ -177,15 +178,15 @@
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/meet_mascot"
                     android:layout_width="262dp"
-                    android:layout_height="401dp"
+                    android:layout_height="401.41dp"
                     app:srcCompat="@drawable/rabi_calm"
                     android:contentDescription="@null"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toTopOf="@id/meet_hint"
-                    android:translationX="-54dp"
-                    android:translationY="7dp"
-                    android:rotation="26" />
+                    android:translationX="-125.14dp"
+                    android:translationY="0.43dp"
+                    android:rotation="30.565" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/meet_hint"

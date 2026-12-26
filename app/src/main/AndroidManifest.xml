@@ -20,6 +20,7 @@
         </service>
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection|screenLayout"
             android:exported="true"
             android:theme="@style/Theme.Rabi.Launch"
             android:windowSoftInputMode="adjustResize">

@@ -37,6 +37,7 @@ internal fun Fragment.openScreen(@IdRes destination: Int) {
     if (!isResumed || entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
 
     controller.navigate(destination, null, navOptions {
+        if (destination == R.id.home) popUpTo(R.id.intro) { inclusive = true }
         anim {
             enter = R.anim.onboarding_in
             exit = R.anim.onboarding_out

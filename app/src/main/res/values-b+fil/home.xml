@@ -1,0 +1,18 @@
+<resources>
+    <string name="home_morning">Magandang umaga, <b>Kaibigan!</b></string>
+    <string name="home_afternoon">Magandang hapon, <b>Kaibigan!</b></string>
+    <string name="home_evening">Magandang gabi, <b>Kaibigan!</b></string>
+    <string name="home_notifications">Mga abiso</string>
+    <string name="home_settings">Mga setting</string>
+    <string name="home_advice">Nakagat o nakalmot? Magpatingin agad sa klinika.</string>
+    <string name="home_check_body">Sagutin ang 3 tanong para malaman ang susunod na hakbang.</string>
+    <string name="home_start_check">Magsuri</string>
+    <string name="home_queue">Pila ko</string>
+    <string name="home_queue_empty">Wala pang numero sa pila</string>
+    <string name="home_office">Health Office</string>
+    <string name="home_topic">Tama o mali</string>
+    <string name="home_post">Basahin ang impormasyon tungkol sa rabies</string>
+    <string name="home_guide">Gabay</string>
+    <string name="home_summary">Buod</string>
+    <string name="home_centers">Klinika</string>
+</resources>

@@ -3,6 +3,7 @@ package com.rabicheck.app.viewmodel.onboarding
 import androidx.lifecycle.SavedStateHandle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,7 +16,8 @@ class OnboardingViewModelTest {
         intro.advance(IntroductionPhase.SPLASH)
         intro.advance(IntroductionPhase.SPLASH)
         assertEquals(IntroductionPhase.MEET, intro.phase.value)
-        assertEquals(750L, intro.phase.value.timeoutMillis)
+        assertNull(intro.phase.value.timeoutMillis)
+        assertEquals(IntroductionPhase.MEET, IntroductionViewModel(saved).phase.value)
         intro.advance(IntroductionPhase.MEET)
         intro.advance(IntroductionPhase.MEET)
         assertEquals(IntroductionPhase.WELCOME, IntroductionViewModel(saved).phase.value)

@@ -1,5 +1,6 @@
 package com.rabicheck.app.ui.onboarding
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -18,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
 import com.rabicheck.app.R
+import com.rabicheck.app.data.repository.OnboardingPreferences
 import com.rabicheck.app.databinding.FragmentIntroductionBinding
 import com.rabicheck.app.viewmodel.onboarding.IntroductionPhase
 import com.rabicheck.app.viewmodel.onboarding.IntroductionViewModel
@@ -38,15 +40,20 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         binding.startTour.setOnClickListener { openScreen(R.id.tour) }
         binding.welcomeArt.setOnClickListener { openScreen(R.id.tour) }
         binding.skipTour.setOnClickListener { openScreen(R.id.location) }
-        val filipino = resources.configuration.locales[0].language in setOf("fil", "tl")
-        binding.english.bindLanguage("en", !filipino)
-        binding.filipino.bindLanguage("fil", filipino)
+        binding.english.bindLanguage("en")
+        binding.filipino.bindLanguage("fil")
+        binding.renderLanguage()
 
+        val preferences = OnboardingPreferences(requireContext())
         var shown = model.phase.value
         binding.render(shown, animate = false)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 model.phase.collectLatest { phase ->
+                    if (phase == IntroductionPhase.MEET && preferences.completed) {
+                        openScreen(R.id.home)
+                        return@collectLatest
+                    }
                     if (shown != phase) binding.render(phase, animate = true)
                     shown = phase
                     phase.timeoutMillis?.let {
@@ -58,13 +65,44 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         }
     }
 
-    private fun MaterialButton.bindLanguage(tag: String, selected: Boolean) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val binding = FragmentIntroductionBinding.bind(view ?: return)
+        if (binding.welcomeTitle.text == getString(R.string.welcome_title)) return
+        binding.renderLanguage()
+        if (binding.welcome.isVisible) {
+            with(binding) {
+                listOf(firstAid, welcomeTitle, welcomeBody, startTour, skipTour).forEach {
+                    it.alpha = 0.65f
+                    it.animate().alpha(1f).setDuration(180)
+                }
+            }
+        }
+    }
+
+    private fun MaterialButton.bindLanguage(tag: String) {
         isSaveEnabled = false
-        isChecked = selected
-        if (selected) setIconResource(R.drawable.ic_rabi_check)
         setOnClickListener {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         }
+    }
+
+    private fun FragmentIntroductionBinding.renderLanguage() {
+        val isFilipino = resources.configuration.locales[0].language in setOf("fil", "tl")
+        english.showSelection(!isFilipino)
+        filipino.showSelection(isFilipino)
+        firstAid.setText(R.string.aid_shortcut)
+        meetHint.setText(R.string.meet_hint)
+        meet.contentDescription = meetHint.text
+        welcomeTitle.setText(R.string.welcome_title)
+        welcomeBody.setText(R.string.welcome_body)
+        startTour.setText(R.string.start_tour)
+        skipTour.setText(R.string.skip_tour)
+    }
+
+    private fun MaterialButton.showSelection(selected: Boolean) {
+        isChecked = selected
+        setIconResource(if (selected) R.drawable.ic_rabi_check else 0)
     }
 
     private fun FragmentIntroductionBinding.render(phase: IntroductionPhase, animate: Boolean) {
@@ -79,6 +117,7 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
 
         introduction.isInvisible = isSplash
         introduction.isClickable = phase == IntroductionPhase.MEET
+        splash.root.isClickable = isSplash
         if (animate && phase == IntroductionPhase.MEET) {
             splash.root.animate().alpha(0f).setDuration(200)
                 .setInterpolator(DecelerateInterpolator())
