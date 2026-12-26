@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/onboarding"
+    app:startDestination="@id/intro">
+
+    <fragment
+        android:id="@+id/intro"
+        android:name="com.rabicheck.app.ui.onboarding.IntroductionFragment"
+        tools:layout="@layout/fragment_introduction" />
+
+    <fragment
+        android:id="@+id/tour"
+        android:name="com.rabicheck.app.ui.onboarding.TourFragment"
+        tools:layout="@layout/fragment_tour" />
+
+    <fragment
+        android:id="@+id/aid"
+        android:name="com.rabicheck.app.ui.onboarding.FirstAidFragment"
+        tools:layout="@layout/fragment_first_aid" />
+
+    <dialog
+        android:id="@+id/queue"
+        android:name="com.rabicheck.app.ui.onboarding.QueueDialogFragment"
+        tools:layout="@layout/dialog_queue" />
+
+    <fragment
+        android:id="@+id/location"
+        android:name="com.rabicheck.app.ui.onboarding.LocationFragment"
+        tools:layout="@layout/fragment_location" />
+</navigation>

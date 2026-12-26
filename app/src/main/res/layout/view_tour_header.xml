@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingHorizontal="24dp"
+    android:gravity="center_vertical">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="18dp"
+        android:max="4"
+        app:indicatorColor="@color/rabi_progress"
+        app:indicatorTrackGapSize="0dp"
+        app:trackStopIndicatorSize="0dp"
+        app:trackColor="@color/rabi_track"
+        app:trackThickness="6dp"
+        app:trackCornerRadius="3dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/skip"
+        style="@style/Widget.Rabi.TextButton.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="@dimen/tour_skip_width"
+        android:text="@string/tour_skip" />
+</LinearLayout>

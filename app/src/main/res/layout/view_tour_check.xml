@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="18dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tour_picture_height"
+        android:layout_marginTop="@dimen/tour_picture_top">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/tour_picture_size"
+            android:layout_height="@dimen/tour_picture_size"
+            app:srcCompat="@drawable/rabi_first_aid_kit"
+            android:contentDescription="@null"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="1dp"
+            android:translationX="@dimen/kit_shift" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_art_fade" />
+    </FrameLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.OnboardingText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/tour_check_title"
+        android:layout_marginTop="27dp"
+        android:layout_marginHorizontal="32dp"
+        android:gravity="start" />
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.OnboardingText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/tour_check_body"
+        android:layout_marginTop="13dp"
+        android:layout_marginHorizontal="32dp"
+        android:gravity="start" />
+</LinearLayout>

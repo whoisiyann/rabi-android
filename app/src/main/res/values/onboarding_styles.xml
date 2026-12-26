@@ -1,0 +1,122 @@
+<resources>
+    <style name="Widget.Rabi.OnboardingText" parent="Widget.AppCompat.TextView">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/rabi_sub</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="lineHeight">24sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Title">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="android:letterSpacing">-0.021</item>
+        <item name="lineHeight">32sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Title.Display">
+        <item name="android:textSize">32sp</item>
+        <item name="android:letterSpacing">-0.025</item>
+        <item name="lineHeight">38sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Title.Heading">
+        <item name="android:textSize">22sp</item>
+        <item name="android:letterSpacing">-0.016</item>
+        <item name="lineHeight">28sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Strong">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="lineHeight">22sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Caption">
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">20sp</item>
+    </style>
+
+    <style name="Widget.Rabi.OnboardingText.Caption.Label">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.054</item>
+        <item name="lineHeight">16sp</item>
+    </style>
+
+    <style name="Widget.Rabi.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">54dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Rabi.Action</item>
+        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:maxLines">5</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">7dp</item>
+        <item name="iconTint">@color/rabi_brown</item>
+    </style>
+
+    <style name="Widget.Rabi.TextButton.Small">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/rabi_sub</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Widget.Rabi.TextButton.Small.Aid">
+        <item name="android:minWidth">152dp</item>
+        <item name="android:textColor">@color/rabi_brown</item>
+        <item name="backgroundTint">@color/rabi_soft</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="icon">@drawable/ic_rabi_plus_circle</item>
+        <item name="android:text">@string/aid_shortcut</item>
+    </style>
+
+    <style name="Widget.Rabi.TextButton.Small.Language">
+        <item name="android:textColor">@color/language_text</item>
+        <item name="backgroundTint">@color/language_fill</item>
+        <item name="strokeColor">@color/language_border</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="android:checkable">true</item>
+        <item name="toggleCheckedStateOnClick">false</item>
+    </style>
+
+    <style name="Widget.Rabi.Question" parent="Widget.Rabi.TextButton">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:minHeight">68dp</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="backgroundTint">@color/rabi_panel</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="icon">@drawable/ic_rabi_chevron</item>
+        <item name="iconGravity">end</item>
+    </style>
+
+    <style name="Widget.Rabi.NavIcon" parent="Widget.AppCompat.ImageButton">
+        <item name="android:background">@drawable/bg_nav_icon</item>
+        <item name="android:foreground">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="tint">@color/rabi_ink</item>
+        <item name="srcCompat">@drawable/ic_rabi_back</item>
+        <item name="android:contentDescription">@string/tour_back</item>
+    </style>
+
+    <style name="Widget.Rabi.IconTile" parent="">
+        <item name="android:padding">11dp</item>
+        <item name="android:background">@drawable/bg_icon_tile</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:contentDescription">@null</item>
+    </style>
+</resources>

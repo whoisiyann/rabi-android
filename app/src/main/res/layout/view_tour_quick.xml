@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="154dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:layout_marginTop="@dimen/quick_top">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="202dp"
+            android:layout_height="146dp"
+            app:srcCompat="@drawable/rabi_eyes"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="82dp"
+            android:layout_height="42dp"
+            android:orientation="horizontal"
+            android:layout_gravity="top"
+            android:layout_marginTop="37dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_typing"
+            android:gravity="center">
+
+            <View
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/typing_dot"
+                android:alpha="0.45"
+                android:layout_marginStart="0dp" />
+
+            <View
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/typing_dot"
+                android:alpha="0.68"
+                android:layout_marginStart="8dp" />
+
+            <View
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/typing_dot"
+                android:alpha="1"
+                android:layout_marginStart="8dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.OnboardingText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/quick_title"
+        android:layout_marginTop="27dp"
+        android:gravity="center"
+        android:layout_marginHorizontal="30dp" />
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.OnboardingText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/quick_body"
+        android:layout_marginTop="13dp"
+        android:gravity="center"
+        android:layout_marginHorizontal="30dp" />
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.OnboardingText.Caption.Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/quick_questions"
+        android:layout_marginTop="39dp"
+        android:layout_marginHorizontal="24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_wash"
+        style="@style/Widget.Rabi.Question"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/quick_wash"
+        android:layout_marginTop="10dp"
+        android:layout_marginHorizontal="24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_queue"
+        style="@style/Widget.Rabi.Question"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/quick_queue"
+        android:layout_marginTop="10dp"
+        android:layout_marginHorizontal="24dp" />
+</LinearLayout>

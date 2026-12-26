@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/introduction"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/intro_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="24dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/brand"
+                android:layout_width="76dp"
+                android:layout_height="34dp"
+                app:srcCompat="@drawable/rabi_wordmark"
+                android:contentDescription="@string/app_name"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="8dp"
+                app:tint="@color/rabi_brand" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/first_aid"
+                style="@style/Widget.Rabi.TextButton.Small.Aid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/stage"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/welcome"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:visibility="invisible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal"
+                    android:paddingBottom="14dp">
+
+                    <FrameLayout
+                        android:id="@+id/welcome_art"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/welcome_art_height"
+                        android:layout_marginTop="@dimen/welcome_art_top"
+                        android:importantForAccessibility="no">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/welcome_mascot"
+                            android:layout_width="@dimen/welcome_mascot_width"
+                            android:layout_height="@dimen/welcome_mascot_height"
+                            app:srcCompat="@drawable/rabi_calm"
+                            android:contentDescription="@null"
+                            android:layout_gravity="top|center_horizontal" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:layout_gravity="bottom"
+                            android:background="@drawable/bg_art_fade" />
+                    </FrameLayout>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/welcome_title"
+                        style="@style/Widget.Rabi.OnboardingText.Title.Display"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/welcome_title"
+                        android:gravity="center"
+                        android:layout_marginTop="22dp"
+                        android:layout_marginHorizontal="22dp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.Rabi.OnboardingText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/welcome_body"
+                        android:gravity="center"
+                        android:layout_marginHorizontal="29dp"
+                        android:layout_marginTop="12dp" />
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="16dp"
+                        android:layout_marginTop="33dp">
+
+                        <LinearLayout
+                            android:id="@+id/languages"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintWidth_max="294dp"
+                            android:padding="4dp"
+                            android:baselineAligned="false"
+                            android:background="@drawable/bg_language">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/english"
+                                style="@style/Widget.Rabi.TextButton.Small.Language"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/language_english" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/filipino"
+                                style="@style/Widget.Rabi.TextButton.Small.Language"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/language_filipino"
+                                android:layout_marginStart="4dp" />
+                        </LinearLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <Space
+                        android:layout_width="1dp"
+                        android:layout_height="0dp"
+                        android:layout_marginTop="20dp"
+                        android:layout_weight="1" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/start_tour"
+                        style="@style/Widget.Rabi.PrimaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/start_tour"
+                        android:layout_marginHorizontal="24dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/skip_tour"
+                        style="@style/Widget.Rabi.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:layout_marginHorizontal="24dp"
+                        android:text="@string/skip_tour" />
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/meet"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/meet_hint">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/meet_mascot"
+                    android:layout_width="262dp"
+                    android:layout_height="401dp"
+                    app:srcCompat="@drawable/rabi_calm"
+                    android:contentDescription="@null"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toTopOf="@id/meet_hint"
+                    android:translationX="-54dp"
+                    android:translationY="7dp"
+                    android:rotation="26" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/meet_hint"
+                    style="@style/Widget.Rabi.OnboardingText.Caption"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:text="@string/meet_hint"
+                    android:gravity="center"
+                    android:textStyle="bold"
+                    android:minHeight="48dp"
+                    android:importantForAccessibility="no"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:layout_marginBottom="@dimen/meet_hint_margin" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <include
+        android:id="@+id/splash"
+        layout="@layout/view_splash" />
+</FrameLayout>

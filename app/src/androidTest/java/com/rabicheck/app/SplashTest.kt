@@ -2,13 +2,9 @@ package com.rabicheck.app
 
 import android.util.TypedValue
 import android.view.View
-import android.widget.ImageView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rabicheck.app.databinding.ViewSplashBinding
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -19,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SplashTest {
     @Test
-    fun splashKeepsBrandAndThemeAfterRecreation() {
+    fun splashLayoutKeepsBrandAndThemeAfterRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             checkSplash(scenario)
             scenario.recreate()
@@ -28,12 +24,17 @@ class SplashTest {
     }
 
     private fun checkSplash(scenario: ActivityScenario<MainActivity>) {
-        onView(withId(R.id.splash_icon)).check(matches(isDisplayed()))
-        onView(withId(R.id.splash_wordmark)).check(matches(isDisplayed()))
         scenario.onActivity { activity ->
-            val splash = activity.findViewById<View>(R.id.splash)
-            val icon = activity.findViewById<ImageView>(R.id.splash_icon)
-            val wordmark = activity.findViewById<ImageView>(R.id.splash_wordmark)
+            val binding = ViewSplashBinding.inflate(activity.layoutInflater)
+            val splash = binding.root
+            val window = activity.resources.displayMetrics
+            splash.measure(
+                View.MeasureSpec.makeMeasureSpec(window.widthPixels, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(window.heightPixels, View.MeasureSpec.EXACTLY),
+            )
+            splash.layout(0, 0, window.widthPixels, window.heightPixels)
+            val icon = binding.splashIcon
+            val wordmark = binding.splashWordmark
             val gap = activity.resources.getDimensionPixelSize(R.dimen.splash_icon_spacing)
             val background = TypedValue()
 

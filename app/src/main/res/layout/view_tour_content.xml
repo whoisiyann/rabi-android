@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ViewFlipper
+        android:id="@+id/steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <include
+            android:id="@+id/check"
+            layout="@layout/view_tour_check" />
+
+        <include
+            android:id="@+id/find"
+            layout="@layout/view_tour_find" />
+
+        <include
+            android:id="@+id/share"
+            layout="@layout/view_tour_share" />
+
+        <include
+            android:id="@+id/quick"
+            layout="@layout/view_tour_quick" />
+    </ViewFlipper>
+</androidx.core.widget.NestedScrollView>

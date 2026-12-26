@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_answer"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="26dp"
+        android:minHeight="346dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:minHeight="76dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="48dp"
+                android:layout_height="35dp"
+                app:srcCompat="@drawable/rabi_avatar"
+                android:contentDescription="@null" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Strong"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:textColor="@color/rabi_brown"
+                android:text="@string/app_name" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/close"
+                style="@style/Widget.Rabi.NavIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                app:srcCompat="@drawable/ic_rabi_close"
+                android:contentDescription="@string/queue_close" />
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/quick_queue" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/queue_answer"
+            android:layout_marginTop="12dp" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="22dp"
+            android:layout_weight="1" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/dismiss_answer"
+            style="@style/Widget.Rabi.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/queue_dismiss" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

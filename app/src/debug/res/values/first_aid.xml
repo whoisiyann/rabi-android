@@ -1,0 +1,8 @@
+<resources>
+    <string name="aid_preview">Preview only · Pending clinical review</string>
+    <string name="aid_title">Wash the wound now</string>
+    <string name="aid_wash_title">Wash for at least 15 minutes</string>
+    <string name="aid_wash_text">Use soap and plenty of running water to wash the wound thoroughly.</string>
+    <string name="step_one" translatable="false">1</string>
+    <string name="step_two" translatable="false">2</string>
+</resources>

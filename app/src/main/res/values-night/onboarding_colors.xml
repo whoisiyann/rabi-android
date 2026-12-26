@@ -1,0 +1,16 @@
+<resources>
+    <color name="rabi_paper">#0E0E0E</color>
+    <color name="rabi_paper_clear">#000E0E0E</color>
+    <color name="rabi_brown">#E7C7A8</color>
+    <color name="rabi_soft">#383029</color>
+    <color name="rabi_track">#343434</color>
+    <color name="rabi_panel">#212121</color>
+    <color name="rabi_mint">#21372A</color>
+    <color name="rabi_green">#A5D5AE</color>
+    <color name="rabi_ice">#1F3147</color>
+    <color name="rabi_blue">#9DCBFF</color>
+    <color name="rabi_butter">#3C321F</color>
+    <color name="rabi_ochre">#F4CB7B</color>
+    <color name="rabi_progress">#E7C7A8</color>
+    <color name="rabi_brand">#E7C7A8</color>
+</resources>

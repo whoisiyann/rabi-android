@@ -1,0 +1,22 @@
+<resources>
+    <dimen name="onboarding_top_inset">24dp</dimen>
+    <dimen name="onboarding_bottom_inset">16dp</dimen>
+    <dimen name="onboarding_max_width">540dp</dimen>
+    <dimen name="welcome_art_height">192dp</dimen>
+    <dimen name="welcome_art_top">20dp</dimen>
+    <dimen name="welcome_mascot_width">156dp</dimen>
+    <dimen name="welcome_mascot_height">239dp</dimen>
+    <dimen name="meet_hint_margin">12dp</dimen>
+    <dimen name="tour_skip_width">62dp</dimen>
+    <dimen name="tour_bottom">10dp</dimen>
+    <dimen name="tour_picture_height">224dp</dimen>
+    <dimen name="tour_picture_top">16dp</dimen>
+    <dimen name="tour_picture_size">226dp</dimen>
+    <dimen name="kit_shift">20dp</dimen>
+    <dimen name="map_shift">-25dp</dimen>
+    <dimen name="share_top">14dp</dimen>
+    <dimen name="quick_top">24dp</dimen>
+    <dimen name="aid_intro_top">24dp</dimen>
+    <dimen name="answer_width">440dp</dimen>
+    <dimen name="answer_margin">24dp</dimen>
+</resources>

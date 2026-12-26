@@ -1,0 +1,8 @@
+<resources>
+    <dimen name="onboarding_max_width">800dp</dimen>
+    <dimen name="tour_picture_top">6dp</dimen>
+    <dimen name="tour_picture_height">108dp</dimen>
+    <dimen name="tour_picture_size">110dp</dimen>
+    <dimen name="kit_shift">10dp</dimen>
+    <dimen name="map_shift">-12dp</dimen>
+</resources>

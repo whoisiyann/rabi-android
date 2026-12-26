@@ -1,0 +1,37 @@
+package com.rabicheck.app.ui.onboarding
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.core.net.toUri
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.rabicheck.app.R
+import com.rabicheck.app.databinding.FragmentFirstAidBinding
+
+class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = FragmentFirstAidBinding.bind(view)
+        binding.root.applyOnboardingInsets()
+        binding.up.setOnClickListener { findNavController().popBackStack() }
+        binding.source.setOnClickListener {
+            openLink("https://www.who.int/news-room/fact-sheets/detail/rabies")
+        }
+        binding.maps.setOnClickListener {
+            openLink(
+                "https://www.google.com/maps/search/?api=1" +
+                    "&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
+            )
+        }
+    }
+
+    private fun openLink(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
