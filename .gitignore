@@ -1,0 +1,21 @@
+*.iml
+.gradle
+.kotlin/
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Local configuration and signing
+local.properties
+keystore.properties
+*.jks
+*.keystore
+.env
+
+# Project references kept locally
+/docs/
+*.md
+*.pdf
