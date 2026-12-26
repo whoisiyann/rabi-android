@@ -4,6 +4,10 @@ plugins {
 
 android {
     namespace = "com.rabicheck.app"
+    buildFeatures {
+        viewBinding = true
+    }
+
     compileSdk {
         version = release(37)
     }
@@ -37,8 +41,11 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.coroutines.android)
     implementation(libs.material)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }
