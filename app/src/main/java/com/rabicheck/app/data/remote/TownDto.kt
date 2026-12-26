@@ -1,3 +1,10 @@
 package com.rabicheck.app.data.remote
 
-data class TownDto(val id: String, val displayName: String)
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class TownDto(
+    val id: String,
+    @SerialName("display_name") val displayName: String,
+)

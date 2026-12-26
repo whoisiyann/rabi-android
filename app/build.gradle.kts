@@ -1,10 +1,26 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.serialization)
 }
+
+val supabaseConfig = Properties().apply {
+    val file = rootProject.layout.projectDirectory.file("supabase.local.properties")
+    providers.fileContents(file).asText.orNull?.reader()?.use { load(it) }
+}
+val supabaseUrl = supabaseConfig.getProperty("SUPABASE_URL", "").trim().trimEnd('/')
+val supabaseKey = supabaseConfig.getProperty("SUPABASE_PUBLISHABLE_KEY", "").trim()
+require(
+    (supabaseUrl.isEmpty() && supabaseKey.isEmpty()) ||
+        (supabaseUrl.matches(Regex("https://[a-z0-9]+[.]supabase[.]co")) &&
+            supabaseKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+")))
+) { "Set a hosted Supabase URL and publishable key together in supabase.local.properties" }
 
 android {
     namespace = "com.rabicheck.app"
     buildFeatures {
+        buildConfig = true
         viewBinding = true
     }
 
@@ -18,6 +34,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,6 +55,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.supabase.postgrest)
+    implementation(libs.ktor.client.android)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
