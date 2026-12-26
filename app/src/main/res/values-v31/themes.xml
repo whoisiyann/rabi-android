@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Rabi.Launch" parent="Theme.Rabi">
+        <item name="android:windowBackground">@color/rabi_splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/rabi_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

@@ -5,5 +5,6 @@
     <color name="rabi_ink">#111827</color>
     <color name="rabi_sub">#596470</color>
     <color name="rabi_line">#DFE3E6</color>
+    <color name="rabi_splash_background">#8B5E3C</color>
     <color name="rabi_splash_wordmark">#FFFFFF</color>
 </resources>

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <dimen name="splash_icon_size">123.69dp</dimen>
+    <dimen name="splash_icon_spacing">16.49dp</dimen>
+    <dimen name="splash_wordmark_width">195.43dp</dimen>
+    <dimen name="splash_wordmark_height">86.91dp</dimen>
+
     <dimen name="rabi_primary_min_height">54dp</dimen>
     <dimen name="rabi_primary_corner_radius">20dp</dimen>
     <dimen name="rabi_action_text_size">16sp</dimen>
