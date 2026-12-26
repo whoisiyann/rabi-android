@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="rabi_primary_min_height">54dp</dimen>
+    <dimen name="rabi_primary_corner_radius">20dp</dimen>
+    <dimen name="rabi_action_text_size">16sp</dimen>
+    <dimen name="rabi_action_line_height">22sp</dimen>
+</resources>

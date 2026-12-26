@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rabi_bg">#0E0E0E</color>
+    <color name="rabi_surface">#181818</color>
+    <color name="rabi_ink">#FFFFFF</color>
+    <color name="rabi_sub">#B5BBC3</color>
+    <color name="rabi_line">#303030</color>
+    <color name="rabi_splash_wordmark">#D9BFA3</color>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TextAppearance.Rabi.Action" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/rabi_action_text_size</item>
+        <item name="lineHeight">@dimen/rabi_action_line_height</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="Widget.Rabi.PrimaryButton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/rabi_primary_min_height</item>
+        <item name="cornerRadius">@dimen/rabi_primary_corner_radius</item>
+        <item name="android:textAppearance">@style/TextAppearance.Rabi.Action</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>
