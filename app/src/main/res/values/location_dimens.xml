@@ -1,0 +1,9 @@
+<resources>
+    <dimen name="permission_margin">30dp</dimen>
+    <dimen name="permission_width">342dp</dimen>
+    <dimen name="picker_header_height">92dp</dimen>
+    <dimen name="search_header_height">75dp</dimen>
+    <dimen name="picker_bottom">30dp</dimen>
+    <dimen name="picker_gap">4dp</dimen>
+    <dimen name="search_gap">10dp</dimen>
+</resources>

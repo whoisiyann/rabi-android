@@ -16,7 +16,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rabicheck.app.data.repository.OnboardingPreferences
-import org.hamcrest.CoreMatchers.not
 import org.junit.After
 import org.junit.Assert.assertSame
 import org.junit.Assert.fail
@@ -122,9 +121,32 @@ class OnboardingTest {
             tap(R.id.close)
             visible(R.string.quick_title)
             tap(R.id.next)
-            assertLocationPreview()
+            assertLocationOptions()
             tap(R.id.up)
             visible(R.string.quick_title)
+        }
+    }
+
+    @Test
+    fun permissionIsOptionalAndManualSearchSurvivesRecreation() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.meet)
+            scenario.continueToWelcome(R.id.meet)
+            tap(R.id.skip_tour)
+            tap(R.id.allow_location)
+            visible(R.string.permission_title)
+            tap(R.id.deny)
+            visible(R.string.location_denied)
+            tap(R.id.manual_location)
+            visible(R.string.town_title)
+            tap(R.id.open_search)
+            visible(R.string.town_find)
+            scenario.recreate()
+            visible(R.string.town_find)
+            tap(R.id.clear)
+            tap(R.id.close)
+            tap(R.id.continue_setup)
+            visible(R.string.getting_started_title)
         }
     }
 
@@ -137,11 +159,11 @@ class OnboardingTest {
             visible(R.string.aid_heading)
             pressBack()
             tap(R.id.skip_tour)
-            assertLocationPreview()
+            assertLocationOptions()
             pressBack()
             tap(R.id.welcome_art)
             tap(R.id.skip)
-            assertLocationPreview()
+            assertLocationOptions()
             pressBack()
             tap(R.id.back)
             visible(R.string.welcome_title)
@@ -211,10 +233,10 @@ class OnboardingTest {
         fail("Introduction transition timed out")
     }
 
-    private fun assertLocationPreview() {
+    private fun assertLocationOptions() {
         visible(R.string.location_heading)
         for (button in listOf(R.id.allow_location, R.id.manual_location)) {
-            onView(withId(button)).check(matches(not(isEnabled())))
+            onView(withId(button)).check(matches(isEnabled()))
         }
     }
 

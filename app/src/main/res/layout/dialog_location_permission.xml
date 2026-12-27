@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <View
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/permission_margin"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/bg_permission"
+        android:scrollbars="none"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintWidth_max="@dimen/permission_width"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="325dp"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                style="@style/Widget.Rabi.IconTile"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:backgroundTint="@color/rabi_soft"
+                android:padding="11.5dp"
+                app:srcCompat="@drawable/ic_rabi_crosshair"
+                app:tint="@color/rabi_brown" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Strong"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="11dp"
+                android:gravity="center"
+                android:text="@string/permission_title"
+                android:textSize="18sp"
+                android:letterSpacing="-0.015"
+                app:lineHeight="23sp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="7dp"
+                android:layout_marginTop="11dp"
+                android:gravity="center"
+                android:text="@string/permission_description" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/grant"
+                style="@style/Widget.Rabi.PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="11dp"
+                android:text="@string/permission_allow" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/deny"
+                style="@style/Widget.Rabi.TextButton.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:minHeight="52dp"
+                android:text="@string/permission_deny"
+                android:textColor="@color/rabi_brown"
+                app:backgroundTint="@color/rabi_panel" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

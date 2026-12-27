@@ -1,0 +1,25 @@
+<resources>
+    <string name="permission_title">Allow Rabi to use your location?</string>
+    <string name="permission_description">Use your location to sort nearby bite centers. You can also choose a town.</string>
+    <string name="permission_allow">While using the app</string>
+    <string name="permission_deny">Don’t allow</string>
+    <string name="location_finding">Finding your city or town…</string>
+    <string name="location_denied">Location access is off. Choose a town or continue without it.</string>
+    <string name="location_failed">Couldn’t identify a town in Pangasinan. Check your location and internet settings or choose a town.</string>
+    <string name="location_detected">Approximate location. Choose a different town if needed.</string>
+    <string name="town_title">Choose a city or town</string>
+    <plurals name="town_count">
+        <item quantity="one">Pangasinan • %1$d city or town</item>
+        <item quantity="other">Pangasinan • %1$d cities and towns</item>
+    </plurals>
+    <string name="town_search">Search city or town</string>
+    <string name="town_all">All of Pangasinan</string>
+    <string name="town_find">Search by name</string>
+    <string name="town_hint">Type below</string>
+    <string name="town_clear">Clear</string>
+    <string name="town_no_matches">No matching towns. Clear the search and try the first few letters.</string>
+    <string name="town_unavailable">Can’t load towns. Check your internet connection and try again.</string>
+    <string name="town_empty">No towns are available yet.</string>
+    <string name="town_retry">Try again</string>
+    <string name="town_loading">Loading towns…</string>
+</resources>

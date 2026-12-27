@@ -13,6 +13,7 @@ import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentHomeBinding
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openScreen
+import com.rabicheck.app.ui.towns.bindTownPicker
 import com.rabicheck.app.viewmodel.home.Greeting
 import com.rabicheck.app.viewmodel.home.HomeViewModel
 import java.time.format.DateTimeFormatter
@@ -27,6 +28,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         WindowCompat.getInsetsController(requireActivity().window, view)
             .show(WindowInsetsCompat.Type.systemBars())
         binding.cards.firstAid.setOnClickListener { openScreen(R.id.aid) }
+        bindTownPicker(binding.header.town, binding.header.townName)
 
         val locale = resources.configuration.locales[0]
         val dateFormat = DateTimeFormatter.ofPattern("EEEE, MMMM d", locale)

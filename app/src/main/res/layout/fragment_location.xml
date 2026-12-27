@@ -105,7 +105,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:minHeight="52dp"
-                android:enabled="false"
                 android:text="@string/location_allow"
                 android:textColor="@color/rabi_brown"
                 app:backgroundTint="@color/rabi_soft"
@@ -117,7 +116,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="13dp"
-                android:enabled="false"
                 android:text="@string/location_manual"
                 android:textColor="@color/rabi_brown"
                 app:icon="@drawable/ic_rabi_chevron"
@@ -166,6 +164,16 @@
             </LinearLayout>
         </LinearLayout>
 
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/location_status"
+            style="@style/Widget.Rabi.OnboardingText.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:visibility="gone" />
+
         <Space
             android:layout_width="1dp"
             android:layout_height="0dp"
@@ -187,8 +195,10 @@
                 app:tint="@color/rabi_sub" />
 
             <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/selected_town"
                 style="@style/Widget.Rabi.OnboardingText.Caption"
-                android:layout_width="158dp"
+                android:layout_width="wrap_content"
+                android:minWidth="158dp"
                 android:layout_height="wrap_content"
                 android:text="@string/location_region"
                 android:layout_marginStart="7dp"

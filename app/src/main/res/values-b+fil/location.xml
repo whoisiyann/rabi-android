@@ -1,0 +1,25 @@
+<resources>
+    <string name="permission_title">Payagan si Rabi na gamitin ang lokasyon mo?</string>
+    <string name="permission_description">Gamitin ang lokasyon para mahanap ang malalapit na klinika o pumili ng bayan.</string>
+    <string name="permission_allow">Habang ginagamit ang app</string>
+    <string name="permission_deny">Huwag payagan</string>
+    <string name="location_finding">Hinahanap ang iyong lungsod o bayan…</string>
+    <string name="location_denied">Hindi pinayagan ang lokasyon. Pumili ng bayan o magpatuloy kahit wala nito.</string>
+    <string name="location_failed">Hindi matukoy ang bayan sa Pangasinan. Suriin ang lokasyon at internet o pumili ng bayan.</string>
+    <string name="location_detected">Tinatayang lokasyon. Pumili ng ibang bayan kung kailangan.</string>
+    <string name="town_title">Pumili ng lungsod o bayan</string>
+    <plurals name="town_count">
+        <item quantity="one">Pangasinan • %1$d lungsod o bayan</item>
+        <item quantity="other">Pangasinan • %1$d lungsod at bayan</item>
+    </plurals>
+    <string name="town_search">Maghanap ng lungsod o bayan</string>
+    <string name="town_all">Buong Pangasinan</string>
+    <string name="town_find">Hanapin ang bayan</string>
+    <string name="town_hint">Mag-type</string>
+    <string name="town_clear">Burahin</string>
+    <string name="town_no_matches">Walang nahanap. Burahin at ilagay ang unang mga letra.</string>
+    <string name="town_unavailable">Hindi ma-load ang mga bayan. Suriin ang internet at subukan muli.</string>
+    <string name="town_empty">Wala pang makukuhang bayan.</string>
+    <string name="town_retry">Subukan muli</string>
+    <string name="town_loading">Kinukuha ang mga bayan…</string>
+</resources>
