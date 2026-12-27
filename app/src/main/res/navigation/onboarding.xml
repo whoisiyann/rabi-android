@@ -39,4 +39,14 @@
         android:id="@+id/home"
         android:name="com.rabicheck.app.ui.home.HomeFragment"
         tools:layout="@layout/fragment_home" />
+
+    <dialog
+        android:id="@+id/quick_menu"
+        android:name="com.rabicheck.app.ui.home.QuickActionsDialog"
+        tools:layout="@layout/dialog_quick_actions" />
+
+    <fragment
+        android:id="@+id/ask_rabi"
+        android:name="com.rabicheck.app.ui.home.AskRabiFragment"
+        tools:layout="@layout/fragment_ask_rabi" />
 </navigation>

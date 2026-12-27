@@ -16,9 +16,7 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
         val binding = FragmentFirstAidBinding.bind(view)
         binding.root.applyOnboardingInsets()
         binding.up.setOnClickListener { findNavController().popBackStack() }
-        binding.source.setOnClickListener {
-            openLink("https://www.who.int/news-room/fact-sheets/detail/rabies")
-        }
+        binding.source.setOnClickListener { openRabiesSource() }
         binding.maps.setOnClickListener {
             openLink(
                 "https://www.google.com/maps/search/?api=1" +
@@ -26,12 +24,16 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
             )
         }
     }
+}
 
-    private fun openLink(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
-        }
+internal fun Fragment.openRabiesSource() {
+    openLink("https://www.who.int/news-room/fact-sheets/detail/rabies")
+}
+
+private fun Fragment.openLink(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
     }
 }

@@ -1,0 +1,29 @@
+<resources>
+    <style name="Widget.Rabi.AskText" parent="Widget.Rabi.OnboardingText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginHorizontal">8dp</item>
+        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="lineHeight">22sp</item>
+    </style>
+
+    <style name="Theme.Rabi.QuickOverlay" parent="Theme.Rabi.LocationOverlay">
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="Widget.Rabi.QuickIcon" parent="Widget.Rabi.IconTile">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:background">@drawable/bg_quick_circle</item>
+        <item name="android:padding">10dp</item>
+    </style>
+
+    <style name="Widget.Rabi.QuickDivider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginHorizontal">18dp</item>
+        <item name="android:background">@color/rabi_line</item>
+    </style>
+</resources>

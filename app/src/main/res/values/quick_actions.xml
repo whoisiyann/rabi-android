@@ -1,0 +1,47 @@
+<resources>
+    <string name="quick_ask">Ask Rabi</string>
+    <string name="quick_ask_detail">Questions about bites and rabies</string>
+    <string name="quick_timer">Wash timer</string>
+    <string name="quick_timer_detail">15 minutes with soap and water</string>
+    <string name="quick_emergency">Emergency help</string>
+    <string name="quick_emergency_detail">When to call 911</string>
+    <string name="emergency_body">For a life-threatening emergency, dial 911 on your phone. Rabi cannot make calls.</string>
+    <string name="wash_title">15-minute wash</string>
+    <string name="wash_body">For skin wounds only. Seek care immediately. You can stop the timer at any time.</string>
+    <string name="wash_running">Keep washing</string>
+    <string name="wash_start">Start timer</string>
+    <string name="wash_stop">Stop timer</string>
+    <string name="wash_reminder">Seek medical care right away. Don’t wait for the timer to finish.</string>
+    <string name="wash_finished">15 minutes elapsed</string>
+    <string name="ask_heading">Ask Rabi</string>
+    <string name="ask_tagline">Ask about rabies in your own words.</string>
+    <string name="ask_greeting">Hi, Friend!</string>
+    <string name="ask_intro">Ask me anything about rabies, bites or scratches.</string>
+    <string name="ask_draft_notice">Chat isn’t connected yet. You can draft a question or open first aid.</string>
+    <string name="ask_hint">Ask a question or describe what happened…</string>
+    <string name="ask_examples">Sample prompts</string>
+    <string name="ask_send">Send message</string>
+    <string name="ask_unavailable">Message not sent. Chat isn’t available yet. Your question is still in the text box.</string>
+    <string name="ask_safety">AI can make mistakes. In an emergency, call 911.</string>
+    <string name="ask_about">About Rabi</string>
+    <string name="ask_help_title">How I can help</string>
+    <string name="ask_help_text">You can open first aid and find a bite center through the clinic link. I can’t diagnose, prescribe doses, set vaccine dates or send a referral for you. Please leave out names and phone numbers.</string>
+    <string name="ask_more">More examples</string>
+    <string name="ask_own">Type my own question</string>
+    <string name="ask_initial">All starter questions</string>
+    <string name="wash_time" translatable="false">%1$02d:%2$02d</string>
+    <string name="ask_about_mark" translatable="false">?</string>
+    <string name="ask_arrow" translatable="false">↑</string>
+    <string-array name="ask_samples">
+        <item>What should I do first?</item>
+        <item>Is a lick dangerous?</item>
+        <item>Can I use garlic or tandok?</item>
+        <item>How long should I watch my pet?</item>
+        <item>Where is the nearest bite center?</item>
+    </string-array>
+    <string-array name="ask_more_samples">
+        <item>Can I use alcohol on the wound?</item>
+        <item>Do I need rabies shots?</item>
+        <item>Do I need a queue number?</item>
+    </string-array>
+</resources>

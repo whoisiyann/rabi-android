@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_town_sheet">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="28dp"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="42dp"
+            android:layout_height="5dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_soft"
+            android:backgroundTint="@color/rabi_line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginHorizontal="4dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/title"
+                style="@style/Widget.Rabi.OnboardingText.Caption.Label"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textColor="@color/rabi_brown"
+                android:textAllCaps="true"
+                android:textSize="13sp" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/close"
+                style="@style/Widget.Rabi.NavIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                app:srcCompat="@drawable/ic_rabi_close_rounded"
+                android:contentDescription="@string/queue_close" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/about_rabi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <include layout="@layout/view_ask_author" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/ask_help_title" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.AskText"
+                android:text="@string/ask_help_text" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/source"
+                style="@style/Widget.Rabi.TextButton.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/rabi_brown"
+                android:text="@string/aid_source"
+                app:icon="@drawable/ic_rabi_external_link" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/done"
+                style="@style/Widget.Rabi.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/queue_dismiss"
+                android:textColor="@color/rabi_button_ink"
+                app:backgroundTint="@color/rabi_accent" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/prompts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginHorizontal="4dp"
+            android:orientation="vertical" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/more"
+            style="@style/Widget.Rabi.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="15sp"
+            android:textColor="@color/rabi_brown"
+            app:backgroundTint="@color/rabi_soft" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/type_own"
+            style="@style/Widget.Rabi.TextButton.Small"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ask_own"
+            android:textColor="@color/rabi_brown" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

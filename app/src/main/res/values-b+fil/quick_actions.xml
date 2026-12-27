@@ -1,0 +1,44 @@
+<resources>
+    <string name="quick_ask">Tanungin si Rabi</string>
+    <string name="quick_ask_detail">Mga tanong sa kagat at rabies</string>
+    <string name="quick_timer">Orasan sa paghuhugas</string>
+    <string name="quick_timer_detail">15 minuto gamit ang sabon at tubig</string>
+    <string name="quick_emergency">Emergency</string>
+    <string name="quick_emergency_detail">Kailan tatawag sa 911</string>
+    <string name="emergency_body">Kung nanganganib ang buhay, tumawag sa 911 gamit ang telepono. Hindi makakatawag si Rabi.</string>
+    <string name="wash_title">15 minutong paghuhugas</string>
+    <string name="wash_body">Para lang sa sugat sa balat. Magpatingin agad. Puwede mong ihinto ang timer anumang oras.</string>
+    <string name="wash_running">Ituloy ang paghuhugas</string>
+    <string name="wash_start">Simulan</string>
+    <string name="wash_stop">Itigil</string>
+    <string name="wash_reminder">Magpatingin agad. Huwag hintaying matapos ang timer.</string>
+    <string name="wash_finished">Lumipas na ang 15 minuto</string>
+    <string name="ask_heading">Ask Rabi</string>
+    <string name="ask_tagline">Magtanong tungkol sa rabies.</string>
+    <string name="ask_greeting">Kumusta, Kaibigan!</string>
+    <string name="ask_intro">Magtanong ka tungkol sa rabies, kagat o kalmot.</string>
+    <string name="ask_draft_notice">Hindi pa konektado ang chat. Puwede kang magsulat ng tanong o magbukas ng paunang lunas.</string>
+    <string name="ask_hint">Magtanong o ikuwento ang nangyari…</string>
+    <string name="ask_examples">Mga halimbawa</string>
+    <string name="ask_send">Ipadala ang mensahe</string>
+    <string name="ask_unavailable">Hindi naipadala ang mensahe. Hindi pa available ang chat. Nasa kahon pa ang tanong mo.</string>
+    <string name="ask_safety">Puwedeng magkamali ang AI. Sa emergency, 911.</string>
+    <string name="ask_about">Tungkol kay Rabi</string>
+    <string name="ask_help_title">Paano ako makakatulong</string>
+    <string name="ask_help_text">Maaari mong buksan ang paunang lunas at maghanap ng bite center gamit ang link sa klinika. Hindi ako makakapagbigay ng diagnosis, dosis o iskedyul ng bakuna o makakapagpadala ng referral. Huwag maglagay ng pangalan o numero ng telepono.</string>
+    <string name="ask_more">Iba pang halimbawa</string>
+    <string name="ask_own">Mag-type ng tanong</string>
+    <string name="ask_initial">Lahat ng unang tanong</string>
+    <string-array name="ask_samples">
+        <item>Ano ang unang gagawin?</item>
+        <item>Delikado ba ang pagdila?</item>
+        <item>Puwede ba ang bawang o tandok?</item>
+        <item>Gaano katagal babantayan ang alaga?</item>
+        <item>Nasaan ang malapit na bite center?</item>
+    </string-array>
+    <string-array name="ask_more_samples">
+        <item>Puwede ba ang alcohol sa sugat?</item>
+        <item>Kailangan ko ba ng bakuna?</item>
+        <item>Kailangan ba ng queue number?</item>
+    </string-array>
+</resources>

@@ -5,10 +5,13 @@ import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -210,6 +213,67 @@ class OnboardingTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.awaitTransition(R.id.splash, R.id.greeting)
+            visible(R.string.home_queue)
+        }
+    }
+
+    @Test
+    fun quickActionsDismissAndRestoreTimerOnHome() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.quick_actions)
+            tap(R.id.quick_actions)
+            visible(R.string.quick_timer)
+            tap(R.id.close_menu)
+            tap(R.id.quick_actions)
+            scenario.recreate()
+            onView(withText(R.string.quick_emergency)).inRoot(isDialog()).check(matches(isDisplayed()))
+            pressBack()
+            tap(R.id.quick_actions)
+            tap(R.id.emergency)
+            visible(R.string.emergency_body)
+            tap(R.id.help_action)
+            tap(R.id.quick_actions)
+            tap(R.id.wash)
+            visible(R.string.wash_start)
+            tap(R.id.help_action)
+            visible(R.string.wash_stop)
+            scenario.recreate()
+            onView(withId(R.id.countdown)).inRoot(isDialog()).check(matches(isDisplayed()))
+            tap(R.id.help_action)
+            visible(R.string.home_queue)
+        }
+    }
+
+    @Test
+    fun askRabiKeepsUnsentDraftAndReturnsToHome() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.quick_actions)
+            tap(R.id.quick_actions)
+            tap(R.id.ask)
+            visible(R.string.ask_heading)
+            tap(R.id.about)
+            visible(R.string.ask_help_title)
+            tap(R.id.close)
+            tap(R.id.examples)
+            tap(R.id.more)
+            visible(R.string.ask_initial)
+            val sample = InstrumentationRegistry.getInstrumentation().targetContext.resources
+                .getStringArray(R.array.ask_more_samples).first()
+            onView(withText(sample)).perform(click())
+            closeSoftKeyboard()
+            onView(withId(R.id.question)).check(matches(withText(sample)))
+            onView(withId(R.id.question)).perform(replaceText("Test draft"))
+            tap(R.id.send)
+            visible(R.string.ask_unavailable)
+            scenario.recreate()
+            onView(withId(R.id.question)).check(matches(withText("Test draft")))
+            tap(R.id.first_aid)
+            visible(R.string.aid_heading)
+            pressBack()
+            onView(withId(R.id.question)).check(matches(withText("Test draft")))
+            tap(R.id.up)
             visible(R.string.home_queue)
         }
     }

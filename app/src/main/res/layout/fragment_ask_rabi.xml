@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rabi_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/chat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:focusableInTouchMode="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="2dp"
+            android:minHeight="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/up"
+                style="@style/Widget.Rabi.NavIcon"
+                android:layout_width="48dp"
+                android:layout_height="48dp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="21sp"
+                    android:text="@string/ask_heading" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    style="@style/Widget.Rabi.OnboardingText.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textSize="12sp"
+                    android:text="@string/ask_tagline" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/about"
+                style="@style/Widget.Rabi.TextButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/ask_about"
+                android:text="@string/ask_about_mark"
+                android:textColor="@color/rabi_brown"
+                android:textSize="21sp"
+                android:padding="0dp"
+                app:backgroundTint="@color/rabi_soft"
+                app:cornerRadius="24dp" />
+        </LinearLayout>
+
+        <include layout="@layout/view_ask_author" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.AskText"
+            android:text="@string/ask_greeting" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.AskText"
+            android:text="@string/ask_intro" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/notice"
+            style="@style/Widget.Rabi.AskText"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/ask_draft_notice" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/first_aid"
+            style="@style/Widget.Rabi.TextButton.Small.Aid"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="12dp" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/composer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_location_card"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="11dp"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/question"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:maxLines="4"
+                android:textSize="15sp"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="6dp"
+                android:background="@null"
+                android:saveEnabled="false"
+                android:importantForAutofill="no"
+                android:imeOptions="flagNoPersonalizedLearning"
+                android:inputType="textCapSentences|textMultiLine"
+                android:hint="@string/ask_hint"
+                android:textColor="@color/rabi_ink"
+                android:textColorHint="@color/rabi_sub" />
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/examples"
+                    style="@style/Widget.Rabi.TextButton.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:minWidth="120dp"
+                    android:insetTop="9dp"
+                    android:insetBottom="9dp"
+                    android:paddingVertical="5dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/ask_examples"
+                    android:textSize="13sp"
+                    android:textColor="@color/rabi_brown"
+                    app:backgroundTint="@color/rabi_soft"
+                    app:cornerRadius="12dp"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/send"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/send"
+                    style="@style/Widget.Rabi.TextButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:enabled="false"
+                    android:padding="0dp"
+                    android:contentDescription="@string/ask_send"
+                    android:text="@string/ask_arrow"
+                    android:textSize="23sp"
+                    android:textColor="@color/rabi_sub"
+                    app:backgroundTint="@color/rabi_panel"
+                    app:cornerRadius="24dp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="18dp"
+            android:text="@string/ask_safety"
+            android:gravity="center"
+            android:textSize="12sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
