@@ -24,10 +24,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
-        binding.root.applyOnboardingInsets()
+        binding.root.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
+        binding.bottomNavigation.root.attachTo(binding.content)
         WindowCompat.getInsetsController(requireActivity().window, view)
             .show(WindowInsetsCompat.Type.systemBars())
         binding.cards.firstAid.setOnClickListener { openScreen(R.id.aid) }
+        binding.header.town.clipToOutline = true
         bindTownPicker(binding.header.town, binding.header.townName)
 
         val locale = resources.configuration.locales[0]

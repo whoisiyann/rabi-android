@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="home_toolbar_gap">4dp</dimen>
-    <dimen name="home_town_padding">4dp</dimen>
+    <dimen name="home_town_padding">6dp</dimen>
+    <dimen name="home_nav_margin">12dp</dimen>
+    <dimen name="home_nav_height">56dp</dimen>
+    <dimen name="home_nav_bottom_inset">16dp</dimen>
 </resources>

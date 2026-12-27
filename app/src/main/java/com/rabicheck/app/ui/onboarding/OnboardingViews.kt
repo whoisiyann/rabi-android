@@ -1,6 +1,7 @@
 package com.rabicheck.app.ui.onboarding
 
 import android.view.View
+import androidx.annotation.DimenRes
 import androidx.annotation.IdRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -11,9 +12,11 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.rabicheck.app.R
 
-internal fun View.applyOnboardingInsets() {
+internal fun View.applyOnboardingInsets(
+    @DimenRes minBottomInset: Int = R.dimen.onboarding_bottom_inset,
+) {
     val top = resources.getDimensionPixelSize(R.dimen.onboarding_top_inset)
-    val bottom = resources.getDimensionPixelSize(R.dimen.onboarding_bottom_inset)
+    val bottom = resources.getDimensionPixelSize(minBottomInset)
     val maxWidth = resources.getDimensionPixelSize(R.dimen.onboarding_max_width)
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
         val bars = insets.getInsetsIgnoringVisibility(

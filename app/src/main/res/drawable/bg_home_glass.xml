@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <corners android:radius="100dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/home_glass_top"
+                android:endColor="@color/home_glass_bottom" />
+            <stroke android:width="0.7dp" android:color="@color/home_glass_edge" />
+        </shape>
+    </item>
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape>
+            <corners android:radius="100dp" />
+            <stroke android:width="0.7dp" android:color="@color/home_glass_highlight" />
+        </shape>
+    </item>
+</layer-list>

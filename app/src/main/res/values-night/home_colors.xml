@@ -1,3 +1,8 @@
 <resources>
     <color name="rabi_bubble">#151515</color>
+    <color name="home_glass_top">#CA353536</color>
+    <color name="home_glass_bottom">#C01B1B1D</color>
+    <color name="home_glass_edge">#38FFFFFF</color>
+    <color name="home_glass_highlight">#18FFFFFF</color>
+    <color name="home_tab_selected">#30E7C7A8</color>
 </resources>

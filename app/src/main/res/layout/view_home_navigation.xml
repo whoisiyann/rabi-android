@@ -1,135 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.rabicheck.app.ui.home.HomeNavigationView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:baselineAligned="false"
-    android:background="@color/rabi_surface"
-    android:minHeight="75dp"
-    android:clipToPadding="false"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="9dp">
+    android:paddingHorizontal="@dimen/home_nav_margin"
+    android:paddingTop="8dp"
+    android:clipToPadding="false">
 
     <LinearLayout
+        android:id="@+id/tabs"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_weight="1"
-        android:paddingVertical="4dp">
+        android:layout_height="@dimen/home_nav_height"
+        android:layout_marginEnd="8dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:clickable="true"
+        android:enabled="false"
+        android:padding="4dp"
+        android:background="@drawable/bg_home_glass"
+        android:elevation="3dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/quick_actions"
+        app:layout_constraintBottom_toBottomOf="parent">
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="58dp"
-            android:layout_height="32dp"
-            app:srcCompat="@drawable/ic_rabi_home"
-            android:contentDescription="@null"
-            android:paddingVertical="4dp"
-            android:background="@drawable/bg_soft"
-            app:tint="@color/rabi_brown" />
+        <LinearLayout
+            style="@style/Widget.Rabi.HomeTab"
+            android:background="@drawable/bg_home_tab_selected">
 
-        <com.google.android.material.textview.MaterialTextView
-            style="@style/Widget.Rabi.OnboardingText.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/getting_started_home_label"
-            android:gravity="center"
-            android:layout_marginTop="3dp"
-            android:textSize="12sp"
-            android:textColor="@color/rabi_brown" />
-    </LinearLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                style="@style/Widget.Rabi.HomeTabIcon"
+                app:srcCompat="@drawable/ic_rabi_home"
+                app:tint="@color/rabi_brown" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_weight="1"
-        android:paddingVertical="4dp">
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.HomeTabLabel"
+                android:text="@string/getting_started_home_label"
+                android:textColor="@color/rabi_brown" />
+        </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="58dp"
-            android:layout_height="32dp"
-            app:srcCompat="@drawable/ic_rabi_open_book"
-            android:contentDescription="@null"
-            android:paddingVertical="4dp"
-            app:tint="@color/rabi_sub" />
+        <LinearLayout style="@style/Widget.Rabi.HomeTab">
 
-        <com.google.android.material.textview.MaterialTextView
-            style="@style/Widget.Rabi.OnboardingText.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/home_guide"
-            android:gravity="center"
-            android:layout_marginTop="3dp"
-            android:textSize="12sp"
-            android:textColor="@color/rabi_sub" />
-    </LinearLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                style="@style/Widget.Rabi.HomeTabIcon"
+                app:srcCompat="@drawable/ic_rabi_open_book" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_weight="1"
-        android:paddingVertical="4dp">
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.HomeTabLabel"
+                android:text="@string/home_guide" />
+        </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="58dp"
-            android:layout_height="32dp"
-            app:srcCompat="@drawable/ic_rabi_document"
-            android:contentDescription="@null"
-            android:paddingVertical="4dp"
-            app:tint="@color/rabi_sub" />
+        <LinearLayout style="@style/Widget.Rabi.HomeTab">
 
-        <com.google.android.material.textview.MaterialTextView
-            style="@style/Widget.Rabi.OnboardingText.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/home_summary"
-            android:gravity="center"
-            android:layout_marginTop="3dp"
-            android:textSize="12sp"
-            android:textColor="@color/rabi_sub" />
-    </LinearLayout>
+            <androidx.appcompat.widget.AppCompatImageView
+                style="@style/Widget.Rabi.HomeTabIcon"
+                app:srcCompat="@drawable/ic_rabi_document" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_weight="1"
-        android:paddingVertical="4dp">
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.HomeTabLabel"
+                android:text="@string/home_summary" />
+        </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="58dp"
-            android:layout_height="32dp"
-            app:srcCompat="@drawable/ic_rabi_map_pin"
-            android:contentDescription="@null"
-            android:paddingVertical="4dp"
-            app:tint="@color/rabi_sub" />
+        <LinearLayout style="@style/Widget.Rabi.HomeTab">
 
-        <com.google.android.material.textview.MaterialTextView
-            style="@style/Widget.Rabi.OnboardingText.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/home_centers"
-            android:gravity="center"
-            android:layout_marginTop="3dp"
-            android:textSize="12sp"
-            android:textColor="@color/rabi_sub" />
+            <androidx.appcompat.widget.AppCompatImageView
+                style="@style/Widget.Rabi.HomeTabIcon"
+                app:srcCompat="@drawable/ic_rabi_map_pin" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Rabi.HomeTabLabel"
+                android:text="@string/home_centers" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/quick_actions"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_home_plus"
-        android:contentDescription="@string/quick_title"
-        app:srcCompat="@drawable/ic_rabi_plus"
-        android:padding="13dp"
-        app:tint="@color/rabi_button_ink"
         android:enabled="false"
-        android:elevation="6dp" />
-</LinearLayout>
+        android:layout_width="@dimen/home_nav_height"
+        android:layout_height="@dimen/home_nav_height"
+        android:background="@drawable/bg_home_glass"
+        android:contentDescription="@string/quick_title"
+        android:padding="13dp"
+        android:elevation="3dp"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
+        app:srcCompat="@drawable/ic_rabi_plus"
+        app:tint="@color/rabi_ink"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+</com.rabicheck.app.ui.home.HomeNavigationView>
