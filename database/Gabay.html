@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fil"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RabiCheck · Gabay sa database</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:16px/1.55 "Segoe UI",Arial,sans-serif;color:#1b354c;background:#f6f9fc}main{width:min(1110px,94%);margin:auto;padding:32px 0 64px}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #b4c9dc;padding-bottom:15px}strong,h1,h2{color:#103f70}h1{font-size:clamp(28px,4.5vw,42px);letter-spacing:-1px;margin:25px 0 4px}p{max-width:90ch;margin:4px 0 12px}a{color:#075991;text-underline-offset:3px}header strong{font-size:21px}nav a{margin-right:16px}aside{border-left:4px solid #258277;background:#e5f5f1;padding:14px 18px;margin:20px 0}aside p{margin:4px 0}#bar{display:flex;align-items:center;position:sticky;top:0;background:#f6f9fc;gap:10px;padding:12px 0;flex-wrap:wrap;z-index:2}input,select,button{font:inherit;border:1px solid #9ab4cc;background:white;color:#103f70;border-radius:6px;padding:10px;max-width:100%}input{flex:1;min-width:180px}button{cursor:pointer}button:hover,button:focus{background:#e9f3ff}#count{font-size:14px;font-weight:600}article{border:1px solid #c6d6e6;background:#fff;border-radius:10px;margin:19px 0;overflow:hidden}h2{background:#ddedff;font-size:20px;padding:12px 18px;margin:0}h2 span{font-weight:400;font-size:15px}article p{margin:14px 18px}.wide{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}td,th{padding:11px 16px;vertical-align:top;border-top:1px solid #dbe6ef}td:first-child{width:29%}td:nth-child(2){width:20%}th{font-size:14px;background:#f7fafd}code{font:600 14px Consolas,monospace;color:#153f66}small{display:block;color:#45627c;font-size:13px}small b{color:#17655f}footer{margin-top:22px}
+@media(max-width:690px){#bar{position:static}input{flex-basis:100%}select{flex:1}thead{display:none}tr{display:block;border-top:1px solid #dbe6ef;padding:12px}td,td:first-child,td:nth-child(2){display:block;width:auto;border:0;padding:2px}td:nth-child(2){color:#45627c}small{display:inline;margin-left:5px}h2 span{display:block}code{overflow-wrap:anywhere}}
+@media print{body{background:white}main{padding:0;width:100%}#bar,nav,footer{display:none}article,.wide{overflow:visible}td,th{font-size:10pt;padding:5pt}article{border:0}tr,article p{break-inside:avoid}h2,article p,thead{break-after:avoid}code{font-size:9pt}}
+</style></head><body id="top"><main>
+<header><strong>RabiCheck</strong><nav><a href="https://lucid.app/lucidchart/ec0eedec-4e79-48fe-9e41-2c4c2a418d7e/edit?page=4prZqDH-25eU">I-edit sa Lucidchart</a><a href="RabiCheck-ERD.png">ERD na PNG</a><a href="field_guide.csv">CSV para sa Excel</a><a href="review/pangasinan-provider-candidates.csv">Talaan ng PhilHealth</a></nav></header>
+<h1>Gabay sa database</h1>
+<p>May 14 na table at 153 fields ang app. Sa Supabase Schema Visualizer, piliin ang <code>private</code> para makita ang 13 table. Sa <code>public</code> makikita ang <code>towns</code>.</p>
+<aside><strong>Nasaan ang email at password?</strong>
+<p>Sa Supabase Auth nagla-login ang Admin, Health Office at ABTC Staff. Nasa <code>auth.users.email</code> ang email. Ang <code>encrypted_password</code> ay naglalaman ng bcrypt hash na ginagamit para masuri ang password. Walang kopya ng password sa <code>staff_accounts</code>. Ang <code>user_id</code> nito ay tumutukoy sa <code>auth.users.id</code>.</p></aside>
+<p><strong>PK</strong> ang tumutukoy sa iisang row. <strong>FK</strong> ang nag-uugnay nito sa ibang record. Puwedeng magkasama ang ilang field sa isang key. Ang <strong>Required</strong> ay dapat may laman sa database. Ang ilan ay awtomatikong pinupunan ng system.</p>
+<div id="bar"><input type="search" id="find" aria-label="Hanapin sa mga field" placeholder="Maghanap ng field, dating pangalan o kahulugan"><select id="pick" aria-label="Pumili ng table"><option value="">Lahat ng table</option><option>towns</option><option>provider_listings</option><option>clinics</option><option>staff_accounts</option><option>vaccine_reports</option><option>activity_logs</option><option>health_content</option><option>content_versions</option><option>consent_notices</option><option>referral_limits</option><option>daily_queues</option><option>referrals</option><option>referral_details</option><option>queue_history</option></select><button id="reset" type="button">I-reset</button><span id="count" role="status">153 / 153 fields</span></div><article id="towns"><h2>towns <span> · public · 4 fields</span></h2><p>Listahan ng bayan at lungsod para sa pagpili ng tirahan, lugar ng insidente at lokasyon ng clinic. Ang PSGC ang opisyal na code ng lugar.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small></td><td>text<small>Required</small></td><td>PSGC code ng bayan o lungsod. Panatilihin ang unang zero.</td></tr>
+<tr><td><code>display_name</code></td><td>text<small>Required</small></td><td>Pangalang makikita sa listahan ng mga lugar</td></tr>
+<tr><td><code>province</code></td><td>text<small>Required</small></td><td>Probinsiyang kinabibilangan</td></tr>
+<tr><td><code>is_published</code></td><td>boolean<small>Required</small></td><td>Kung puwede nang ipakita sa app</td></tr>
+</tbody></table></div></article><article id="provider_listings"><h2>provider_listings <span> · private · 7 fields</span></h2><p>Talaan mula sa PhilHealth. Hiwalay ito sa clinics dahil kailangan pang beripikahin ang kasalukuyang serbisyo at pagsali ng bawat pasilidad.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>list_date</code><small><b>PK</b></small></td><td>date<small>Required</small></td><td>Petsa ng opisyal na listahan ng PhilHealth</td></tr>
+<tr><td><code>entry_number</code><small><b>PK</b></small></td><td>integer<small>Required</small></td><td>Numero ng pasilidad sa listahan sa petsang ito</td></tr>
+<tr><td><code>facility_name</code></td><td>text<small>Required</small></td><td>Eksaktong pangalan ng pasilidad sa dokumento</td></tr>
+<tr><td><code>town_id</code><small><b>FK</b></small></td><td>text<small>Required</small></td><td>PSGC code ng bayan o lungsod na tinutukoy ng listahan</td></tr>
+<tr><td><code>accreditation_expires_on</code></td><td>date<small>Required</small></td><td>Petsa ng pag-expire na nakasulat sa dokumento. Kailangan pang tiyakin ang renewal.</td></tr>
+<tr><td><code>source_url</code></td><td>text<small>Required</small></td><td>Link sa pahina ng pinagkunan</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ID ng katugmang clinic kapag natiyak na ang pagkakakilanlan nito</td></tr>
+</tbody></table></div></article><article id="clinics"><h2>clinics <span> · private · 21 fields</span></h2><p>Mga detalye ng ABTC o RHU na pinamamahalaan ng opisina. Puwedeng makita ang clinic sa directory kahit pansamantalang sarado ang pagtanggap ng referral.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small><small>Dati · centers.id</small></td><td>uuid<small>Required</small></td><td>Natatanging ID ng clinic</td></tr>
+<tr><td><code>name</code><small>Dati · centers.name</small></td><td>text<small>Required</small></td><td>Opisyal na pangalan para sa publiko</td></tr>
+<tr><td><code>clinic_type</code><small>Dati · centers.type</small></td><td>text<small>Required</small></td><td>Uri ng pasilidad, ABTC o RHU</td></tr>
+<tr><td><code>town_id</code><small><b>FK</b></small><small>Dati · centers.town_id</small></td><td>text<small>Required</small></td><td>PSGC code ng bayan o lungsod kung nasaan ang clinic</td></tr>
+<tr><td><code>address</code><small>Dati · centers.address</small></td><td>text<small>Required</small></td><td>Kumpletong address para sa mga pupunta sa clinic</td></tr>
+<tr><td><code>latitude</code><small>Dati · centers.latitude</small></td><td>numeric(9,6)<small>Puwedeng walang laman</small></td><td>Lokasyon ng clinic sa hilaga o timog ng equator</td></tr>
+<tr><td><code>longitude</code><small>Dati · centers.longitude</small></td><td>numeric(9,6)<small>Puwedeng walang laman</small></td><td>Lokasyon ng clinic sa silangan o kanluran ng prime meridian</td></tr>
+<tr><td><code>map_pin_verified_at</code><small>Dati · centers.point_verified_at</small></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Kailan huling tiniyak ang lokasyon sa mapa</td></tr>
+<tr><td><code>phone</code><small>Dati · centers.phone</small></td><td>text<small>Puwedeng walang laman</small></td><td>Numero para makontak ng publiko ang clinic</td></tr>
+<tr><td><code>opening_hours</code><small>Dati · centers.hours</small></td><td>jsonb<small>Puwedeng walang laman</small></td><td>Oras ng serbisyo kada araw sa oras ng Pilipinas</td></tr>
+<tr><td><code>accreditation</code><small>Dati · centers.accreditation</small></td><td>text<small>Puwedeng walang laman</small></td><td>Katibayan ng accreditation ng ABTC</td></tr>
+<tr><td><code>registry_number</code><small>Dati · centers.registry_ref</small></td><td>text<small>Puwedeng walang laman</small></td><td>Numero ng clinic sa opisyal na registry</td></tr>
+<tr><td><code>verified_by</code><small><b>FK</b></small><small>Dati · centers.verified_by</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ID ng nagberipika ng impormasyon ng clinic</td></tr>
+<tr><td><code>verified_at</code><small>Dati · centers.verified_at</small></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Kailan nakumpirma ang detalye ng clinic</td></tr>
+<tr><td><code>contact_checked_at</code><small>Dati · centers.contact_checked_at</small></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Kailan huling tiniyak ang contact details ng clinic</td></tr>
+<tr><td><code>is_active</code><small>Dati · centers.active</small></td><td>boolean<small>Required</small></td><td>Kung aktibo ang clinic sa sistema</td></tr>
+<tr><td><code>is_published</code><small>Dati · centers.published</small></td><td>boolean<small>Required</small></td><td>Kung inilabas na ang clinic sa directory</td></tr>
+<tr><td><code>is_participating</code><small>Dati · centers.participating</small></td><td>boolean<small>Required</small></td><td>Kung kasali ang ABTC sa referral program</td></tr>
+<tr><td><code>accepting_referrals</code><small>Dati · centers.accepting_referrals</small></td><td>boolean<small>Required</small></td><td>Kung tumatanggap ngayon ng referral sa app</td></tr>
+<tr><td><code>updated_at</code><small>Dati · centers.updated_at</small></td><td>timestamptz<small>Required</small></td><td>Kailan huling binago ang record</td></tr>
+<tr><td><code>version</code><small>Dati · centers.version</small></td><td>integer<small>Required</small></td><td>Bilang na nagbabago sa bawat edit para hindi mapatungan ang mas bagong detalye</td></tr>
+</tbody></table></div></article><article id="staff_accounts"><h2>staff_accounts <span> · private · 10 fields</span></h2><p>Dito nakatalaga ang tungkulin at clinic. Supabase Auth ang nagbeberipika ng login. Isang user ID ang nag-uugnay sa dalawa.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>user_id</code><small><b>PK, FK</b></small><small>Dati · portal_accounts.user_id</small></td><td>uuid<small>Required</small></td><td>ID mula sa Supabase Auth. Isang assignment lang bawat account.</td></tr>
+<tr><td><code>display_name</code><small>Dati · portal_accounts.display_name</small></td><td>text<small>Required</small></td><td>Pangalan ng gumagamit na makikita sa portal</td></tr>
+<tr><td><code>role</code><small>Dati · portal_accounts.role</small></td><td>text<small>Required</small></td><td>Gawain at saklaw ng access ng Admin, Health Office o Staff</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · portal_accounts.center_id</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ABTC na pinagtatrabahuhan ng Staff. Walang nakatalagang clinic ang Admin at Health Office.</td></tr>
+<tr><td><code>office</code><small>Dati · portal_accounts.office</small></td><td>text<small>Puwedeng walang laman</small></td><td>Pangalan ng tanggapan</td></tr>
+<tr><td><code>is_active</code><small>Dati · portal_accounts.active</small></td><td>boolean<small>Required</small></td><td>Kung pinapayagang gamitin ang tungkulin</td></tr>
+<tr><td><code>verified_by</code><small><b>FK</b></small><small>Dati · portal_accounts.verified_by</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ID ng nagpatunay sa pagtatalaga</td></tr>
+<tr><td><code>verified_at</code><small>Dati · portal_accounts.verified_at</small></td><td>timestamptz<small>Required</small></td><td>Kailan nakumpirma ang pagtatalaga</td></tr>
+<tr><td><code>updated_at</code><small>Dati · portal_accounts.updated_at</small></td><td>timestamptz<small>Required</small></td><td>Kailan huling binago ang assignment</td></tr>
+<tr><td><code>version</code><small>Dati · portal_accounts.version</small></td><td>integer<small>Required</small></td><td>Bilang na sinusuri bago payagang baguhin ang assignment</td></tr>
+</tbody></table></div></article><article id="vaccine_reports"><h2>vaccine_reports <span> · private · 8 fields</span></h2><p>Isang row sa bawat ulat ng Staff. Makikita kung kailan nagmula ang ulat at kung kailan kailangang humingi ng panibago.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small></td><td>uuid<small>Required</small></td><td>ID ng ulat tungkol sa bakuna</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · vaccine_reports.center_id</small></td><td>uuid<small>Required</small></td><td>Clinic na nagbigay ng ulat</td></tr>
+<tr><td><code>status</code></td><td>text<small>Required</small></td><td>May stock, limitado, ubos o walang kasalukuyang impormasyon</td></tr>
+<tr><td><code>note</code></td><td>text<small>Puwedeng walang laman</small></td><td>Code ng mensaheng tugma sa status na ipapakita sa publiko</td></tr>
+<tr><td><code>reported_by</code><small><b>FK</b></small></td><td>uuid<small>Required</small></td><td>ID ng Staff na nagsumite</td></tr>
+<tr><td><code>reported_at</code></td><td>timestamptz<small>Required</small></td><td>Oras ng pagsusumite ng ulat</td></tr>
+<tr><td><code>expires_at</code></td><td>timestamptz<small>Required</small></td><td>Hanggang kailan valid ang ulat. Pagkalipas ng 24 oras ay UNKNOWN na ang makikita.</td></tr>
+<tr><td><code>clinic_version</code><small>Dati · vaccine_reports.center_version</small></td><td>integer<small>Required</small></td><td>Bersiyon ng clinic pagkatapos tanggapin ang ulat</td></tr>
+</tbody></table></div></article><article id="activity_logs"><h2>activity_logs <span> · private · 7 fields</span></h2><p>Tala ng sensitibong gawain sa portal para masuri kung sino ang gumamit ng access. Hindi kinokopya rito ang kuwento ng pasyente.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small><small>Dati · audit_log.id</small></td><td>uuid<small>Required</small></td><td>ID ng naitalang gawain sa portal</td></tr>
+<tr><td><code>performed_by</code><small>Dati · audit_log.actor_id</small></td><td>uuid<small>Required</small></td><td>ID ng gumawa ng aksiyon noong oras na iyon</td></tr>
+<tr><td><code>performed_by_role</code><small>Dati · audit_log.actor_role</small></td><td>text<small>Required</small></td><td>Tungkulin niya noong ginawa ang aksiyon</td></tr>
+<tr><td><code>action</code><small>Dati · audit_log.action</small></td><td>text<small>Required</small></td><td>Piniling gawaing kailangang itala para sa audit</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · audit_log.center_id</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>Clinic na sakop ng aksiyon kung mayroon</td></tr>
+<tr><td><code>occurred_at</code><small>Dati · audit_log.occurred_at</small></td><td>timestamptz<small>Required</small></td><td>Oras na itinala ng server</td></tr>
+<tr><td><code>outcome</code><small>Dati · audit_log.outcome</small></td><td>text<small>Required</small></td><td>Resulta ng aksiyon o pagsusuri</td></tr>
+</tbody></table></div></article><article id="health_content"><h2>health_content <span> · private · 6 fields</span></h2><p>Ang materyal na may iisang paksa. Nananatili ang ID kahit baguhin o isalin ang nilalaman.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small><small>Dati · content_items.id</small></td><td>uuid<small>Required</small></td><td>ID na iisa para sa lahat ng bersiyon ng paksa</td></tr>
+<tr><td><code>content_type</code><small>Dati · content_items.kind</small></td><td>text<small>Required</small></td><td>Uri ng materyal, gabay, rules ng checker o post</td></tr>
+<tr><td><code>topic</code><small>Dati · content_items.topic</small></td><td>text<small>Required</small></td><td>Code ng paksa</td></tr>
+<tr><td><code>guide_id</code><small><b>FK</b></small><small>Dati · content_items.guide_id</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ID ng gabay na binabanggit ng post</td></tr>
+<tr><td><code>version</code><small>Dati · content_items.version</small></td><td>integer<small>Required</small></td><td>Bilang para masuri ang pinakahuling edit at magtalaga ng bagong revision</td></tr>
+<tr><td><code>updated_at</code><small>Dati · content_items.updated_at</small></td><td>timestamptz<small>Required</small></td><td>Oras ng pinakahuling pagbabago</td></tr>
+</tbody></table></div></article><article id="content_versions"><h2>content_versions <span> · private · 16 fields</span></h2><p>Magkakahiwalay ang mga bersiyon at wika. Mababakas kung aling checker ang ginamit kahit nailathala na ang mas bagong bersiyon.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small></td><td>uuid<small>Required</small></td><td>ID ng partikular na bersiyon</td></tr>
+<tr><td><code>content_id</code><small><b>FK</b></small><small>Dati · content_versions.item_id</small></td><td>uuid<small>Required</small></td><td>ID ng materyal kahit magkaiba ang wika o bersiyon</td></tr>
+<tr><td><code>revision</code></td><td>integer<small>Required</small></td><td>Pagkakasunod ng revision sa materyal</td></tr>
+<tr><td><code>language_code</code><small>Dati · content_versions.locale</small></td><td>text<small>Required</small></td><td>Wika ng bersiyong ito, en o fil</td></tr>
+<tr><td><code>title</code></td><td>text<small>Required</small></td><td>Pamagat na ipapakita sa app</td></tr>
+<tr><td><code>body</code></td><td>jsonb<small>Required</small></td><td>Nilalaman ng gabay, mga tuntunin o teksto ng post</td></tr>
+<tr><td><code>sources</code></td><td>jsonb<small>Required</small></td><td>Mga pinagkunan kasama ang pamagat, link at seksiyon</td></tr>
+<tr><td><code>state</code></td><td>text<small>Required</small></td><td>Kung draft, nailathala na o na-archive</td></tr>
+<tr><td><code>edited_by</code><small><b>FK</b></small></td><td>uuid<small>Puwedeng walang laman</small></td><td>ID ng huling nag-edit</td></tr>
+<tr><td><code>updated_at</code></td><td>timestamptz<small>Required</small></td><td>Oras ng huling pagbabago</td></tr>
+<tr><td><code>version</code></td><td>integer<small>Required</small></td><td>Bilang para makita kung may ibang nag-edit habang nakabukas ang record</td></tr>
+<tr><td><code>reviewer_name</code></td><td>text<small>Puwedeng walang laman</small></td><td>Pangalan ng nagsuri ng nilalaman</td></tr>
+<tr><td><code>review_date</code></td><td>date<small>Puwedeng walang laman</small></td><td>Petsa ng pagsusuri sa oras ng Pilipinas</td></tr>
+<tr><td><code>valid_through</code></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Oras kung kailan titigil ang paglabas ng bersiyong ito</td></tr>
+<tr><td><code>published_at</code></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Oras ng unang paglalathala</td></tr>
+<tr><td><code>withdrawn_at</code></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Oras ng pag-alis sa mga nailathalang bersiyon</td></tr>
+</tbody></table></div></article><article id="consent_notices"><h2>consent_notices <span> · private · 11 fields</span></h2><p>Eksaktong paunawa sa pagbabahagi ng detalye. Magkaiba ang rekord sa Filipino at English, at nananatili ang lumang bersiyon para sa dating referral.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small></td><td>uuid<small>Required</small></td><td>ID ng paunawa sa napiling wika at bersiyon</td></tr>
+<tr><td><code>notice_version</code></td><td>text<small>Required</small></td><td>Code para matukoy kung aling paunawa ang tinanggap</td></tr>
+<tr><td><code>language_code</code><small>Dati · consent_notices.locale</small></td><td>text<small>Required</small></td><td>Wikang ipinakita sa user</td></tr>
+<tr><td><code>body</code></td><td>text<small>Required</small></td><td>Eksaktong tekstong binasa bago pumayag</td></tr>
+<tr><td><code>purpose</code></td><td>text<small>Required</small></td><td>Dahilan ng pahintulot, pagbabahagi sa piniling clinic</td></tr>
+<tr><td><code>payload_version</code></td><td>integer<small>Required</small></td><td>Bersiyon ng format ng ipapadalang datos</td></tr>
+<tr><td><code>approved_by</code></td><td>text<small>Required</small></td><td>Pangalan ng nag-apruba ng teksto</td></tr>
+<tr><td><code>approved_at</code></td><td>timestamptz<small>Required</small></td><td>Oras ng pag-apruba</td></tr>
+<tr><td><code>effective_at</code></td><td>timestamptz<small>Required</small></td><td>Kailan maaaring simulang gamitin ang paunawa</td></tr>
+<tr><td><code>valid_through</code></td><td>timestamptz<small>Required</small></td><td>Oras kung kailan hindi na ito puwedeng tanggapin</td></tr>
+<tr><td><code>retired_at</code></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Kailan ito inalis bago o sa pagtatapos ng bisa</td></tr>
+</tbody></table></div></article><article id="referral_limits"><h2>referral_limits <span> · private · 3 fields</span></h2><p>Iisang rekord ng limitasyon ng pagpapadala. Dahil para ito sa buong app, wala itong linya patungo sa ibang table sa ERD.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>single_row</code><small><b>PK</b></small><small>Dati · submission_limits.singleton</small></td><td>boolean<small>Required</small></td><td>Pinapayagan ang iisang row lang para sa mga limitasyon ng app</td></tr>
+<tr><td><code>max_per_hour</code><small>Dati · submission_limits.hourly_cap</small></td><td>integer<small>Required</small></td><td>Pinakamaraming bagong referral ng isang account sa nakaraang 60 minuto</td></tr>
+<tr><td><code>max_active_referrals</code><small>Dati · submission_limits.active_cap</small></td><td>integer<small>Required</small></td><td>Pinakamaraming sabay na bukas na referral ng isang account</td></tr>
+</tbody></table></div></article><article id="daily_queues"><h2>daily_queues <span> · private · 4 fields</span></h2><p>Iisang bilang ng ticket para sa isang clinic sa bawat araw. Dito kinukuha ang susunod na numero kahit may sabay na nagpapadala.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small><small>Dati · clinic_queues.id</small></td><td>uuid<small>Required</small></td><td>ID ng pila ng clinic para sa isang araw</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · clinic_queues.center_id</small></td><td>uuid<small>Required</small></td><td>ABTC na may hawak ng pila</td></tr>
+<tr><td><code>clinic_date</code><small>Dati · clinic_queues.clinic_date</small></td><td>date<small>Required</small></td><td>Araw ng pila batay sa oras ng Pilipinas</td></tr>
+<tr><td><code>last_ticket_number</code><small>Dati · clinic_queues.last_number</small></td><td>integer<small>Required</small></td><td>Huling numerong naibigay. Dito ibinabatay ang susunod na ticket.</td></tr>
+</tbody></table></div></article><article id="referrals"><h2>referrals <span> · private · 16 fields</span></h2><p>Kasalukuyang takbo ng isang referral. Dito nagbabago ang status. Awtomatikong kinukuwenta ang puwesto sa pila.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK, FK</b></small></td><td>uuid<small>Required</small></td><td>ID ng referral na kapareho ng ID sa referral_details</td></tr>
+<tr><td><code>submitted_by</code><small><b>FK</b></small><small>Dati · referrals.owner_id</small></td><td>uuid<small>Required</small></td><td>ID sa Auth ng account na nagpadala</td></tr>
+<tr><td><code>request_id</code></td><td>uuid<small>Required</small></td><td>ID ng pagpapadala. Gamitin ulit kapag naputol ang koneksiyon para maiwasan ang doble.</td></tr>
+<tr><td><code>incident_id</code></td><td>uuid<small>Required</small></td><td>ID ng insidente para maiwasan ang dalawang aktibong referral para sa iisang pangyayari ng account</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · referrals.center_id</small></td><td>uuid<small>Required</small></td><td>ABTC na pinili ng nagpadala</td></tr>
+<tr><td><code>clinic_name_at_submission</code><small>Dati · referrals.center_name_at_send</small></td><td>text<small>Required</small></td><td>Pangalan ng clinic na nakita noong pumayag ang nagpadala</td></tr>
+<tr><td><code>queue_id</code><small><b>FK</b></small></td><td>uuid<small>Required</small></td><td>Pila ng piniling ABTC sa araw ng pagpapadala</td></tr>
+<tr><td><code>ticket_number</code></td><td>integer<small>Required</small></td><td>Sunod na numero sa pila sa araw na iyon</td></tr>
+<tr><td><code>ticket</code></td><td>text<small>Awtomatikong binubuo</small></td><td>Label na binuo ng database mula sa ticket_number</td></tr>
+<tr><td><code>reference</code></td><td>text<small>Required</small></td><td>Natatanging reference code sa resibo</td></tr>
+<tr><td><code>state</code></td><td>text<small>Required</small></td><td>Kasalukuyang hakbang mula sa pagtanggap ng system hanggang sa pagtatapos ng referral</td></tr>
+<tr><td><code>version</code></td><td>integer<small>Required</small></td><td>Bilang para malaman kung may pagbabago sa status o puwesto sa pila</td></tr>
+<tr><td><code>submitted_at</code></td><td>timestamptz<small>Required</small></td><td>Oras ng pagtanggap ng system</td></tr>
+<tr><td><code>status_changed_at</code><small>Dati · referrals.status_at</small></td><td>timestamptz<small>Required</small></td><td>Oras ng huling pagpalit ng status na nakikita ng pasyente</td></tr>
+<tr><td><code>updated_at</code></td><td>timestamptz<small>Required</small></td><td>Oras ng huling pagbabago, kasama ang puwesto sa pila</td></tr>
+<tr><td><code>ended_at</code><small>Dati · referrals.terminal_at</small></td><td>timestamptz<small>Puwedeng walang laman</small></td><td>Kailan nagtapos ang referral bilang CLOSED o NOT_CONFIRMED</td></tr>
+</tbody></table></div></article><article id="referral_details"><h2>referral_details <span> · private · 25 fields</span></h2><p>Nakapirming kopya ng kinumpirmang detalye at pahintulot. Iisa ang ID nito at ng referral. Sa 25 fields, may 1 ugnayan, 9 tungkol sa insidente at buod, 7 para sa pasyente at guardian at 8 para sa format, hash at pahintulot.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>referral_id</code><small><b>PK, FK</b></small><small>Dati · submission_snapshots.referral_id</small></td><td>uuid<small>Required</small></td><td>Parehong ID ng referral. Isang set lang ng detalye bawat referral.</td></tr>
+<tr><td><code>summary_id</code><small>Dati · submission_snapshots.summary_id</small></td><td>uuid<small>Required</small></td><td>ID ng buod na nirepaso sa telepono</td></tr>
+<tr><td><code>revision</code><small>Dati · submission_snapshots.revision</small></td><td>integer<small>Required</small></td><td>Aling rebisyon ng buod ang kinumpirma</td></tr>
+<tr><td><code>language_code</code><small>Dati · submission_snapshots.locale</small></td><td>text<small>Required</small></td><td>Wika ng buod</td></tr>
+<tr><td><code>confirmed_at</code><small>Dati · submission_snapshots.confirmed_at</small></td><td>timestamptz<small>Required</small></td><td>Kailan kinumpirma ang buod</td></tr>
+<tr><td><code>incident_details</code><small>Dati · submission_snapshots.confirmed_facts</small></td><td>jsonb<small>Required</small></td><td>Mga pinayagang detalye tungkol sa pangyayari na kinumpirma ng nagpadala</td></tr>
+<tr><td><code>incident_summary</code><small>Dati · submission_snapshots.reviewed_text</small></td><td>text<small>Required</small></td><td>Eksaktong buod na pinayagang ipadala sa clinic</td></tr>
+<tr><td><code>incident_town_id</code><small><b>FK</b></small><small>Dati · submission_snapshots.incident_town_id</small></td><td>text<small>Puwedeng walang laman</small></td><td>Bayan o lungsod kung saan nangyari ang insidente kung ibinahagi</td></tr>
+<tr><td><code>reported_exposure_category</code><small>Dati · submission_snapshots.reported_category</small></td><td>text<small>Puwedeng walang laman</small></td><td>Kategoryang I, II o III mula sa checker kung ibinahagi. Para sa edukasyon lamang.</td></tr>
+<tr><td><code>checker_version_id</code><small><b>FK</b></small><small>Dati · submission_snapshots.rule_version_id</small></td><td>uuid<small>Puwedeng walang laman</small></td><td>Eksaktong bersiyon ng checker na pinagmulan ng kategorya</td></tr>
+<tr><td><code>patient_name</code><small>Dati · submission_snapshots.patient_name</small></td><td>text<small>Required</small></td><td>Pangalan ng pasyente</td></tr>
+<tr><td><code>patient_age</code><small>Dati · submission_snapshots.age_years</small></td><td>integer<small>Required</small></td><td>Edad sa buong taon noong nagsumite</td></tr>
+<tr><td><code>mobile_number</code><small>Dati · submission_snapshots.mobile</small></td><td>text<small>Required</small></td><td>Mobile number para sa referral</td></tr>
+<tr><td><code>barangay</code><small>Dati · submission_snapshots.barangay</small></td><td>text<small>Required</small></td><td>Barangay ng tirahan ng pasyente</td></tr>
+<tr><td><code>home_town_id</code><small><b>FK</b></small><small>Dati · submission_snapshots.patient_town_id</small></td><td>text<small>Required</small></td><td>Bayan o lungsod ng tirahan. Maaaring iba sa lugar ng insidente.</td></tr>
+<tr><td><code>guardian_name</code><small>Dati · submission_snapshots.guardian_name</small></td><td>text<small>Puwedeng walang laman</small></td><td>Pangalan ng guardian kung menor de edad ang pasyente</td></tr>
+<tr><td><code>guardian_relationship</code><small>Dati · submission_snapshots.guardian_relationship</small></td><td>text<small>Puwedeng walang laman</small></td><td>Kaugnayan ng guardian sa menor de edad</td></tr>
+<tr><td><code>payload_version</code><small><b>FK</b></small><small>Dati · submission_snapshots.payload_version</small></td><td>integer<small>Required</small></td><td>Bersiyon ng format ng mga ipinadalang detalye</td></tr>
+<tr><td><code>submission_hash</code><small>Dati · submission_snapshots.payload_digest</small></td><td>bytea<small>Required</small></td><td>Hash na tumutulong matukoy kung eksaktong pareho ang ipinadalang muli</td></tr>
+<tr><td><code>notice_version</code><small><b>FK</b></small><small>Dati · submission_snapshots.notice_version</small></td><td>text<small>Required</small></td><td>Bersiyon ng paunawang tinanggap</td></tr>
+<tr><td><code>consent_language</code><small><b>FK</b></small><small>Dati · submission_snapshots.consent_language</small></td><td>text<small>Required</small></td><td>Wika ng paunawang tinanggap</td></tr>
+<tr><td><code>consent_action</code><small>Dati · submission_snapshots.consent_action</small></td><td>text<small>Required</small></td><td>Pinayagang aksiyon na ibahagi ang referral sa napiling clinic</td></tr>
+<tr><td><code>performed_by_role</code><small>Dati · submission_snapshots.actor_role</small></td><td>text<small>Required</small></td><td>Kung ang pumayag ay ang pasyente o ang guardian</td></tr>
+<tr><td><code>accepted_at</code><small>Dati · submission_snapshots.accepted_at</small></td><td>timestamptz<small>Required</small></td><td>Oras na ibinigay ang pahintulot</td></tr>
+<tr><td><code>recorded_at</code><small>Dati · submission_snapshots.recorded_at</small></td><td>timestamptz<small>Required</small></td><td>Oras na itinala ng server ang pagsusumite</td></tr>
+</tbody></table></div></article><article id="queue_history"><h2>queue_history <span> · private · 15 fields</span></h2><p>Sunod-sunod na tala ng pagbabago. Nalalaman dito kung sino ang tumanggap, nagkumpirma ng pagdating o nagtapos ng referral.</p><div class="wide"><table><thead><tr><th>Field at key</th><th>Uri at kailangan</th><th>Gamit</th></tr></thead><tbody><tr><td><code>id</code><small><b>PK</b></small><small>Dati · queue_events.id</small></td><td>uuid<small>Required</small></td><td>ID ng hakbang sa pila</td></tr>
+<tr><td><code>referral_id</code><small><b>FK</b></small><small>Dati · queue_events.referral_id</small></td><td>uuid<small>Required</small></td><td>Referral na binago</td></tr>
+<tr><td><code>clinic_id</code><small><b>FK</b></small><small>Dati · queue_events.center_id</small></td><td>uuid<small>Required</small></td><td>Clinic na humahawak sa referral</td></tr>
+<tr><td><code>action_id</code><small>Dati · queue_events.action_id</small></td><td>uuid<small>Required</small></td><td>ID ng aksiyon para hindi ito maulit kapag muling ipinadala</td></tr>
+<tr><td><code>performed_by</code><small>Dati · queue_events.actor_id</small></td><td>uuid<small>Required</small></td><td>ID ng account na nagsagawa ng hakbang</td></tr>
+<tr><td><code>action</code><small>Dati · queue_events.action</small></td><td>text<small>Required</small></td><td>Hakbang na tinanggap ng system</td></tr>
+<tr><td><code>previous_state</code><small>Dati · queue_events.previous_state</small></td><td>text<small>Puwedeng walang laman</small></td><td>Dating estado. Walang dati sa unang pagtanggap.</td></tr>
+<tr><td><code>new_state</code><small>Dati · queue_events.new_state</small></td><td>text<small>Required</small></td><td>Estado pagkatapos ng hakbang</td></tr>
+<tr><td><code>action_time</code><small>Dati · queue_events.server_time</small></td><td>timestamptz<small>Required</small></td><td>Oras ng hakbang ayon sa server</td></tr>
+<tr><td><code>revision</code><small>Dati · queue_events.revision</small></td><td>integer<small>Required</small></td><td>Bersiyon ng referral pagkatapos ng hakbang</td></tr>
+<tr><td><code>expected_version</code><small>Dati · queue_events.expected_version</small></td><td>integer<small>Puwedeng walang laman</small></td><td>Bersiyong nakita ng Staff bago isumite ang hakbang</td></tr>
+<tr><td><code>reason_code</code><small>Dati · queue_events.reason_code</small></td><td>text<small>Puwedeng walang laman</small></td><td>Pinayagang dahilan kung bakit hindi nakumpirma ang referral</td></tr>
+<tr><td><code>identity_checked</code><small>Dati · queue_events.identity_checked</small></td><td>boolean<small>Puwedeng walang laman</small></td><td>Kung natiyak na ang pagkakakilanlan pagdating sa clinic</td></tr>
+<tr><td><code>guardian_checked</code><small>Dati · queue_events.guardian_checked</small></td><td>boolean<small>Puwedeng walang laman</small></td><td>Kung natiyak ang guardian ng menor de edad pagdating sa clinic</td></tr>
+<tr><td><code>action_hash</code><small>Dati · queue_events.action_digest</small></td><td>bytea<small>Required</small></td><td>Hash para malaman kung ang inulit na aksiyon ay may parehong detalye</td></tr>
+</tbody></table></div></article><footer><a href="#top">Bumalik sa itaas</a> · <a href="https://supabase.com/docs/guides/auth/password-security">Supabase Auth</a> · <a href="https://www.philhealth.gov.ph/partners/providers/facilities/accredited/ABPP_093026.pdf#page=4">PhilHealth, 30 Setyembre 2026</a></footer>
+</main><script>
+const find=document.getElementById('find'), pick=document.getElementById('pick')
+function filterFields(){
+  const terms=find.value.toLowerCase().trim().split(/\s+/)
+  let total=0
+  for (const group of document.querySelectorAll('article')){
+    let count=0
+    for (const row of group.querySelectorAll('tbody tr')){
+      const t=group.id+' '+Array.from(row.cells,c=>c.textContent).join(' ').toLowerCase()
+      row.hidden=Boolean((pick.value && pick.value!==group.id)||!terms.every(term=>t.includes(term)))
+      if(!row.hidden) count++
+    }
+    group.hidden=!count
+    total+=count
+  }
+  document.getElementById('count').textContent=total ? total+' / 153 fields' : 'Walang tugma'
+}
+find.addEventListener('input',filterFields)
+pick.addEventListener('change',filterFields)
+document.getElementById('reset').addEventListener('click',()=>{find.value='';pick.value='';filterFields();find.focus()})
+filterFields()
+</script></body></html>

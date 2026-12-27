@@ -1,0 +1,154 @@
+﻿Table,Field,Key,Data type,Required,Paliwanag,Purpose,Previous name
+towns,id,PK,text,Yes,PSGC code ng bayan o lungsod. Panatilihin ang unang zero.,PSGC municipality or city,towns.id
+towns,display_name,,text,Yes,Pangalang makikita sa listahan ng mga lugar,Public name,towns.display_name
+towns,province,,text,Yes,Probinsiyang kinabibilangan,Province filter,towns.province
+towns,is_published,,boolean,Yes,Kung puwede nang ipakita sa app,Publication switch,towns.is_published
+provider_listings,list_date,PK,date,Yes,Petsa ng opisyal na listahan ng PhilHealth,Date of the PhilHealth list,
+provider_listings,entry_number,PK,integer,Yes,Numero ng pasilidad sa listahan sa petsang ito,Number printed on that list,
+provider_listings,facility_name,,text,Yes,Eksaktong pangalan ng pasilidad sa dokumento,Facility name as listed,
+provider_listings,town_id,FK,text,Yes,PSGC code ng bayan o lungsod na tinutukoy ng listahan,"Matched PSGC code, including its leading zero",
+provider_listings,accreditation_expires_on,,date,Yes,Petsa ng pag-expire na nakasulat sa dokumento. Kailangan pang tiyakin ang renewal.,Expiry printed on this list. Check for renewal before use,
+provider_listings,source_url,,text,Yes,Link sa pahina ng pinagkunan,Source page for the listing,
+provider_listings,clinic_id,FK,uuid,No,ID ng katugmang clinic kapag natiyak na ang pagkakakilanlan nito,Optional clinic match after independent review,
+clinics,id,PK,uuid,Yes,Natatanging ID ng clinic,Clinic record,centers.id
+clinics,name,,text,Yes,Opisyal na pangalan para sa publiko,Official public name,centers.name
+clinics,clinic_type,,text,Yes,"Uri ng pasilidad, ABTC o RHU",ABTC or RHU,centers.type
+clinics,town_id,FK,text,Yes,PSGC code ng bayan o lungsod kung nasaan ang clinic,PSGC code of the town where the clinic is located,centers.town_id
+clinics,address,,text,Yes,Kumpletong address para sa mga pupunta sa clinic,Public clinic address,centers.address
+clinics,latitude,,"numeric(9,6)",No,Lokasyon ng clinic sa hilaga o timog ng equator,Clinic north coordinate in degrees,centers.latitude
+clinics,longitude,,"numeric(9,6)",No,Lokasyon ng clinic sa silangan o kanluran ng prime meridian,Clinic east coordinate in degrees,centers.longitude
+clinics,map_pin_verified_at,,timestamptz,No,Kailan huling tiniyak ang lokasyon sa mapa,Point verified for display,centers.point_verified_at
+clinics,phone,,text,No,Numero para makontak ng publiko ang clinic,Public contact with formatting,centers.phone
+clinics,opening_hours,,jsonb,No,Oras ng serbisyo kada araw sa oras ng Pilipinas,Weekly Manila intervals by day,centers.hours
+clinics,accreditation,,text,No,Katibayan ng accreditation ng ABTC,ABTC accreditation evidence,centers.accreditation
+clinics,registry_number,,text,No,Numero ng clinic sa opisyal na registry,Stable registry identifier,centers.registry_ref
+clinics,verified_by,FK,uuid,No,ID ng nagberipika ng impormasyon ng clinic,User who checked the clinic information,centers.verified_by
+clinics,verified_at,,timestamptz,No,Kailan nakumpirma ang detalye ng clinic,Directory approval time,centers.verified_at
+clinics,contact_checked_at,,timestamptz,No,Kailan huling tiniyak ang contact details ng clinic,Last contact confirmation,centers.contact_checked_at
+clinics,is_active,,boolean,Yes,Kung aktibo ang clinic sa sistema,Whether the clinic is active,centers.active
+clinics,is_published,,boolean,Yes,Kung inilabas na ang clinic sa directory,Directory release,centers.published
+clinics,is_participating,,boolean,Yes,Kung kasali ang ABTC sa referral program,ABTC joins referral network,centers.participating
+clinics,accepting_referrals,,boolean,Yes,Kung tumatanggap ngayon ng referral sa app,Intake switch,centers.accepting_referrals
+clinics,updated_at,,timestamptz,Yes,Kailan huling binago ang record,Last write,centers.updated_at
+clinics,version,,integer,Yes,Bilang na nagbabago sa bawat edit para hindi mapatungan ang mas bagong detalye,Edit number used to reject outdated changes,centers.version
+staff_accounts,user_id,"PK, FK",uuid,Yes,ID mula sa Supabase Auth. Isang assignment lang bawat account.,Confirmed Auth identity and primary key,portal_accounts.user_id
+staff_accounts,display_name,,text,Yes,Pangalan ng gumagamit na makikita sa portal,Staff or oversight display name,portal_accounts.display_name
+staff_accounts,role,,text,Yes,"Gawain at saklaw ng access ng Admin, Health Office o Staff","STAFF, HEALTH_OFFICE or ADMIN",portal_accounts.role
+staff_accounts,clinic_id,FK,uuid,No,ABTC na pinagtatrabahuhan ng Staff. Walang nakatalagang clinic ang Admin at Health Office.,Assigned ABTC,portal_accounts.center_id
+staff_accounts,office,,text,No,Pangalan ng tanggapan,Name of the responsible office,portal_accounts.office
+staff_accounts,is_active,,boolean,Yes,Kung pinapayagang gamitin ang tungkulin,Current access switch,portal_accounts.active
+staff_accounts,verified_by,FK,uuid,No,ID ng nagpatunay sa pagtatalaga,Granting operator,portal_accounts.verified_by
+staff_accounts,verified_at,,timestamptz,Yes,Kailan nakumpirma ang pagtatalaga,Assignment verification time,portal_accounts.verified_at
+staff_accounts,updated_at,,timestamptz,Yes,Kailan huling binago ang assignment,Latest change,portal_accounts.updated_at
+staff_accounts,version,,integer,Yes,Bilang na sinusuri bago payagang baguhin ang assignment,Number checked to prevent conflicting assignment edits,portal_accounts.version
+vaccine_reports,id,PK,uuid,Yes,ID ng ulat tungkol sa bakuna,Report identity,vaccine_reports.id
+vaccine_reports,clinic_id,FK,uuid,Yes,Clinic na nagbigay ng ulat,Reporting clinic,vaccine_reports.center_id
+vaccine_reports,status,,text,Yes,"May stock, limitado, ubos o walang kasalukuyang impormasyon","AVAILABLE, LIMITED, OUT_OF_STOCK or UNKNOWN",vaccine_reports.status
+vaccine_reports,note,,text,No,Code ng mensaheng tugma sa status na ipapakita sa publiko,Controlled public message code,vaccine_reports.note
+vaccine_reports,reported_by,FK,uuid,Yes,ID ng Staff na nagsumite,"Assigned Staff identity, private",vaccine_reports.reported_by
+vaccine_reports,reported_at,,timestamptz,Yes,Oras ng pagsusumite ng ulat,Submission time,vaccine_reports.reported_at
+vaccine_reports,expires_at,,timestamptz,Yes,Hanggang kailan valid ang ulat. Pagkalipas ng 24 oras ay UNKNOWN na ang makikita.,24 hours after submission,vaccine_reports.expires_at
+vaccine_reports,clinic_version,,integer,Yes,Bersiyon ng clinic pagkatapos tanggapin ang ulat,Resulting directory version,vaccine_reports.center_version
+activity_logs,id,PK,uuid,Yes,ID ng naitalang gawain sa portal,Event identity,audit_log.id
+activity_logs,performed_by,,uuid,Yes,ID ng gumawa ng aksiyon noong oras na iyon,Acting account ID at action time,audit_log.actor_id
+activity_logs,performed_by_role,,text,Yes,Tungkulin niya noong ginawa ang aksiyon,Role at action time,audit_log.actor_role
+activity_logs,action,,text,Yes,Piniling gawaing kailangang itala para sa audit,Allowlisted operation,audit_log.action
+activity_logs,clinic_id,FK,uuid,No,Clinic na sakop ng aksiyon kung mayroon,Clinic context when needed,audit_log.center_id
+activity_logs,occurred_at,,timestamptz,Yes,Oras na itinala ng server,Server event time,audit_log.occurred_at
+activity_logs,outcome,,text,Yes,Resulta ng aksiyon o pagsusuri,OK or MISMATCH,audit_log.outcome
+health_content,id,PK,uuid,Yes,ID na iisa para sa lahat ng bersiyon ng paksa,Stable content identity,content_items.id
+health_content,content_type,,text,Yes,"Uri ng materyal, gabay, rules ng checker o post","GUIDE, RULE_SET or POST",content_items.kind
+health_content,topic,,text,Yes,Code ng paksa,Uppercase topic code,content_items.topic
+health_content,guide_id,FK,uuid,No,ID ng gabay na binabanggit ng post,Target of a post,content_items.guide_id
+health_content,version,,integer,Yes,Bilang para masuri ang pinakahuling edit at magtalaga ng bagong revision,Current edit number used to check changes and assign revisions,content_items.version
+health_content,updated_at,,timestamptz,Yes,Oras ng pinakahuling pagbabago,Latest edit or state change,content_items.updated_at
+content_versions,id,PK,uuid,Yes,ID ng partikular na bersiyon,Specific release or draft,content_versions.id
+content_versions,content_id,FK,uuid,Yes,ID ng materyal kahit magkaiba ang wika o bersiyon,Parent across translations,content_versions.item_id
+content_versions,revision,,integer,Yes,Pagkakasunod ng revision sa materyal,"Content revision, may have gaps",content_versions.revision
+content_versions,language_code,,text,Yes,"Wika ng bersiyong ito, en o fil",en or fil,content_versions.locale
+content_versions,title,,text,Yes,Pamagat na ipapakita sa app,Public headline,content_versions.title
+content_versions,body,,jsonb,Yes,"Nilalaman ng gabay, mga tuntunin o teksto ng post","Guide items, checker rules or post text",content_versions.body
+content_versions,sources,,jsonb,Yes,"Mga pinagkunan kasama ang pamagat, link at seksiyon","Array of title, url and section objects",content_versions.sources
+content_versions,state,,text,Yes,"Kung draft, nailathala na o na-archive","DRAFT, PUBLISHED or ARCHIVED",content_versions.state
+content_versions,edited_by,FK,uuid,No,ID ng huling nag-edit,User who edited the content,content_versions.edited_by
+content_versions,updated_at,,timestamptz,Yes,Oras ng huling pagbabago,Last state change,content_versions.updated_at
+content_versions,version,,integer,Yes,Bilang para makita kung may ibang nag-edit habang nakabukas ang record,Number checked to prevent conflicting version edits,content_versions.version
+content_versions,reviewer_name,,text,No,Pangalan ng nagsuri ng nilalaman,Reviewer name,content_versions.reviewer_name
+content_versions,review_date,,date,No,Petsa ng pagsusuri sa oras ng Pilipinas,Manila review day,content_versions.review_date
+content_versions,valid_through,,timestamptz,No,Oras kung kailan titigil ang paglabas ng bersiyong ito,Exclusive expiry,content_versions.valid_through
+content_versions,published_at,,timestamptz,No,Oras ng unang paglalathala,First publication time,content_versions.published_at
+content_versions,withdrawn_at,,timestamptz,No,Oras ng pag-alis sa mga nailathalang bersiyon,Archive time,content_versions.withdrawn_at
+consent_notices,id,PK,uuid,Yes,ID ng paunawa sa napiling wika at bersiyon,Notice identity,consent_notices.id
+consent_notices,notice_version,,text,Yes,Code para matukoy kung aling paunawa ang tinanggap,Immutable notice code,consent_notices.notice_version
+consent_notices,language_code,,text,Yes,Wikang ipinakita sa user,en or fil,consent_notices.locale
+consent_notices,body,,text,Yes,Eksaktong tekstong binasa bago pumayag,Exact disclosure displayed,consent_notices.body
+consent_notices,purpose,,text,Yes,"Dahilan ng pahintulot, pagbabahagi sa piniling clinic",SHARE_WITH_CENTER,consent_notices.purpose
+consent_notices,payload_version,,integer,Yes,Bersiyon ng format ng ipapadalang datos,Supported payload format,consent_notices.payload_version
+consent_notices,approved_by,,text,Yes,Pangalan ng nag-apruba ng teksto,Name of the person who approved the notice,consent_notices.approved_by
+consent_notices,approved_at,,timestamptz,Yes,Oras ng pag-apruba,Approval instant,consent_notices.approved_at
+consent_notices,effective_at,,timestamptz,Yes,Kailan maaaring simulang gamitin ang paunawa,Start inclusive,consent_notices.effective_at
+consent_notices,valid_through,,timestamptz,Yes,Oras kung kailan hindi na ito puwedeng tanggapin,End exclusive,consent_notices.valid_through
+consent_notices,retired_at,,timestamptz,No,Kailan ito inalis bago o sa pagtatapos ng bisa,Manual retirement,consent_notices.retired_at
+referral_limits,single_row,PK,boolean,Yes,Pinapayagan ang iisang row lang para sa mga limitasyon ng app,Must be true,submission_limits.singleton
+referral_limits,max_per_hour,,integer,Yes,Pinakamaraming bagong referral ng isang account sa nakaraang 60 minuto,"New acceptances per rolling hour, default 5",submission_limits.hourly_cap
+referral_limits,max_active_referrals,,integer,Yes,Pinakamaraming sabay na bukas na referral ng isang account,"Maximum open referrals at a time, initially 3",submission_limits.active_cap
+daily_queues,id,PK,uuid,Yes,ID ng pila ng clinic para sa isang araw,Queue identity,clinic_queues.id
+daily_queues,clinic_id,FK,uuid,Yes,ABTC na may hawak ng pila,Receiving ABTC,clinic_queues.center_id
+daily_queues,clinic_date,,date,Yes,Araw ng pila batay sa oras ng Pilipinas,Asia/Manila issue date,clinic_queues.clinic_date
+daily_queues,last_ticket_number,,integer,Yes,Huling numerong naibigay. Dito ibinabatay ang susunod na ticket.,Last assigned positive number or initial zero,clinic_queues.last_number
+referrals,id,"PK, FK",uuid,Yes,ID ng referral na kapareho ng ID sa referral_details,Accepted referral,referrals.id
+referrals,submitted_by,FK,uuid,Yes,ID sa Auth ng account na nagpadala,Submitting Auth identity,referrals.owner_id
+referrals,request_id,,uuid,Yes,ID ng pagpapadala. Gamitin ulit kapag naputol ang koneksiyon para maiwasan ang doble.,Owner-scoped retry UUID,referrals.request_id
+referrals,incident_id,,uuid,Yes,ID ng insidente para maiwasan ang dalawang aktibong referral para sa iisang pangyayari ng account,Client incident UUID,referrals.incident_id
+referrals,clinic_id,FK,uuid,Yes,ABTC na pinili ng nagpadala,Chosen ABTC,referrals.center_id
+referrals,clinic_name_at_submission,,text,Yes,Pangalan ng clinic na nakita noong pumayag ang nagpadala,Clinic name the patient saw when sending,referrals.center_name_at_send
+referrals,queue_id,FK,uuid,Yes,Pila ng piniling ABTC sa araw ng pagpapadala,Daily queue with same center,referrals.queue_id
+referrals,ticket_number,,integer,Yes,Sunod na numero sa pila sa araw na iyon,Atomic counter value,referrals.ticket_number
+referrals,ticket,,text,Generated,Label na binuo ng database mula sa ticket_number,Generated A-01 style label,referrals.ticket
+referrals,reference,,text,Yes,Natatanging reference code sa resibo,RB-year-eight uppercase characters,referrals.reference
+referrals,state,,text,Yes,Kasalukuyang hakbang mula sa pagtanggap ng system hanggang sa pagtatapos ng referral,Internal seven-state workflow,referrals.state
+referrals,version,,integer,Yes,Bilang para malaman kung may pagbabago sa status o puwesto sa pila,Includes position-only changes,referrals.version
+referrals,submitted_at,,timestamptz,Yes,Oras ng pagtanggap ng system,Acceptance time,referrals.submitted_at
+referrals,status_changed_at,,timestamptz,Yes,Oras ng huling pagpalit ng status na nakikita ng pasyente,Last public status change,referrals.status_at
+referrals,updated_at,,timestamptz,Yes,"Oras ng huling pagbabago, kasama ang puwesto sa pila",Latest revision including rank,referrals.updated_at
+referrals,ended_at,,timestamptz,No,Kailan nagtapos ang referral bilang CLOSED o NOT_CONFIRMED,CLOSED or NOT_CONFIRMED time,referrals.terminal_at
+referral_details,referral_id,"PK, FK",uuid,Yes,Parehong ID ng referral. Isang set lang ng detalye bawat referral.,Parent and shared key,submission_snapshots.referral_id
+referral_details,summary_id,,uuid,Yes,ID ng buod na nirepaso sa telepono,ID of the summary reviewed on the phone,submission_snapshots.summary_id
+referral_details,revision,,integer,Yes,Aling rebisyon ng buod ang kinumpirma,Accepted summary revision,submission_snapshots.revision
+referral_details,language_code,,text,Yes,Wika ng buod,Summary language,submission_snapshots.locale
+referral_details,confirmed_at,,timestamptz,Yes,Kailan kinumpirma ang buod,Explicit review time,submission_snapshots.confirmed_at
+referral_details,incident_details,,jsonb,Yes,Mga pinayagang detalye tungkol sa pangyayari na kinumpirma ng nagpadala,Only submitted allowlisted facts,submission_snapshots.confirmed_facts
+referral_details,incident_summary,,text,Yes,Eksaktong buod na pinayagang ipadala sa clinic,"Patient-confirmed text, up to 4000 characters",submission_snapshots.reviewed_text
+referral_details,incident_town_id,FK,text,No,Bayan o lungsod kung saan nangyari ang insidente kung ibinahagi,Optional incident municipality,submission_snapshots.incident_town_id
+referral_details,reported_exposure_category,,text,No,"Kategoryang I, II o III mula sa checker kung ibinahagi. Para sa edukasyon lamang.","Consented educational I, II or III",submission_snapshots.reported_category
+referral_details,checker_version_id,FK,uuid,No,Eksaktong bersiyon ng checker na pinagmulan ng kategorya,Matching checker revision,submission_snapshots.rule_version_id
+referral_details,patient_name,,text,Yes,Pangalan ng pasyente,Submitted patient name,submission_snapshots.patient_name
+referral_details,patient_age,,integer,Yes,Edad sa buong taon noong nagsumite,Whole years 0 through 120,submission_snapshots.age_years
+referral_details,mobile_number,,text,Yes,Mobile number para sa referral,Normalized 11-digit 09 number,submission_snapshots.mobile
+referral_details,barangay,,text,Yes,Barangay ng tirahan ng pasyente,Required barangay,submission_snapshots.barangay
+referral_details,home_town_id,FK,text,Yes,Bayan o lungsod ng tirahan. Maaaring iba sa lugar ng insidente.,Patient residence,submission_snapshots.patient_town_id
+referral_details,guardian_name,,text,No,Pangalan ng guardian kung menor de edad ang pasyente,Adult acting for minor,submission_snapshots.guardian_name
+referral_details,guardian_relationship,,text,No,Kaugnayan ng guardian sa menor de edad,Relationship to minor,submission_snapshots.guardian_relationship
+referral_details,payload_version,FK,integer,Yes,Bersiyon ng format ng mga ipinadalang detalye,Format 1,submission_snapshots.payload_version
+referral_details,submission_hash,,bytea,Yes,Hash na tumutulong matukoy kung eksaktong pareho ang ipinadalang muli,32-byte SHA-256 of normalized JSONB,submission_snapshots.payload_digest
+referral_details,notice_version,FK,text,Yes,Bersiyon ng paunawang tinanggap,Accepted notice code,submission_snapshots.notice_version
+referral_details,consent_language,FK,text,Yes,Wika ng paunawang tinanggap,Notice locale,submission_snapshots.consent_language
+referral_details,consent_action,,text,Yes,Pinayagang aksiyon na ibahagi ang referral sa napiling clinic,SHARE_WITH_CENTER,submission_snapshots.consent_action
+referral_details,performed_by_role,,text,Yes,Kung ang pumayag ay ang pasyente o ang guardian,SELF or GUARDIAN,submission_snapshots.actor_role
+referral_details,accepted_at,,timestamptz,Yes,Oras na ibinigay ang pahintulot,Consent action time,submission_snapshots.accepted_at
+referral_details,recorded_at,,timestamptz,Yes,Oras na itinala ng server ang pagsusumite,Server acceptance time,submission_snapshots.recorded_at
+queue_history,id,PK,uuid,Yes,ID ng hakbang sa pila,Event identity,queue_events.id
+queue_history,referral_id,FK,uuid,Yes,Referral na binago,Subject referral,queue_events.referral_id
+queue_history,clinic_id,FK,uuid,Yes,Clinic na humahawak sa referral,Same center as referral,queue_events.center_id
+queue_history,action_id,,uuid,Yes,ID ng aksiyon para hindi ito maulit kapag muling ipinadala,Request ID on acceptance or Staff retry ID,queue_events.action_id
+queue_history,performed_by,,uuid,Yes,ID ng account na nagsagawa ng hakbang,Submitting identity or worker,queue_events.actor_id
+queue_history,action,,text,Yes,Hakbang na tinanggap ng system,ACCEPT or explicit Staff action,queue_events.action
+queue_history,previous_state,,text,No,Dating estado. Walang dati sa unang pagtanggap.,Absent only on intake,queue_events.previous_state
+queue_history,new_state,,text,Yes,Estado pagkatapos ng hakbang,Resulting state,queue_events.new_state
+queue_history,action_time,,timestamptz,Yes,Oras ng hakbang ayon sa server,Server event time,queue_events.server_time
+queue_history,revision,,integer,Yes,Bersiyon ng referral pagkatapos ng hakbang,Resulting referral version,queue_events.revision
+queue_history,expected_version,,integer,No,Bersiyong nakita ng Staff bago isumite ang hakbang,Previous version checked by Staff,queue_events.expected_version
+queue_history,reason_code,,text,No,Pinayagang dahilan kung bakit hindi nakumpirma ang referral,"DUPLICATE, IDENTITY_UNVERIFIED or NO_SHOW",queue_events.reason_code
+queue_history,identity_checked,,boolean,No,Kung natiyak na ang pagkakakilanlan pagdating sa clinic,Arrival evidence,queue_events.identity_checked
+queue_history,guardian_checked,,boolean,No,Kung natiyak ang guardian ng menor de edad pagdating sa clinic,Required for minor arrival,queue_events.guardian_checked
+queue_history,action_hash,,bytea,Yes,Hash para malaman kung ang inulit na aksiyon ay may parehong detalye,32-byte action fingerprint,queue_events.action_digest
