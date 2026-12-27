@@ -1,0 +1,217 @@
+-- Only for the loopback integration runner on a fresh disposable database.
+do $check$
+begin
+  if current_setting('rabi.local_test',true) is distinct from 'yes' or
+     (select count(*) from auth.users where email like 'rabi.%@example.com') <> 7 or
+     exists(select from private.clinics) or exists(select from private.health_content)
+  then raise exception 'Local integration test preconditions failed'; end if;
+end $check$;
+-- Local demo only. The account linker adds records with mandatory Auth foreign keys.
+insert into private.clinics(id,verified_by,name,clinic_type,town_id,address,phone,opening_hours,accreditation,
+  registry_number,verified_at,contact_checked_at,is_active,is_published,is_participating)
+select id::uuid,(select id from auth.users where email='rabi.admin@example.com'),'SAMPLE '||label,content_type,town,'SAMPLE Training Site '||n,
+  '000-000-000'||n,
+  '{"mon":[["08:00","16:00"]],"tue":[["08:00","16:00"]],"wed":[["08:00","16:00"]],"thu":[["08:00","16:00"]],"fri":[["08:00","16:00"]],"sat":[],"sun":[]}'::jsonb,
+  'SAMPLE training only','SAMPLE-RABI-'||n,now(),now(),true,true,content_type='ABTC'
+from (values
+  ('10000000-0000-4000-8000-000000000001','North ABTC','ABTC','0105518000',1),
+  ('10000000-0000-4000-8000-000000000002','East ABTC','ABTC','0105522000',2),
+  ('10000000-0000-4000-8000-000000000003','South ABTC','ABTC','0105532000',3),
+  ('10000000-0000-4000-8000-000000000004','West ABTC','ABTC','0105503000',4),
+  ('10000000-0000-4000-8000-000000000005','Community RHU','RHU','0105511000',5)
+) as sites(id,label,content_type,town,n)
+on conflict(id) do nothing;
+
+insert into private.consent_notices(id,notice_version,language_code,body,purpose,payload_version,approved_by,
+  approved_at,effective_at,valid_through)
+select id::uuid,'SAMPLE-v1',lang,body,'SHARE_WITH_CENTER',1,'SAMPLE demo only',
+  now()-interval '2 days',now()-interval '2 days',now()+interval '1 year'
+from (values
+  ('20000000-0000-4000-8000-000000000001','en','SAMPLE training only. Use fictional details. I authorize sharing the reviewed patient and guardian details, contact, residence and incident summary with the selected center for check-in. Clearing local history does not delete the clinic record.'),
+  ('20000000-0000-4000-8000-000000000002','fil','SAMPLE para sa pagsasanay lamang. Gumamit ng kathang-isip na detalye. Pumapayag akong ibahagi sa napiling sentro ang sinuri kong detalye ng pasyente at tagapag-alaga, numero, tirahan at buod para sa pagpaparehistro. Hindi mabubura ang kopya ng klinika kapag binura ang nasa telepono.')
+) as notices(id,lang,body)
+on conflict(id) do nothing;
+
+-- Clinical review matrix in docs/reference/CONTENT_REVIEW.md. These are not real approvals.
+insert into private.health_content(id,content_type,topic,guide_id) values
+  ('30000000-0000-4000-8000-000000000001','GUIDE','WOUND_CARE',null),
+  ('30000000-0000-4000-8000-000000000006','POST','WOUND_CARE','30000000-0000-4000-8000-000000000001'),
+  ('30000000-0000-4000-8000-000000000002','GUIDE','ADVICE',null),
+  ('30000000-0000-4000-8000-000000000007','POST','ADVICE','30000000-0000-4000-8000-000000000002'),
+  ('30000000-0000-4000-8000-000000000003','GUIDE','MYTHS',null),
+  ('30000000-0000-4000-8000-000000000008','POST','MYTHS','30000000-0000-4000-8000-000000000003'),
+  ('30000000-0000-4000-8000-000000000004','GUIDE','PET_TIPS',null),
+  ('30000000-0000-4000-8000-000000000009','POST','PET_TIPS','30000000-0000-4000-8000-000000000004'),
+  ('30000000-0000-4000-8000-000000000005','RULE_SET','EXPOSURE',null)
+on conflict(id) do nothing;
+
+insert into private.content_versions(id,content_id,language_code,title,body,sources,revision,state,reviewer_name,review_date,published_at)
+select id::uuid,content_id::uuid,language_code,title,body,sources,1,'PUBLISHED','PENDING CLINICAL REVIEW',
+  (now() at time zone 'Asia/Manila')::date,now()
+from (values
+  ('40000000-0000-4000-8000-000000000011','30000000-0000-4000-8000-000000000001','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · First aid',
+    '{"items":[{"kind":"skin","instruction":"Wash skin wounds now with soap and plenty of water for at least 15 minutes.","timerMinutes":15},{"kind":"mucosa","instruction":"For saliva in the eyes, nose or mouth, rinse thoroughly with water."},{"kind":"care","instruction":"Seek medical assessment immediately. Go to an animal bite treatment center."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000061','30000000-0000-4000-8000-000000000006','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · First aid',
+    '{"text":"Wash skin wounds now with soap and plenty of water for at least 15 minutes."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000012','30000000-0000-4000-8000-000000000001','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Paunang lunas',
+    '{"items":[{"kind":"skin","instruction":"Hugasan agad ang sugat sa balat gamit ang sabon at maraming tubig nang hindi bababa sa 15 minuto.","timerMinutes":15},{"kind":"mucosa","instruction":"Kung may laway sa mata, ilong o bibig, banlawan ito nang mabuti gamit ang tubig."},{"kind":"care","instruction":"Magpasuri agad sa isang sentro ng paggamot sa kagat ng hayop."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000062','30000000-0000-4000-8000-000000000006','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Paunang lunas',
+    '{"text":"Hugasan agad ang sugat sa balat gamit ang sabon at maraming tubig nang hindi bababa sa 15 minuto."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000021','30000000-0000-4000-8000-000000000002','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · What to do and avoid',
+    '{"items":[{"kind":"do","instruction":"Get medical help right away, even while the animal is being observed."},{"kind":"avoid","instruction":"Do not squeeze the wound to make it bleed."},{"kind":"avoid","instruction":"Avoid tight bandages on the wound."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000071','30000000-0000-4000-8000-000000000007','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · What to do and avoid',
+    '{"text":"Get medical help right away, even while the animal is being observed."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000022','30000000-0000-4000-8000-000000000002','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Dapat gawin at iwasan',
+    '{"items":[{"kind":"do","instruction":"Magpatingin agad kahit inoobserbahan pa ang hayop."},{"kind":"avoid","instruction":"Huwag pisilin ang sugat para dumugo."},{"kind":"avoid","instruction":"Huwag balutan nang mahigpit ang sugat."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000072','30000000-0000-4000-8000-000000000007','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Dapat gawin at iwasan',
+    '{"text":"Magpatingin agad kahit inoobserbahan pa ang hayop."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000031','30000000-0000-4000-8000-000000000003','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · Myths and facts',
+    '{"items":[{"kind":"myth","instruction":"Can garlic prevent rabies after a bite?"},{"kind":"fact","instruction":"No. Do not rub garlic on a bite or use tandok. Seek care immediately."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000081','30000000-0000-4000-8000-000000000008','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · Myths and facts',
+    '{"text":"No. Do not rub garlic on a bite or use tandok. Seek care immediately."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000032','30000000-0000-4000-8000-000000000003','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Maling paniniwala at katotohanan',
+    '{"items":[{"kind":"myth","instruction":"Maiiwasan ba ang rabies kung lalagyan ng bawang ang kagat?"},{"kind":"fact","instruction":"Hindi. Huwag kuskusin ng bawang ang kagat o magpatandok. Magpatingin agad."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000082','30000000-0000-4000-8000-000000000008','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Maling paniniwala at katotohanan',
+    '{"text":"Hindi. Huwag kuskusin ng bawang ang kagat o magpatandok. Magpatingin agad."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000041','30000000-0000-4000-8000-000000000004','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · Observing the animal',
+    '{"items":[{"kind":"owner","instruction":"Report a dog bite to local officials within 24 hours. Arrange 14 days of observation for the dog."},{"kind":"monitor","instruction":"Tell the bite center right away if the dog or cat becomes ill or dies."},{"kind":"care","instruction":"Do not wait for observation to finish before seeking care."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000091','30000000-0000-4000-8000-000000000009','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · Observing the animal',
+    '{"text":"Report a dog bite to local officials within 24 hours. Arrange 14 days of observation for the dog."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000042','30000000-0000-4000-8000-000000000004','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Pagmamasid sa hayop',
+    '{"items":[{"kind":"owner","instruction":"Iulat ang kagat ng aso sa lokal na awtoridad sa loob ng 24 oras. Ipaobserba ang aso nang 14 na araw."},{"kind":"monitor","instruction":"Ipaalam agad sa sentro kung magkasakit o mamatay ang aso o pusa."},{"kind":"care","instruction":"Huwag hintaying matapos ang pagmamasid bago magpatingin."}]}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000092','30000000-0000-4000-8000-000000000009','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Pagmamasid sa hayop',
+    '{"text":"Iulat ang kagat ng aso sa lokal na awtoridad sa loob ng 24 oras. Ipaobserba ang aso nang 14 na araw."}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000051','30000000-0000-4000-8000-000000000005','en',
+    'SAMPLE · PENDING CLINICAL REVIEW · Dog and cat exposure check',
+    '{"animals":["DOG","CAT"],"rules":[{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["HEAD_NECK"]},"category":"III","reason":"HEAD"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["HAND_FOOT"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["ARM_LEG"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["TORSO_OTHER"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["RIGHT_FOREARM"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["LEFT_HAND"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["HEAD_NECK"]},"category":"III","reason":"HEAD"},{"match":{"contact":"NIBBLE","affectedAreas":["HAND_FOOT"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["ARM_LEG"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["TORSO_OTHER"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["RIGHT_FOREARM"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["LEFT_HAND"]},"category":"II","reason":"II"},{"match":{"contact":"PUNCTURE_BITE"},"category":"III","reason":"DEEP"},{"match":{"contact":"BLEEDING_SCRATCH"},"category":"III","reason":"DEEP"},{"match":{"contact":"LICK","skin":"BROKEN"},"category":"III","reason":"BROKEN"},{"match":{"contact":"LICK","skin":"MUCOSAL"},"category":"III","reason":"MUCOSAL"},{"match":{"contact":"SALIVA","skin":"BROKEN"},"category":"III","reason":"BROKEN"},{"match":{"contact":"SALIVA","skin":"MUCOSAL"},"category":"III","reason":"MUCOSAL"}],"messages":{"I_INFO":"A lick on intact skin is a Category I example only after reliable history and thorough examination. Get assessed if unsure.","II":"Possible Category II. A minor scratch without spontaneous bleeding or nibbling of bare skin without a wound needs prompt assessment.","HEAD":"Possible Category III. The same contact on the head or neck needs immediate assessment.","DEEP":"Possible Category III. Get assessed immediately for a puncture bite or a scratch that bled on its own.","BROKEN":"Possible Category III. Seek care immediately if saliva touched broken skin.","MUCOSAL":"Possible Category III. Rinse exposed eyes, nose or mouth thoroughly with water and seek care immediately.","UNKNOWN":"This check cannot establish a category. Seek medical assessment now."}}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb),
+  ('40000000-0000-4000-8000-000000000052','30000000-0000-4000-8000-000000000005','fil',
+    'SAMPLE · PENDING CLINICAL REVIEW · Pagsusuri sa pagkakalantad sa aso at pusa',
+    '{"animals":["DOG","CAT"],"rules":[{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["HEAD_NECK"]},"category":"III","reason":"HEAD"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["HAND_FOOT"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["ARM_LEG"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["TORSO_OTHER"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["RIGHT_FOREARM"]},"category":"II","reason":"II"},{"match":{"contact":"MINOR_SCRATCH","affectedAreas":["LEFT_HAND"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["HEAD_NECK"]},"category":"III","reason":"HEAD"},{"match":{"contact":"NIBBLE","affectedAreas":["HAND_FOOT"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["ARM_LEG"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["TORSO_OTHER"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["RIGHT_FOREARM"]},"category":"II","reason":"II"},{"match":{"contact":"NIBBLE","affectedAreas":["LEFT_HAND"]},"category":"II","reason":"II"},{"match":{"contact":"PUNCTURE_BITE"},"category":"III","reason":"DEEP"},{"match":{"contact":"BLEEDING_SCRATCH"},"category":"III","reason":"DEEP"},{"match":{"contact":"LICK","skin":"BROKEN"},"category":"III","reason":"BROKEN"},{"match":{"contact":"LICK","skin":"MUCOSAL"},"category":"III","reason":"MUCOSAL"},{"match":{"contact":"SALIVA","skin":"BROKEN"},"category":"III","reason":"BROKEN"},{"match":{"contact":"SALIVA","skin":"MUCOSAL"},"category":"III","reason":"MUCOSAL"}],"messages":{"I_INFO":"Halimbawa ng Kategorya I ang pagdila sa balat na walang sugat kung mapagkakatiwalaan ang salaysay at masusing nasuri ang balat. Magpasuri kung hindi tiyak.","II":"Posibleng Kategorya II. Magpasuri agad para sa mababaw na kalmot na hindi kusang dumugo o pagngatngat sa balat na walang sugat.","HEAD":"Posibleng Kategorya III. Magpasuri agad kung sa ulo o leeg nangyari ang ganitong pagkakalantad.","DEEP":"Posibleng Kategorya III. Magpasuri agad kung tumusok ang ngipin sa balat o kusang dumugo ang kalmot.","BROKEN":"Posibleng Kategorya III. Magpatingin agad kung napunta ang laway sa balat na may sugat.","MUCOSAL":"Posibleng Kategorya III. Banlawan nang mabuti ng tubig ang mata, ilong o bibig na nalagyan ng laway at magpatingin agad.","UNKNOWN":"Hindi matukoy ng pagsusuring ito ang kategorya. Magpasuri agad sa propesyonal sa kalusugan."}}'::jsonb,
+    '[{"title":"DOH Administrative Order 2026-0010","url":"https://www.pidsphil.org/home/wp-content/uploads/2026/09/ao2026-0010-1.pdf","section":"pp. 6–7 and Table 5, pp. 12–14"},{"title":"WHO Rabies fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/rabies","section":"Post-exposure prophylaxis and exposure risk"},{"title":"WHO protocol B09018","url":"https://www.who.int/publications/i/item/B09018","section":"1.1 and 1.1.1"}]'::jsonb)
+) as translations(id,content_id,language_code,title,body,sources)
+on conflict(id) do nothing;
+
+-- Run once, only on a disposable demo after seed.sql. Create these seven
+-- confirmed email accounts via Auth first. No sign-in credentials belong here.
+begin;
+do $demo$
+declare
+  emails text[]:=array['rabi.admin@example.com','rabi.office@example.com',
+    'rabi.staff1@example.com','rabi.staff2@example.com','rabi.staff3@example.com',
+    'rabi.staff4@example.com','rabi.patient@example.com'];
+  users uuid[]:='{}';
+  uid uuid;
+  states text[]:=array['NEW','RECEIVED','ARRIVED','CALLED','SERVING','CLOSED','NOT_CONFIRMED'];
+  actions text[]:=array['ACCEPT','RECEIVE','ARRIVE','CALL','START_SERVICE','CLOSE','DECLINE'];
+  reports text[]:=array['AVAILABLE','LIMITED','OUT_OF_STOCK','UNKNOWN'];
+  notes text[]:=array['SUPPLY_CONFIRMED','CALL_FIRST','CHECK_ALTERNATIVES','NO_CURRENT_REPORT'];
+  clinic private.clinics;
+  queue private.daily_queues;
+  rid uuid;
+  req uuid;
+  instant timestamptz;
+  rev integer;
+  step integer;
+  digest bytea;
+begin
+  if (select count(*) from private.clinics where clinic_type='ABTC'
+      and id::text ~ '^10000000-0000-4000-8000-00000000000[1-4]$')<>4
+    or exists(select from private.referrals r join private.clinics c on c.id=r.clinic_id )
+    or exists(select from private.vaccine_reports v join private.clinics c on c.id=v.clinic_id )
+    then raise exception 'Expected unused demo seed'; end if;
+  for i in 1..7 loop
+    select id into strict uid from auth.users where lower(email)=emails[i]
+      and email_confirmed_at is not null and not is_anonymous and deleted_at is null
+      and (banned_until is null or banned_until<=now());
+    if uid=any(users) or exists(select from private.staff_accounts where user_id=uid)
+      or exists(select from private.referrals where submitted_by=uid)
+      then raise exception 'Use dedicated, unused demo accounts'; end if;
+    users:=array_append(users,uid);
+  end loop;
+  insert into private.staff_accounts(user_id,display_name,role,office,verified_by) values
+    (users[1],'SAMPLE Admin','ADMIN',null,users[1]),
+    (users[2],'SAMPLE Health Office','HEALTH_OFFICE','SAMPLE Office',users[1]);
+  for i in 1..4 loop
+    select * into strict clinic from private.clinics
+      where id=('10000000-0000-4000-8000-00000000000'||i)::uuid for update;
+    insert into private.staff_accounts(user_id,display_name,role,clinic_id,verified_by)
+      values(users[2+i],'SAMPLE Staff '||i,'STAFF',clinic.id,users[1]);
+    update private.clinics set accepting_referrals=true,verified_by=users[1],
+      updated_at=now(),version=version+1 where id=clinic.id;
+    insert into private.vaccine_reports(clinic_id,status,note,reported_by,reported_at,expires_at,clinic_version)
+      values(clinic.id,reports[i],notes[i],users[2+i],now(),now()+interval '24 hours',clinic.version+1);
+  end loop;
+  -- One earlier-day NEW entry lets Staff demonstrate a manual NO_SHOW.
+  -- The fixture owner is not a portal user. Use anonymous sign-in for live patient tests.
+  select * into strict clinic from private.clinics where id='10000000-0000-4000-8000-000000000001';
+  for i in 1..7 loop
+    instant:=now()-case when i=1 then interval '24 hours' else interval '0' end;
+    rid:=('50000000-0000-4000-8000-00000000000'||i)::uuid;
+    req:=gen_random_uuid();
+    digest:=sha256(convert_to('SAMPLE fixture '||rid,'UTF8'));
+    rev:=case when i=7 then 2 else i end;
+    insert into private.daily_queues as q(clinic_id,clinic_date,last_ticket_number)
+      values(clinic.id,(instant at time zone 'Asia/Manila')::date,1)
+      on conflict(clinic_id,clinic_date) do update set last_ticket_number=q.last_ticket_number+1 returning * into queue;
+    insert into private.referrals(id,submitted_by,request_id,incident_id,clinic_id,
+      clinic_name_at_submission,queue_id,ticket_number,reference,state,version,submitted_at,status_changed_at,updated_at,ended_at)
+      values(rid,users[7],req,gen_random_uuid(),clinic.id,clinic.name,queue.id,queue.last_ticket_number,
+        'RB-'||to_char(queue.clinic_date,'YYYY')||'-SAMPLE0'||i,states[i],rev,instant,instant,instant,
+        case when i>=6 then instant end);
+    insert into private.referral_details(referral_id,summary_id,revision,language_code,confirmed_at,
+      incident_details,incident_summary,patient_name,patient_age,mobile_number,barangay,home_town_id,
+      guardian_name,guardian_relationship,payload_version,submission_hash,notice_version,
+      consent_language,consent_action,performed_by_role,accepted_at,recorded_at)
+    values(rid,gen_random_uuid(),1,'en',instant,
+      '{"animal":"DOG","contact":"BITE","affectedAreas":["RIGHT_FOREARM"],"washing":"UNKNOWN","timePrecision":"UNKNOWN"}',
+      'SAMPLE training record '||i,'SAMPLE Patient '||i,case when i=2 then 9 else 24 end,
+      '0900000000'||i,'SAMPLE Barangay',clinic.town_id,case when i=2 then 'SAMPLE Guardian' end,
+      case when i=2 then 'Parent' end,1,digest,'SAMPLE-v1','en','SHARE_WITH_CENTER',
+      case when i=2 then 'GUARDIAN' else 'SELF' end,instant,instant);
+    for j in 1..rev loop
+      step:=case when i=7 and j=2 then 7 else j end;
+      insert into private.queue_history(referral_id,clinic_id,action_id,performed_by,action,previous_state,new_state,
+        action_time,revision,expected_version,reason_code,identity_checked,action_hash)
+      values(rid,clinic.id,case when j=1 then req else gen_random_uuid() end,
+        case when j=1 then users[7] else users[3] end,actions[step],states[j-1],states[step],instant,j,
+        case when j>1 then j-1 end,case when step=7 then 'DUPLICATE' end,case when step=3 then true end,digest);
+    end loop;
+  end loop;
+exception when no_data_found or too_many_rows then
+  raise exception 'Expected one confirmed user for each demo email and one row for each demo clinic';
+end
+$demo$;
+commit;
