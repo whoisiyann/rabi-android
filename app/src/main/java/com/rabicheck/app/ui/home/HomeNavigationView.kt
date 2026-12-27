@@ -11,6 +11,7 @@ import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewOutlineProvider
+import androidx.annotation.IdRes
 import androidx.annotation.RequiresApi
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.withSave
@@ -18,7 +19,30 @@ import androidx.core.view.doOnLayout
 import androidx.core.view.forEach
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
 import com.rabicheck.app.R
+import com.rabicheck.app.databinding.ViewHomeNavigationBinding
+import com.rabicheck.app.ui.onboarding.openScreen
+
+internal fun Fragment.bindHomeNavigation(
+    navigation: ViewHomeNavigationBinding,
+    content: NestedScrollView,
+    @IdRes destination: Int,
+) = with(navigation) {
+    root.attachTo(content)
+    homeTab.isSelected = destination == R.id.home
+    guideTab.isSelected = destination == R.id.guide
+    homeTab.setOnClickListener {
+        if (it.isSelected) content.smoothScrollTo(0, 0)
+        else findNavController().popBackStack(R.id.home, false)
+    }
+    guideTab.setOnClickListener {
+        if (it.isSelected) content.smoothScrollTo(0, 0)
+        else openScreen(R.id.guide)
+    }
+    quickActions.setOnClickListener { openScreen(R.id.quick_menu) }
+}
 
 class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayout(context, attrs) {
     private var backdrop: Backdrop? = null

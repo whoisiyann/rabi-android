@@ -1,0 +1,19 @@
+<resources>
+    <string name="guide_title">Paunang lunas</string>
+    <string name="guide_subtitle">Gabay sa kagat at kalmot</string>
+    <string name="guide_care_title">@string/aid_care_title</string>
+    <string name="guide_care_detail">@string/aid_care_text</string>
+    <string name="guide_wound">@string/aid_heading</string>
+    <string name="guide_wound_detail">Maghanap ng klinika o buksan ang timer sa paghuhugas</string>
+    <string name="guide_dos">Dapat gawin at iwasan</string>
+    <string name="guide_dos_detail">Pagkatapos makagat o makalmot</string>
+    <string name="guide_myths">Mito at katotohanan</string>
+    <string name="guide_myths_detail">Tandok, bawang at maliit na kalmot</string>
+    <string name="guide_observation">14-araw na pagmamasid</string>
+    <string name="guide_observation_detail">Para sa kilalang aso o pusa</string>
+    <string name="guide_posts">Mga post ng Health Office</string>
+    <string name="guide_posts_detail">Mga gabay at sanggunian</string>
+    <string name="guide_unavailable">Hindi pa available ang paksang ito.</string>
+    <string name="guide_no_posts">Wala pang mababasang post mula sa Health Office.</string>
+    <string name="guide_review">Preview lang · Hinihintay ang klinikal na pagsusuri</string>
+</resources>

@@ -25,8 +25,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         binding.root.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
-        binding.bottomNavigation.root.attachTo(binding.content)
-        binding.bottomNavigation.quickActions.setOnClickListener { openScreen(R.id.quick_menu) }
+        bindHomeNavigation(binding.bottomNavigation, binding.content, R.id.home)
         WindowCompat.getInsetsController(requireActivity().window, view)
             .show(WindowInsetsCompat.Type.systemBars())
         binding.cards.firstAid.setOnClickListener { openScreen(R.id.aid) }

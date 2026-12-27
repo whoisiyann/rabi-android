@@ -4,4 +4,5 @@
     <dimen name="home_nav_margin">12dp</dimen>
     <dimen name="home_nav_height">56dp</dimen>
     <dimen name="home_nav_bottom_inset">16dp</dimen>
+    <dimen name="guide_kit_size">64dp</dimen>
 </resources>

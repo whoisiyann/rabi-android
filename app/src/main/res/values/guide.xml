@@ -1,0 +1,20 @@
+<resources>
+    <string name="guide_title">First-aid guide</string>
+    <string name="guide_subtitle">Quick steps for bites and scratches</string>
+    <string name="guide_care_title">@string/aid_care_title</string>
+    <string name="guide_care_detail">@string/aid_care_text</string>
+    <string name="guide_wound">@string/aid_heading</string>
+    <string name="guide_wound_detail">Find a clinic or open the wash timer</string>
+    <string name="guide_dos">Do’s and don’ts</string>
+    <string name="guide_dos_detail">First aid after a bite or scratch</string>
+    <string name="guide_myths">Myths vs facts</string>
+    <string name="guide_myths_detail">Tandok, garlic and small scratches</string>
+    <string name="guide_observation">14-day pet observation</string>
+    <string name="guide_observation_detail">Daily check-ins for a known dog or cat</string>
+    <string name="guide_calendar_day" translatable="false">14</string>
+    <string name="guide_posts">Health Office posts</string>
+    <string name="guide_posts_detail">Updates and sources for each guide</string>
+    <string name="guide_unavailable">This topic isn’t available yet.</string>
+    <string name="guide_no_posts">No Health Office posts are available yet.</string>
+    <string name="guide_review">Preview only · Pending clinical review</string>
+</resources>

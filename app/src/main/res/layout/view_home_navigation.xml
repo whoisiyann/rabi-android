@@ -15,7 +15,7 @@
         android:orientation="horizontal"
         android:baselineAligned="false"
         android:clickable="true"
-        android:enabled="false"
+        android:importantForAccessibility="no"
         android:padding="4dp"
         android:background="@drawable/bg_home_glass"
         android:elevation="3dp"
@@ -24,21 +24,21 @@
         app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
-            style="@style/Widget.Rabi.HomeTab"
-            android:background="@drawable/bg_home_tab_selected">
+            android:id="@+id/home_tab"
+            style="@style/Widget.Rabi.HomeTab">
 
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/Widget.Rabi.HomeTabIcon"
-                app:srcCompat="@drawable/ic_rabi_home"
-                app:tint="@color/rabi_brown" />
+                app:srcCompat="@drawable/ic_rabi_home" />
 
             <com.google.android.material.textview.MaterialTextView
                 style="@style/Widget.Rabi.HomeTabLabel"
-                android:text="@string/getting_started_home_label"
-                android:textColor="@color/rabi_brown" />
+                android:text="@string/getting_started_home_label" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Widget.Rabi.HomeTab">
+        <LinearLayout
+            android:id="@+id/guide_tab"
+            style="@style/Widget.Rabi.HomeTab">
 
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/Widget.Rabi.HomeTabIcon"

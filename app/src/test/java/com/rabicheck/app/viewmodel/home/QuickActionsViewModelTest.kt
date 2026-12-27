@@ -6,6 +6,18 @@ import org.junit.Test
 
 class QuickActionsViewModelTest {
     @Test
+    fun guideEntersWashWithoutStartingOrResettingTheTimer() {
+        val saved = SavedStateHandle(mapOf("openWash" to true))
+        val model = QuickActionsViewModel(saved)
+        assertEquals(QuickPanel.WASH, model.panel.value)
+        assertEquals(0L, model.remainingMs(100L))
+        model.startTimer(1_000L)
+        val restored = QuickActionsViewModel(saved)
+        assertEquals(QuickPanel.COUNTDOWN, restored.panel.value)
+        assertEquals(899_000L, restored.remainingMs(2_000L))
+    }
+
+    @Test
     fun timerStartsOnlyFromWashAndDoesNotRestartOnDoubleTap() {
         val model = QuickActionsViewModel(SavedStateHandle())
         assertEquals(QuickPanel.MENU, model.panel.value)

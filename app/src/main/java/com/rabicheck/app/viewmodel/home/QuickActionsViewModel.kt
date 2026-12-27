@@ -6,7 +6,10 @@ import androidx.lifecycle.ViewModel
 enum class QuickPanel { MENU, EMERGENCY, WASH, COUNTDOWN, FINISHED }
 
 class QuickActionsViewModel(private val saved: SavedStateHandle) : ViewModel() {
-    val panel = saved.getStateFlow("panel", QuickPanel.MENU)
+    val panel = saved.getStateFlow(
+        "panel",
+        if (saved.get<Boolean>("openWash") == true) QuickPanel.WASH else QuickPanel.MENU,
+    )
 
     fun openEmergency() {
         saved["panel"] = QuickPanel.EMERGENCY

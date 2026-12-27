@@ -1,0 +1,14 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/rabi_brown" />
+            <corners android:radius="6dp" />
+        </shape>
+    </item>
+    <item android:top="4dp" android:height="2dp" android:width="16dp" android:gravity="top|center_horizontal">
+        <shape>
+            <solid android:color="@color/rabi_surface" />
+            <corners android:radius="1dp" />
+        </shape>
+    </item>
+</layer-list>

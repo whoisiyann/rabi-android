@@ -14,6 +14,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
+import androidx.test.espresso.matcher.ViewMatchers.isSelected
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -213,6 +214,53 @@ class OnboardingTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.awaitTransition(R.id.splash, R.id.greeting)
+            visible(R.string.home_queue)
+        }
+    }
+
+    @Test
+    fun guideRestoresSelectionAndReturnsToHomeFromEitherExit() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.guide_tab)
+            onView(withId(R.id.home_tab)).check(matches(isSelected()))
+            tap(R.id.guide_tab)
+            visible(R.string.guide_title)
+            tap(R.id.guide_tab)
+            scenario.recreate()
+            onView(withId(R.id.guide_tab)).check(matches(isSelected()))
+            tap(R.id.quick_actions)
+            visible(R.string.quick_timer)
+            tap(R.id.close_menu)
+            visible(R.string.guide_title)
+            tap(R.id.dos)
+            visible(R.string.guide_unavailable)
+            tap(R.id.home_tab)
+            visible(R.string.home_queue)
+            tap(R.id.guide_tab)
+            pressBack()
+            onView(withId(R.id.home_tab)).check(matches(isSelected()))
+        }
+    }
+
+    @Test
+    fun guideOpensFirstAidWithOptionalTimerAndKeepsBackPath() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.guide_tab)
+            tap(R.id.guide_tab)
+            tap(R.id.wound)
+            visible(R.string.aid_heading)
+            tap(R.id.wash_timer)
+            visible(R.string.wash_start)
+            tap(R.id.help_action)
+            scenario.recreate()
+            onView(withId(R.id.countdown)).inRoot(isDialog()).check(matches(isDisplayed()))
+            tap(R.id.help_action)
+            visible(R.string.aid_heading)
+            tap(R.id.up)
+            visible(R.string.guide_title)
+            pressBack()
             visible(R.string.home_queue)
         }
     }

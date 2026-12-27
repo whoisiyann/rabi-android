@@ -1,0 +1,6 @@
+<resources>
+    <string name="guide_care_title">Wash right away</string>
+    <string name="guide_care_detail">Use soap and running water for at least 15 minutes. Seek care now.</string>
+    <string name="guide_wound">Wound-washing guide</string>
+    <string name="guide_wound_detail">3 steps and a 15-minute timer</string>
+</resources>

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.rabicheck.app.R
@@ -16,6 +17,8 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
         val binding = FragmentFirstAidBinding.bind(view)
         binding.root.applyOnboardingInsets()
         binding.up.setOnClickListener { findNavController().popBackStack() }
+        binding.washTimer.isVisible = arguments?.getBoolean("showTimer") == true
+        binding.washTimer.setOnClickListener { openScreen(R.id.open_wash_timer) }
         binding.source.setOnClickListener { openRabiesSource() }
         binding.maps.setOnClickListener {
             openLink(

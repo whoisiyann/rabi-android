@@ -4,6 +4,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_home_tab_selected</item>
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center</item>
     </style>
@@ -12,7 +13,8 @@
         <item name="android:layout_width">24dp</item>
         <item name="android:layout_height">24dp</item>
         <item name="android:contentDescription">@null</item>
-        <item name="tint">@color/rabi_ink</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="tint">@color/home_tab_content</item>
     </style>
 
     <style name="Widget.Rabi.HomeTabLabel" parent="Widget.Rabi.OnboardingText.Caption">
@@ -22,7 +24,8 @@
         <item name="android:paddingHorizontal">3dp</item>
         <item name="android:gravity">center</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/home_tab_content</item>
         <item name="android:textSize">11sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>

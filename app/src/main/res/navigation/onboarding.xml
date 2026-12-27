@@ -18,7 +18,16 @@
     <fragment
         android:id="@+id/aid"
         android:name="com.rabicheck.app.ui.onboarding.FirstAidFragment"
-        tools:layout="@layout/fragment_first_aid" />
+        tools:layout="@layout/fragment_first_aid">
+        <action
+            android:id="@+id/open_wash_timer"
+            app:destination="@id/quick_menu">
+            <argument
+                android:name="openWash"
+                android:defaultValue="true"
+                app:argType="boolean" />
+        </action>
+    </fragment>
 
     <dialog
         android:id="@+id/queue"
@@ -39,6 +48,20 @@
         android:id="@+id/home"
         android:name="com.rabicheck.app.ui.home.HomeFragment"
         tools:layout="@layout/fragment_home" />
+
+    <fragment
+        android:id="@+id/guide"
+        android:name="com.rabicheck.app.ui.guide.GuideFragment"
+        tools:layout="@layout/fragment_guide">
+        <action
+            android:id="@+id/guide_first_aid"
+            app:destination="@id/aid">
+            <argument
+                android:name="showTimer"
+                android:defaultValue="true"
+                app:argType="boolean" />
+        </action>
+    </fragment>
 
     <dialog
         android:id="@+id/quick_menu"
