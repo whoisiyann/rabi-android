@@ -17,6 +17,13 @@ require(
             supabaseKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+")))
 ) { "Set a hosted Supabase URL and publishable key together in supabase.local.properties" }
 
+// Android's JDK image transform needs jlink even when an IDE starts Gradle with a reduced runtime.
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+}
+
 android {
     namespace = "com.rabicheck.app"
     buildFeatures {
