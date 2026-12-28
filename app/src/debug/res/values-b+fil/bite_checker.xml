@@ -25,7 +25,7 @@
     <string name="checker_area">Saang bahagi ng katawan?</string>
     <string name="checker_surface_hint">Sabihin sa klinika kung nasa ulo o leeg ang kalmot.</string>
     <string name="checker_broken_hint">Magpatingin agad kahit maliit ang butas sa balat.</string>
-    <string name="checker_intact_hint">Piliin ang “Di tiyak” kung posibleng may sugat.</string>
+    <string name="checker_intact_hint">Kung may sugat, pindutin ang Bumalik para itama ang sagot.</string>
     <string name="checker_uncertain_hint">Ipasuri sa doktor ang sugat.</string>
     <string name="checker_head">Ulo o leeg</string>
     <string name="checker_hand">Kamay o paa</string>

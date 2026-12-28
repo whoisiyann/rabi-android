@@ -1,10 +1,12 @@
 package com.rabicheck.app.ui.checker
 
-import android.app.Dialog
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.addCallback
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,8 +21,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
+import com.rabicheck.app.databinding.DialogCheckerHelpBinding
 import com.rabicheck.app.databinding.FragmentBiteCheckerBinding
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openBiteCenterMap
@@ -132,14 +134,21 @@ private fun FragmentBiteCheckerBinding.bindSheet(close: () -> Unit) {
 private fun Fragment.openSkinAid() = openScreen(R.id.aid, Bundle().apply { putBoolean("showTimer", true) })
 
 // Before the exposure site is clear, separate the rinse guidance from skin-wound instructions.
-class CheckerHelpDialog : DialogFragment() {
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.checker_rinse)
-            .setItems(arrayOf(getString(R.string.checker_aid_skin), getString(R.string.topic_centers))) { _, index ->
-                if (index == 0) openSkinAid()
-                else openBiteCenterMap()
-            }
-            .setNegativeButton(R.string.queue_close, null)
-            .create()
+class CheckerHelpDialog : DialogFragment(R.layout.dialog_checker_help) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = DialogCheckerHelpBinding.bind(view)
+        binding.skinAid.setOnClickListener { openSkinAid() }
+        binding.centers.setOnClickListener { openBiteCenterMap() }
+        binding.close.setOnClickListener { dismiss() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val margin = resources.getDimensionPixelSize(R.dimen.answer_margin)
+        val width = resources.displayMetrics.widthPixels - 2 * margin
+        requireDialog().window?.apply {
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            setLayout(minOf(width, resources.getDimensionPixelSize(R.dimen.answer_width)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+    }
 }

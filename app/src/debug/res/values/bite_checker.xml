@@ -25,7 +25,7 @@
     <string name="checker_area">Which body part?</string>
     <string name="checker_surface_hint">Tell the clinic if the scratch is on the head or neck.</string>
     <string name="checker_broken_hint">Seek care now, even for a small puncture.</string>
-    <string name="checker_intact_hint">Choose “Not sure” if you notice any break in the skin.</string>
+    <string name="checker_intact_hint">If you notice broken skin, tap Back to change your answer.</string>
     <string name="checker_uncertain_hint">A clinician can check the injury.</string>
     <string name="checker_head">Head or neck</string>
     <string name="checker_hand">Hand or foot</string>

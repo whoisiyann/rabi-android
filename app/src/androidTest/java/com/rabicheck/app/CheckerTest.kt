@@ -1,9 +1,13 @@
 package com.rabicheck.app
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
+import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
@@ -19,6 +23,7 @@ import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rabicheck.app.data.repository.OnboardingPreferences
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,6 +105,60 @@ class CheckerTest {
         capture("other")
         tap(R.id.result_home)
         onView(withId(R.id.start_check)).check(matches(isDisplayed()))
+    }
+
+    @Test fun helpDisplaysTheWholeRinseMessageAndBothActions() = withHome { scenario ->
+        scenario.startCheck()
+        tap(R.id.checker_aid)
+        capture("help")
+        onView(withText(R.string.checker_rinse)).check { view, _ ->
+            val text = (view as TextView).layout
+            val last = text.lineCount - 1
+            assertEquals("Rinse instructions are shortened", 0, text.getEllipsisCount(last))
+            assertEquals(view.text.length, text.getLineEnd(last))
+        }
+        onView(withText(R.string.topic_centers)).perform(scrollTo()).check(matches(isCompletelyDisplayed()))
+        onView(withText(R.string.checker_aid_skin)).perform(scrollTo()).check(matches(isCompletelyDisplayed()))
+        pressBack()
+        visible(R.string.checker_animal)
+    }
+
+    @Test fun correctionAndPublicLinksPreserveTheDraft() = withHome { scenario ->
+        val opened = mutableListOf<String>()
+        val browser = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != Intent.ACTION_VIEW) return null
+                opened.add(intent.dataString.orEmpty())
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        instrumentation.addMonitor(browser)
+        try {
+            scenario.startCheck()
+            pick(R.string.checker_dog)
+            pick(R.string.checker_saliva)
+            pick(R.string.checker_intact)
+            onView(withText(R.string.checker_intact_hint)).check { view, _ ->
+                val back = view.context.getString(R.string.tour_back)
+                assertTrue("Use Back to correct the skin answer", (view as TextView).text.contains(back, true))
+            }
+            tap(R.id.checker_back)
+            pick(R.string.checker_wound)
+            visible(R.string.checker_broken_hint)
+            pick(R.string.checker_hand)
+            tap(R.id.result_centers)
+            visible(R.string.checker_assessment)
+            tap(R.id.result_source)
+            visible(R.string.checker_assessment)
+            assertEquals(listOf(
+                "https://www.google.com/maps/search/?api=1&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
+                "https://www.who.int/news-room/fact-sheets/detail/rabies",
+            ), opened)
+            pressBack()
+            visible(R.string.checker_broken_hint)
+        } finally {
+            instrumentation.removeMonitor(browser)
+        }
     }
 
     @Test fun emergencyAndFirstAidPreserveTheCurrentQuestion() = withHome { scenario ->

@@ -1,0 +1,48 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_answer"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Strong"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/aid_heading" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.TopicDetail"
+            android:layout_marginTop="12dp"
+            android:text="@string/checker_rinse" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/skin_aid"
+            style="@style/Widget.Rabi.CheckerAction"
+            android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
+            android:text="@string/checker_aid_skin"
+            app:backgroundTint="@color/rabi_soft" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/centers"
+            style="@style/Widget.Rabi.CheckerAction"
+            android:layout_width="match_parent"
+            android:layout_marginTop="10dp"
+            android:text="@string/topic_centers"
+            app:backgroundTint="@color/rabi_panel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/close"
+            style="@style/Widget.Rabi.CheckerAction"
+            android:layout_width="match_parent"
+            android:layout_marginTop="6dp"
+            android:text="@string/queue_close" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
