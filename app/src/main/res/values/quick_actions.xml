@@ -12,7 +12,8 @@
     <string name="wash_start">Start timer</string>
     <string name="wash_stop">Stop timer</string>
     <string name="wash_reminder">Seek medical care right away. Don’t wait for the timer to finish.</string>
-    <string name="wash_finished">15 minutes elapsed</string>
+    <string name="wash_finished">15 minutes complete</string>
+    <string name="wash_next">@string/aid_care_text</string>
     <string name="ask_heading">Ask Rabi</string>
     <string name="ask_tagline">Ask about rabies in your own words.</string>
     <string name="ask_greeting">Hi, Friend!</string>

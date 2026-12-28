@@ -4,6 +4,8 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.NavHostFragment
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.onView
@@ -21,8 +23,13 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rabicheck.app.data.repository.OnboardingPreferences
+import com.rabicheck.app.ui.home.QuickActionsDialog
+import com.rabicheck.app.viewmodel.home.QuickActionsViewModel
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -254,6 +261,14 @@ class OnboardingTest {
             visible(R.string.wound_wash_title)
             tap(R.id.wash_timer)
             visible(R.string.wash_stop)
+            onView(withId(R.id.countdown)).inRoot(isDialog()).check { view, _ ->
+                val time = (view as TextView).text.toString()
+                assertTrue("Expected MM:SS, got $time", time.matches(Regex("[0-9]{2}:[0-5][0-9]")))
+                assertTrue("Unexpected starting time $time", time == "15:00" || time.startsWith("14:"))
+                assertTrue(view.keepScreenOn)
+                val spokenUnits = Regex("[0-9]+").findAll(view.contentDescription).map { it.value.toInt() }
+                assertEquals(time.split(':').map { it.toInt() }, spokenUnits.toList())
+            }
             scenario.recreate()
             onView(withId(R.id.countdown)).inRoot(isDialog()).check(matches(isDisplayed()))
             tap(R.id.help_action)
@@ -262,6 +277,38 @@ class OnboardingTest {
             visible(R.string.guide_title)
             pressBack()
             visible(R.string.home_queue)
+        }
+    }
+
+    @Test
+    fun elapsedTimerShowsCompletionAndReturnsToGuideWithoutReportingAWash() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.guide_tab)
+            tap(R.id.guide_tab)
+            tap(R.id.quick_actions)
+            tap(R.id.wash)
+            visible(R.string.wash_start)
+            scenario.onActivity { activity ->
+                val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+                val dialog = host.childFragmentManager.fragments.filterIsInstance<QuickActionsDialog>().single()
+                // Use a start time exactly one interval ago, without changing the device clock.
+                ViewModelProvider(dialog)[QuickActionsViewModel::class.java]
+                    .startTimer(SystemClock.elapsedRealtime() - 900_000L)
+            }
+            visible(R.string.wash_finished)
+            visible(R.string.wash_next)
+            scenario.recreate()
+            visible(R.string.wash_finished)
+            onView(withId(R.id.countdown)).inRoot(isDialog()).check { view, _ ->
+                assertEquals(View.GONE, view.visibility)
+                assertFalse(view.keepScreenOn)
+            }
+            tap(R.id.help_action)
+            visible(R.string.guide_title)
+            tap(R.id.wound)
+            repeat(3) { tap(R.id.next) }
+            visible(R.string.wound_summary)
         }
     }
 
@@ -323,12 +370,14 @@ class OnboardingTest {
             tap(R.id.quick_actions)
             tap(R.id.wash)
             visible(R.string.wash_start)
+            onView(withId(R.id.help_action)).inRoot(isDialog()).check(matches(isCompletelyDisplayed()))
             tap(R.id.help_action)
             visible(R.string.wash_stop)
+            onView(withId(R.id.help_action)).inRoot(isDialog()).check(matches(isCompletelyDisplayed()))
             scenario.recreate()
             onView(withId(R.id.countdown)).inRoot(isDialog()).check(matches(isDisplayed()))
             tap(R.id.help_action)
-            visible(R.string.home_queue)
+            onView(withId(R.id.home_tab)).check(matches(isSelected()))
         }
     }
 

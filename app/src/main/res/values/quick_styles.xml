@@ -1,4 +1,7 @@
 <resources>
+    <dimen name="help_card_padding">16dp</dimen>
+    <dimen name="help_card_gap">10dp</dimen>
+
     <style name="Widget.Rabi.AskText" parent="Widget.Rabi.OnboardingText">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

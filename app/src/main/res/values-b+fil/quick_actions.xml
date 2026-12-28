@@ -12,7 +12,8 @@
     <string name="wash_start">Simulan</string>
     <string name="wash_stop">Itigil</string>
     <string name="wash_reminder">Magpatingin agad. Huwag hintaying matapos ang timer.</string>
-    <string name="wash_finished">Lumipas na ang 15 minuto</string>
+    <string name="wash_finished">Tapos na ang 15 minuto</string>
+    <string name="wash_next">@string/aid_care_text</string>
     <string name="ask_heading">Ask Rabi</string>
     <string name="ask_tagline">Magtanong tungkol sa rabies.</string>
     <string name="ask_greeting">Kumusta, Kaibigan!</string>

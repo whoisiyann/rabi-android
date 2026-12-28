@@ -1,6 +1,9 @@
 package com.rabicheck.app.ui.home
 
 import android.content.res.ColorStateList
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -26,7 +29,6 @@ import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openScreen
 import com.rabicheck.app.viewmodel.home.QuickActionsViewModel
 import com.rabicheck.app.viewmodel.home.QuickPanel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -51,9 +53,11 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         }
         with(binding) {
             menuPanel.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
+            ViewCompat.setAccessibilityHeading(helpTitle, true)
             ViewCompat.setOnApplyWindowInsetsListener(helpPanel) { panel, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                panel.updatePadding(bars.left, bars.top, bars.right, bars.bottom)
+                val vertical = maxOf(bars.top, bars.bottom)
+                panel.updatePadding(bars.left, vertical, bars.right, vertical)
                 insets
             }
             backdrop.setOnClickListener { dismiss() }
@@ -63,16 +67,24 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
             emergency.bind(R.string.quick_emergency, R.string.quick_emergency_detail, Icon.PHONE) {
                 model.openEmergency()
             }
-            helpAction.setOnClickListener {
-                if (model.panel.value == QuickPanel.WASH) model.startTimer(SystemClock.elapsedRealtime())
-                else dismiss()
-            }
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.panel.collectLatest { panel ->
                     binding.showPanel(panel)
-                    if (panel == QuickPanel.COUNTDOWN) binding.updateCountdown()
+                    if (panel == QuickPanel.COUNTDOWN) {
+                        val spokenTime = MeasureFormat.getInstance(
+                            resources.configuration.locales[0], MeasureFormat.FormatWidth.WIDE,
+                        )
+                        model.countdownSeconds(SystemClock::elapsedRealtime).collect { remaining ->
+                            val minutes = remaining / 60
+                            val seconds = remaining % 60
+                            binding.countdown.text = getString(R.string.wash_time, minutes, seconds)
+                            binding.countdown.contentDescription = spokenTime.formatMeasures(
+                                Measure(minutes, MeasureUnit.MINUTE), Measure(seconds, MeasureUnit.SECOND),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -84,17 +96,27 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         menuPanel.isVisible = menu
         helpPanel.isVisible = !menu
         countdown.isVisible = panel == QuickPanel.COUNTDOWN
+        countdown.keepScreenOn = panel == QuickPanel.COUNTDOWN
+        helpCard.setBackgroundResource(
+            if (panel == QuickPanel.EMERGENCY) R.drawable.bg_answer else R.drawable.bg_wash_timer,
+        )
+        helpAction.setOnClickListener {
+            if (panel == QuickPanel.WASH) model.startTimer(SystemClock.elapsedRealtime())
+            else dismiss()
+        }
         when (panel) {
             QuickPanel.MENU -> ViewCompat.setAccessibilityPaneTitle(menuPanel, getString(R.string.quick_title))
             QuickPanel.EMERGENCY -> showHelp(Icon.PHONE, R.string.quick_emergency, R.string.emergency_body)
             QuickPanel.WASH -> showHelp(Icon.WASH, R.string.wash_title, R.string.wash_body, R.string.wash_start)
             QuickPanel.COUNTDOWN -> showHelp(Icon.WASH, R.string.wash_running, R.string.wash_reminder, R.string.wash_stop)
-            QuickPanel.FINISHED -> showHelp(Icon.WASH, R.string.wash_finished, R.string.aid_care_text)
+            QuickPanel.FINISHED -> showHelp(Icon.WASH, R.string.wash_finished, R.string.wash_next)
         }
         val target = if (menu) menuPanel else helpPanel
         ViewCompat.requestApplyInsets(target)
-        target.alpha = 0f
-        target.animate().alpha(1f).setDuration(180).start()
+        if (menu || panel == QuickPanel.EMERGENCY) {
+            target.alpha = 0f
+            target.animate().alpha(1f).setDuration(180).start()
+        }
     }
 
     private fun DialogQuickActionsBinding.showHelp(
@@ -109,16 +131,6 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         helpAction.setText(action)
         ViewCompat.setAccessibilityPaneTitle(helpPanel, getString(title))
         helpCard.scrollTo(0, 0)
-    }
-
-    private suspend fun DialogQuickActionsBinding.updateCountdown() {
-        while (true) {
-            val remaining = model.remainingMs(SystemClock.elapsedRealtime())
-            if (remaining == 0L) return
-            val seconds = (remaining + 999) / 1000
-            countdown.text = getString(R.string.wash_time, seconds / 60, seconds % 60)
-            delay((remaining - 1) % 1000 + 1)
-        }
     }
 
     private fun ViewQuickActionBinding.bind(

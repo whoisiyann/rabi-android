@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="help_card_padding">25dp</dimen>
+    <dimen name="help_card_gap">16dp</dimen>
+</resources>

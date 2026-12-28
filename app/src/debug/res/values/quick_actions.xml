@@ -1,3 +1,4 @@
 <resources>
-    <string name="wash_body">Wash the skin wound with soap and running water for at least 15 minutes. Seek care immediately.</string>
+    <string name="wash_body">Wash the skin wound with soap and running water for at least 15 minutes.\nSeek care immediately.</string>
+    <string name="wash_next">Go to a bite center right away for medical assessment.</string>
 </resources>
