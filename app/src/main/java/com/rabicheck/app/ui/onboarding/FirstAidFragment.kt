@@ -35,7 +35,7 @@ internal fun Fragment.openRabiesSource() {
     openLink("https://www.who.int/news-room/fact-sheets/detail/rabies")
 }
 
-private fun Fragment.openLink(url: String) {
+internal fun Fragment.openLink(url: String) {
     try {
         startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (_: ActivityNotFoundException) {

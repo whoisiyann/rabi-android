@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:baselineAligned="false"
+    android:background="@drawable/bg_icon_tile"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="16dp"
+    android:visibility="gone">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/calendar"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:background="@drawable/bg_guide_calendar"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:paddingTop="5dp"
+        android:text="@string/guide_calendar_day"
+        android:textColor="@color/rabi_surface"
+        android:textSize="12dp"
+        android:textStyle="bold"
+        tools:ignore="SpUsage" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/post_title"
+        style="@style/Widget.Rabi.OnboardingText.Strong"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:gravity="center_vertical"
+        android:minHeight="23dp"
+        android:letterSpacing="-0.015"
+        android:textSize="18sp"
+        app:lineHeight="23sp" />
+</LinearLayout>

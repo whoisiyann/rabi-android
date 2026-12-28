@@ -1,0 +1,23 @@
+<resources>
+    <string name="posts_myth">Myth</string>
+    <string name="posts_fact">Fact</string>
+    <string name="posts_do">What to do</string>
+    <string name="posts_avoid">What to avoid</string>
+    <string name="posts_advice">Do’s and don’ts</string>
+    <string name="posts_read_myths">Read myths vs facts</string>
+    <string name="posts_read_wound">Open wound guide</string>
+    <string name="posts_read_advice">See do’s and don’ts</string>
+    <string name="posts_read_pet">Open pet observation</string>
+    <string name="posts_read">Open guide</string>
+    <string name="posts_wound">Wound care</string>
+    <string name="posts_pet">Pet observation</string>
+    <string name="posts_other">Health update</string>
+    <string name="posts_loading">Loading posts…</string>
+    <string name="posts_more">Show more posts</string>
+    <string name="posts_error">Couldn’t load Health Office posts. Check your connection and try again.</string>
+    <string name="posts_refresh">Refresh</string>
+    <string name="posts_loading_guide">Loading guide…</string>
+    <string name="posts_missing_guide">This guide is no longer available in English.</string>
+    <string name="posts_guide_error">Couldn’t load this guide. Check your connection and try again.</string>
+    <string name="posts_link">Open %1$s in your browser</string>
+</resources>

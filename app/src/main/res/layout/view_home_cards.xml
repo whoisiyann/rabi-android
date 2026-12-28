@@ -151,6 +151,9 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/office_card"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -198,7 +201,8 @@
                     style="@style/Widget.Rabi.OnboardingText.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/home_topic"
+                    android:id="@+id/office_topic"
+                    android:text="@string/guide_posts_detail"
                     android:gravity="center_vertical"
                     android:textSize="13sp"
                     android:minHeight="18dp"
@@ -213,33 +217,8 @@
                 app:tint="@color/rabi_sub" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:baselineAligned="false"
-            android:background="@drawable/bg_icon_tile"
-            android:backgroundTint="@color/rabi_butter"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="8dp"
-            android:minHeight="63dp"
-            android:layout_marginTop="12dp">
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                app:srcCompat="@drawable/ic_rabi_message"
-                android:contentDescription="@null"
-                app:tint="@color/rabi_ochre" />
-
-            <com.google.android.material.textview.MaterialTextView
-                style="@style/Widget.Rabi.OnboardingText.Strong"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/home_post"
-                android:gravity="center_vertical"
-                android:layout_marginStart="12dp" />
-        </LinearLayout>
+        <include
+            android:id="@+id/office_banner"
+            layout="@layout/view_post_topic" />
     </LinearLayout>
 </LinearLayout>

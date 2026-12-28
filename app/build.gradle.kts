@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.navigation.fragment)
+    implementation(libs.androidx.recyclerview)
     implementation(libs.material)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

@@ -30,12 +30,17 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
                 R.drawable.ic_rabi_droplet, R.color.rabi_ice, R.color.rabi_blue,
             ) { openScreen(R.id.wound_care) }
 
+            posts.bind(
+                R.string.guide_posts, R.string.guide_posts_detail,
+                R.drawable.ic_rabi_shield, R.color.rabi_ice, R.color.rabi_brown,
+            ) { openScreen(R.id.health_posts) }
             if (BuildConfig.DEBUG) bindPreviewTopics()
         }
     }
 
     private fun FragmentGuideBinding.bindPreviewTopics() {
         previewTopics.isVisible = true
+        review.isVisible = true
         dos.bind(
             R.string.guide_dos, R.string.guide_dos_detail,
             R.drawable.ic_rabi_check_circle, R.color.rabi_mint, R.color.rabi_green,
@@ -49,14 +54,10 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
         observation.icon.isVisible = false
         observation.calendar.isVisible = true
         observation.root.setOnClickListener { unavailable() }
-        posts.bind(
-            R.string.guide_posts, R.string.guide_posts_detail,
-            R.drawable.ic_rabi_shield, R.color.rabi_ice, R.color.rabi_brown,
-        ) { unavailable(R.string.guide_no_posts) }
     }
 
-    private fun FragmentGuideBinding.unavailable(@StringRes message: Int = R.string.guide_unavailable) {
-        Snackbar.make(root, message, Snackbar.LENGTH_LONG)
+    private fun FragmentGuideBinding.unavailable() {
+        Snackbar.make(root, R.string.guide_unavailable, Snackbar.LENGTH_LONG)
             .setAnchorView(bottomNavigation.root)
             .setAction(R.string.aid_heading) { openScreen(R.id.guide_first_aid) }
             .show()

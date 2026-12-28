@@ -65,6 +65,20 @@
         </action>
     </fragment>
 
+    <fragment
+        android:id="@+id/health_posts"
+        android:name="com.rabicheck.app.ui.posts.PostsFragment"
+        tools:layout="@layout/fragment_posts">
+        <action
+            android:id="@+id/posts_first_aid"
+            app:destination="@id/aid">
+            <argument
+                android:name="showTimer"
+                android:defaultValue="true"
+                app:argType="boolean" />
+        </action>
+    </fragment>
+
     <dialog
         android:id="@+id/quick_menu"
         android:name="com.rabicheck.app.ui.home.QuickActionsDialog"

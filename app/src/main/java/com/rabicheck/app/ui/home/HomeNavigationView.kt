@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.os.Build
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.annotation.IdRes
 import androidx.annotation.RequiresApi
@@ -27,34 +28,49 @@ import com.rabicheck.app.ui.onboarding.openScreen
 
 internal fun Fragment.bindHomeNavigation(
     navigation: ViewHomeNavigationBinding,
-    content: NestedScrollView,
+    content: ViewGroup,
     @IdRes destination: Int,
 ) = with(navigation) {
     root.attachTo(content)
     homeTab.isSelected = destination == R.id.home
-    guideTab.isSelected = destination == R.id.guide
+    guideTab.isSelected = destination == R.id.guide || destination == R.id.health_posts
     homeTab.setOnClickListener {
-        if (it.isSelected) content.smoothScrollTo(0, 0)
+        if (it.isSelected) (content as? NestedScrollView)?.smoothScrollTo(0, 0)
         else findNavController().popBackStack(R.id.home, false)
     }
     guideTab.setOnClickListener {
-        if (it.isSelected) content.smoothScrollTo(0, 0)
-        else openScreen(R.id.guide)
+        when (destination) {
+            R.id.guide -> (content as? NestedScrollView)?.smoothScrollTo(0, 0)
+            R.id.health_posts -> returnToGuide()
+            else -> openScreen(R.id.guide)
+        }
     }
     quickActions.setOnClickListener { openScreen(R.id.quick_menu) }
+}
+
+internal fun Fragment.returnToGuide() {
+    val nav = findNavController()
+    if (!isResumed || nav.currentDestination?.id != R.id.health_posts) return
+    if (nav.previousBackStackEntry?.destination?.id == R.id.guide) {
+        nav.popBackStack()
+    } else {
+        nav.navigate(R.id.guide, null, androidx.navigation.navOptions {
+            popUpTo(R.id.health_posts) { inclusive = true }
+        })
+    }
 }
 
 class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayout(context, attrs) {
     private var backdrop: Backdrop? = null
 
-    fun attachTo(content: NestedScrollView) {
+    fun attachTo(content: ViewGroup) {
         forEach { it.outlineProvider = GlassOutline }
-        doOnLayout { content.updatePadding(bottom = height - paddingTop) }
+        val inset = content.paddingBottom
+        doOnLayout { content.updatePadding(bottom = height - paddingTop + inset) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             backdrop = Backdrop(content)
-            content.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
-                invalidate()
-            })
+            content.setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
+            content.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> invalidate() }
         }
     }
 
@@ -79,7 +95,7 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private inner class Backdrop(private val content: NestedScrollView) {
+    private inner class Backdrop(private val content: ViewGroup) {
         private val mask = Path()
         private val backgroundColor = context.getColor(R.color.rabi_bg)
         private val layer = RenderNode("Home navigation").apply {
@@ -106,7 +122,8 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
                 (content.left - left).toFloat(),
                 (content.top - top - content.scrollY).toFloat(),
             )
-            content.getChildAt(0).draw(recording)
+            if (content is NestedScrollView) content.getChildAt(0).draw(recording)
+            else content.draw(recording)
             layer.endRecording()
             canvas.withSave {
                 clipPath(mask)

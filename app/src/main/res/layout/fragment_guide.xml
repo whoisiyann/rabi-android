@@ -129,21 +129,23 @@
                 <include
                     android:id="@+id/observation"
                     layout="@layout/view_guide_row" />
-
-                <include
-                    android:id="@+id/posts"
-                    layout="@layout/view_guide_row" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    style="@style/Widget.Rabi.OnboardingText.Caption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center"
-                    android:text="@string/guide_review"
-                    android:textSize="12sp"
-                    app:lineHeight="16sp" />
             </LinearLayout>
+
+            <include
+                android:id="@+id/posts"
+                layout="@layout/view_guide_row" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/review"
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/guide_review"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:lineHeight="16sp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_home_surface"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/shield"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_quick_circle"
+        android:backgroundTint="@color/rabi_soft"
+        android:contentDescription="@null"
+        android:padding="11dp"
+        app:srcCompat="@drawable/ic_rabi_shield"
+        app:tint="@color/rabi_brown" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/message"
+        style="@style/Widget.Rabi.OnboardingText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="12dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:textColor="@color/rabi_ink" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/action"
+        style="@style/Widget.Rabi.PostAction" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/posts_aid"
+        style="@style/Widget.Rabi.PostAction"
+        android:text="@string/aid_heading" />
+</LinearLayout>

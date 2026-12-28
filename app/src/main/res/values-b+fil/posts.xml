@@ -1,0 +1,23 @@
+<resources>
+    <string name="posts_myth">Mito</string>
+    <string name="posts_fact">Katotohanan</string>
+    <string name="posts_do">Dapat gawin</string>
+    <string name="posts_avoid">Dapat iwasan</string>
+    <string name="posts_advice">Dapat at bawal</string>
+    <string name="posts_read_myths">Tingnan ang katotohanan</string>
+    <string name="posts_read_wound">Paglinis ng sugat</string>
+    <string name="posts_read_advice">Tingnan ang gabay</string>
+    <string name="posts_read_pet">Pagmamasid sa alaga</string>
+    <string name="posts_read">Buksan ang gabay</string>
+    <string name="posts_wound">Paghuhugas</string>
+    <string name="posts_pet">Pagmamasid</string>
+    <string name="posts_other">Balitang pangkalusugan</string>
+    <string name="posts_loading">Kinukuha ang mga post…</string>
+    <string name="posts_more">Higit pang post</string>
+    <string name="posts_error">Hindi makuha ang mga post ng Health Office. Tingnan ang koneksyon at subukan muli.</string>
+    <string name="posts_refresh">I-refresh</string>
+    <string name="posts_loading_guide">Kinukuha ang gabay…</string>
+    <string name="posts_missing_guide">Hindi na available ang gabay na ito sa Filipino.</string>
+    <string name="posts_guide_error">Hindi makuha ang gabay. Tingnan ang koneksyon at subukan muli.</string>
+    <string name="posts_link">Buksan ang %1$s sa browser</string>
+</resources>
