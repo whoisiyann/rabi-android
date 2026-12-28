@@ -1,0 +1,26 @@
+<resources>
+    <string name="wound_title">Pag-aalaga ng sugat</string>
+    <string name="wound_step">HAKBANG %1$d / 3</string>
+    <string name="wound_wash_title">Sabon at tubig</string>
+    <string name="wound_wash_body">Hugasan agad ang sugat gamit ang sabon at maraming dumadaloy na tubig nang 15 minuto o higit pa.</string>
+    <string name="wound_wash_note">Magpatulong sa paghahanap ng masasakyan. Magpatingin agad.</string>
+    <string name="wound_start">Simulan ang 15 minuto</string>
+    <string name="wound_antiseptic_title">Antiseptiko kung mayroon</string>
+    <string name="wound_antiseptic_body">Pagkatapos hugasan, lagyan ng antiseptiko gaya ng povidone-iodine ang sugat sa balat kung mayroon.</string>
+    <string name="wound_antiseptic_note">Kung wala, tumuloy na sa klinika. Huwag nang maghintay para bumili.</string>
+    <string name="wound_dressing_title">Huwag takpan ang sugat</string>
+    <string name="wound_dressing_body">Iwasan ang masikip na benda. Huwag maglagay ng bawang o gumamit ng tandok.</string>
+    <string name="wound_dressing_note">Kung malakas ang pagdurugo o nanganganib ang buhay, tumawag sa 911.</string>
+    <string name="wound_next">Susunod</string>
+    <string name="wound_finish">Tapusin ang gabay</string>
+    <string name="wound_centers">Maghanap ng bite center</string>
+    <string name="wound_next_steps">Susunod na hakbang</string>
+    <string name="wound_end">Tapos na ang gabay. Magpatingin agad kahit maayos ang pakiramdam mo.</string>
+    <string name="wound_question">Gaano katagal naghugas?</string>
+    <string name="wound_summary">Makikita ito sa buod para sa nars.</string>
+    <string name="wound_preview_answer">Para lang sa preview na ito ang sagot. Wala pang buod para sa nars.</string>
+    <string name="wound_at_least">15 minuto o higit pa</string>
+    <string name="wound_under">Wala pang 15 minuto</string>
+    <string name="wound_not_yet">Hindi pa</string>
+    <string name="wound_unsure">Di tiyak</string>
+</resources>

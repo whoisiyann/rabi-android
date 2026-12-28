@@ -46,6 +46,9 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogQuickActionsBinding.bind(view)
+        if (savedInstanceState == null && arguments?.getBoolean("startCountdown") == true) {
+            model.startTimer(SystemClock.elapsedRealtime())
+        }
         with(binding) {
             menuPanel.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
             ViewCompat.setOnApplyWindowInsetsListener(helpPanel) { panel, insets ->

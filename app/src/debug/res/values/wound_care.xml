@@ -1,0 +1,26 @@
+<resources>
+    <string name="wound_title">Wound care</string>
+    <string name="wound_step">STEP %1$d / 3</string>
+    <string name="wound_wash_title">Soap and running water</string>
+    <string name="wound_wash_body">Wash the wound with plenty of running water and soap for at least 15 minutes. Start now.</string>
+    <string name="wound_wash_note">Ask someone to arrange a ride while you wash. Don’t wait to seek care.</string>
+    <string name="wound_start">Start 15-minute timer</string>
+    <string name="wound_antiseptic_title">Apply antiseptic if available</string>
+    <string name="wound_antiseptic_body">After washing, apply an antiseptic such as povidone-iodine to the skin wound if available.</string>
+    <string name="wound_antiseptic_note">If you have none, continue to the clinic. Don’t delay care to buy it.</string>
+    <string name="wound_dressing_title">Leave the wound open</string>
+    <string name="wound_dressing_body">Avoid tight dressings or bandages. Don’t rub garlic on the wound or use tandok.</string>
+    <string name="wound_dressing_note">For heavy bleeding or a life-threatening emergency, call 911.</string>
+    <string name="wound_next">Next step</string>
+    <string name="wound_finish">Finish guide</string>
+    <string name="wound_centers">Find a bite center</string>
+    <string name="wound_next_steps">Next steps</string>
+    <string name="wound_end">The guide ends here. Go to a bite center now, even if you feel fine.</string>
+    <string name="wound_question">How long did you wash?</string>
+    <string name="wound_summary">This will appear on your nurse summary.</string>
+    <string name="wound_preview_answer">Selected for this preview only. The nurse summary isn’t available yet.</string>
+    <string name="wound_at_least">15 minutes or more</string>
+    <string name="wound_under">Under 15 minutes</string>
+    <string name="wound_not_yet">Not yet</string>
+    <string name="wound_unsure">Not sure</string>
+</resources>

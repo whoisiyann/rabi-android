@@ -20,13 +20,15 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
         binding.washTimer.isVisible = arguments?.getBoolean("showTimer") == true
         binding.washTimer.setOnClickListener { openScreen(R.id.open_wash_timer) }
         binding.source.setOnClickListener { openRabiesSource() }
-        binding.maps.setOnClickListener {
-            openLink(
-                "https://www.google.com/maps/search/?api=1" +
-                    "&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
-            )
-        }
+        binding.maps.setOnClickListener { openBiteCenterMap() }
     }
+}
+
+internal fun Fragment.openBiteCenterMap() {
+    openLink(
+        "https://www.google.com/maps/search/?api=1" +
+            "&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
+    )
 }
 
 internal fun Fragment.openRabiesSource() {

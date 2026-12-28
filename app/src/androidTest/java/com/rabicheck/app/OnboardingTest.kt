@@ -13,6 +13,7 @@ import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.isSelected
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -244,24 +245,62 @@ class OnboardingTest {
     }
 
     @Test
-    fun guideOpensFirstAidWithOptionalTimerAndKeepsBackPath() {
+    fun woundTimerStartsDirectlyAndReturnsToTheFirstStep() {
         preferences.completed = true
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.awaitTransition(R.id.splash, R.id.guide_tab)
             tap(R.id.guide_tab)
             tap(R.id.wound)
-            visible(R.string.aid_heading)
+            visible(R.string.wound_wash_title)
             tap(R.id.wash_timer)
-            visible(R.string.wash_start)
-            tap(R.id.help_action)
+            visible(R.string.wash_stop)
             scenario.recreate()
             onView(withId(R.id.countdown)).inRoot(isDialog()).check(matches(isDisplayed()))
             tap(R.id.help_action)
-            visible(R.string.aid_heading)
+            visible(R.string.wound_wash_title)
             tap(R.id.up)
             visible(R.string.guide_title)
             pressBack()
             visible(R.string.home_queue)
+        }
+    }
+
+    @Test
+    fun woundStepsAllowSkippingTimerRevisingDurationAndGoingBack() {
+        preferences.completed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.awaitTransition(R.id.splash, R.id.guide_tab)
+            tap(R.id.guide_tab)
+            tap(R.id.wound)
+            visible(R.string.wound_wash_title)
+            onView(withId(R.id.find_center)).check(matches(isEnabled()))
+            tap(R.id.next)
+            visible(R.string.wound_antiseptic_title)
+            scenario.recreate()
+            visible(R.string.wound_antiseptic_body)
+            tap(R.id.next)
+            visible(R.string.wound_dressing_title)
+            visible(R.string.wound_finish)
+            tap(R.id.next)
+            visible(R.string.wound_question)
+            visible(R.string.wound_summary)
+            onView(withId(R.id.unsure)).check(matches(isCompletelyDisplayed()))
+            onView(withId(R.id.finish_center)).check(matches(isEnabled()))
+            for (choice in listOf(R.id.at_least, R.id.under, R.id.not_yet, R.id.unsure)) {
+                tap(choice)
+                onView(withId(choice)).check(matches(isSelected()))
+            }
+            scenario.recreate()
+            visible(R.string.wound_preview_answer)
+            onView(withId(R.id.unsure)).check(matches(isSelected()))
+            pressBack()
+            visible(R.string.wound_dressing_title)
+            tap(R.id.up)
+            visible(R.string.wound_antiseptic_title)
+            pressBack()
+            visible(R.string.wound_wash_title)
+            pressBack()
+            visible(R.string.guide_title)
         }
     }
 

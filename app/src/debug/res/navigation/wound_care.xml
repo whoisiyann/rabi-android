@@ -1,0 +1,24 @@
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/wound_care"
+    app:startDestination="@id/wound_steps">
+
+    <fragment
+        android:id="@+id/wound_steps"
+        android:name="com.rabicheck.app.ui.guide.WoundCareFragment"
+        tools:layout="@layout/fragment_wound_care">
+        <action
+            android:id="@+id/start_wound_timer"
+            app:destination="@id/quick_menu">
+            <argument
+                android:name="openWash"
+                android:defaultValue="true"
+                app:argType="boolean" />
+            <argument
+                android:name="startCountdown"
+                android:defaultValue="true"
+                app:argType="boolean" />
+        </action>
+    </fragment>
+</navigation>

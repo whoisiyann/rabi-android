@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="16dp">
+
+    <include
+        android:id="@+id/banner"
+        layout="@layout/view_rabi_advice" />
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.WoundLabel"
+        android:layout_marginTop="18dp"
+        android:layout_marginHorizontal="23dp"
+        android:text="@string/wound_title"
+        android:textAllCaps="true" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/question"
+        style="@style/Widget.Rabi.WoundHeading"
+        android:layout_marginHorizontal="23dp"
+        android:text="@string/wound_question" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/summary_hint"
+        style="@style/Widget.Rabi.OnboardingText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="21dp"
+        android:gravity="center_vertical"
+        android:layout_marginHorizontal="23dp"
+        android:layout_marginTop="7dp"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/wound_summary"
+        android:textSize="15sp"
+        app:lineHeight="21sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/at_least"
+            style="@style/Widget.Rabi.WoundOption"
+            android:text="@string/wound_at_least" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/under"
+            style="@style/Widget.Rabi.WoundOption"
+            android:text="@string/wound_under" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/not_yet"
+            style="@style/Widget.Rabi.WoundOption"
+            android:text="@string/wound_not_yet" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/unsure"
+            style="@style/Widget.Rabi.WoundOption"
+            android:text="@string/wound_unsure" />
+    </LinearLayout>
+</LinearLayout>

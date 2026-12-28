@@ -28,7 +28,7 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
             wound.bind(
                 R.string.guide_wound, R.string.guide_wound_detail,
                 R.drawable.ic_rabi_droplet, R.color.rabi_ice, R.color.rabi_blue,
-            ) { openScreen(R.id.guide_first_aid) }
+            ) { openScreen(R.id.wound_care) }
 
             if (BuildConfig.DEBUG) bindPreviewTopics()
         }

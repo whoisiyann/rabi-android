@@ -18,16 +18,18 @@
     <fragment
         android:id="@+id/aid"
         android:name="com.rabicheck.app.ui.onboarding.FirstAidFragment"
-        tools:layout="@layout/fragment_first_aid">
-        <action
-            android:id="@+id/open_wash_timer"
-            app:destination="@id/quick_menu">
-            <argument
-                android:name="openWash"
-                android:defaultValue="true"
-                app:argType="boolean" />
-        </action>
-    </fragment>
+        tools:layout="@layout/fragment_first_aid" />
+
+    <include app:graph="@navigation/wound_care" />
+
+    <action
+        android:id="@+id/open_wash_timer"
+        app:destination="@id/quick_menu">
+        <argument
+            android:name="openWash"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </action>
 
     <dialog
         android:id="@+id/queue"
