@@ -9,6 +9,15 @@ class MapViewportTest {
     private val west = ClinicPoint(16.42, 119.78)
     private val east = ClinicPoint(15.65, 120.97)
 
+    @Test fun projectedGroupsSeparateOnZoomButCoincidentPinsStaySelectable() {
+        val pins = linkedMapOf("a" to west, "b" to west, "c" to east)
+        fun groups(gap: Int) = groupPins(pins, 48) { point ->
+            (if (point == west) 100 else 100 + gap) to 60
+        }.map { it.ids }
+        assertEquals(listOf(listOf("a", "b", "c")), groups(47))
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), groups(48))
+    }
+
     @Test fun wideSpreadFitsEvenOnSmallScreensWithNorthUp() {
         for ((w, h) in listOf(320 to 336, 720 to 324, 402 to 418)) {
             val map = MapViewport.fit(listOf(west, east), w, h, 48)

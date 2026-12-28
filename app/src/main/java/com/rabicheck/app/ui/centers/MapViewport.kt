@@ -6,6 +6,21 @@ import kotlin.math.roundToInt
 
 internal data class PinGroup(val x: Int, val y: Int, val ids: MutableList<String>)
 
+internal fun groupPins(
+    pins: Map<String, ClinicPoint>,
+    target: Int,
+    project: (ClinicPoint) -> Pair<Int, Int>,
+): List<PinGroup> {
+    val groups = mutableListOf<PinGroup>()
+    for ((id, point) in pins) {
+        val (x, y) = project(point)
+        val overlap = groups.find { abs(it.x - x) < target && abs(it.y - y) < target }
+        if (overlap == null) groups += PinGroup(x, y, mutableListOf(id))
+        else overlap.ids += id
+    }
+    return groups
+}
+
 // A local equirectangular overview. At 16°N one longitude degree is about 0.961 latitude degrees.
 internal class MapViewport private constructor(
     private val width: Int,
@@ -17,16 +32,8 @@ internal class MapViewport private constructor(
     fun x(longitude: Double) = (width / 2.0 + (longitude - center.longitude) * scale * ASPECT).roundToInt()
     fun y(latitude: Double) = (height / 2.0 - (latitude - center.latitude) * scale).roundToInt()
 
-    fun groups(pins: Map<String, ClinicPoint>): List<PinGroup> {
-        val groups = mutableListOf<PinGroup>()
-        for ((id, point) in pins) {
-            val x = x(point.longitude)
-            val y = y(point.latitude)
-            val overlap = groups.find { abs(it.x - x) < target && abs(it.y - y) < target }
-            if (overlap == null) groups += PinGroup(x, y, mutableListOf(id))
-            else overlap.ids += id
-        }
-        return groups
+    fun groups(pins: Map<String, ClinicPoint>) = groupPins(pins, target) {
+        x(it.longitude) to y(it.latitude)
     }
 
     companion object {
