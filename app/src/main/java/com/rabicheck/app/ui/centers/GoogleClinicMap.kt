@@ -114,7 +114,7 @@ internal class GoogleClinicMap(
                 1 -> CameraUpdateFactory.newLatLngZoom(locations.single(), 13f)
                 else -> {
                     val bounds = LatLngBounds.builder().apply { locations.forEach { include(it) } }.build()
-                    CameraUpdateFactory.newLatLngBounds(bounds, target)
+                    CameraUpdateFactory.newLatLngBounds(bounds, minOf(target, surface.height / 3))
                 }
             }
             map.moveCamera(camera)
@@ -124,7 +124,8 @@ internal class GoogleClinicMap(
 
     private fun drawPins(map: GoogleMap) {
         val projection = map.projection
-        val groups = groupPins(clinics.mapValues { checkNotNull(it.value.point) }, target) {
+        val points = clinics.mapValues { checkNotNull(it.value.point) }
+        val groups = groupPins(points, target, surface.width, surface.height) {
             val pixel = projection.toScreenLocation(it.position())
             pixel.x to pixel.y
         }
@@ -153,8 +154,10 @@ internal class GoogleClinicMap(
         closed = true
         scope.cancel()
         view.streetMap.removeView(surface)
-        if (resumed) surface.onPause()
-        if (started) surface.onStop()
-        if (created) surface.onDestroy()
+        releaseMap(
+            { if (resumed) surface.onPause() },
+            { if (started) surface.onStop() },
+            { if (created) surface.onDestroy() },
+        )
     }
 }

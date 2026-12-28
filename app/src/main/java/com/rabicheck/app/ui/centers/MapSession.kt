@@ -11,6 +11,17 @@ internal interface StreetMap {
     fun close()
 }
 
+// A disconnected renderer may reject one lifecycle call. Still release the other resources.
+internal fun releaseMap(vararg steps: () -> Unit) {
+    for (step in steps) {
+        try {
+            step()
+        } catch (_: RuntimeException) {
+            continue
+        }
+    }
+}
+
 // Each attempt owns its callbacks. A late tile from a discarded map cannot reveal its replacement.
 internal suspend fun runMapSession(
     configured: Boolean,

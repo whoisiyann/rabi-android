@@ -66,7 +66,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val back = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, enabled = false) {
             model.showMap(false)
         }
-        map.bindMap(list)
+        map.bindMap(list, header.root)
         map.mapList.setOnClickListener {
             val index = model.state.value.rows.indexOfFirst { it.expanded }
             model.showMap(false)
@@ -184,7 +184,13 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         staleNotice.isVisible = !state.mapMode && state.stale && state.rows.isNotEmpty()
     }
 
-    private fun ViewCenterMapBinding.bindMap(list: RecyclerView) {
+    private fun ViewCenterMapBinding.bindMap(list: RecyclerView, header: View) {
+        clinicMap.limitHeight = { preferred, target ->
+            val available = list.height - list.paddingTop - list.paddingBottom
+            if (streetMaps.configured && available > 0) {
+                streetMapHeight(preferred, available, header.height, target)
+            } else preferred
+        }
         val retry = MutableStateFlow(0)
         mapRefresh.setOnClickListener {
             if (clinicMap.isVisible) retry.value++
@@ -200,6 +206,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                         }) { live ->
                             // Keep the measured height when the SDK takes over.
                             clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
+                            list.clipToPadding = live
                             streetMap.interactive = live
                         }
                     }

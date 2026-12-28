@@ -86,4 +86,14 @@ class MapSessionTest {
         assertFalse(live)
         assertTrue(layers.last().closed)
     }
+
+    @Test fun aFailingSdkPauseCannotBlockStopOrDestroy() {
+        val steps = mutableListOf<String>()
+        releaseMap(
+            { steps += "pause"; error("Renderer disconnected") },
+            { steps += "stop"; error("Service unavailable") },
+            { steps += "destroy" },
+        )
+        assertEquals(listOf("pause", "stop", "destroy"), steps)
+    }
 }

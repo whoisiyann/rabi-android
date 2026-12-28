@@ -44,4 +44,24 @@ class MapViewportTest {
         val map = MapViewport.fit(pins.values, 402, 418, 48)
         assertEquals(listOf(listOf("1", "2", "3"), listOf("4")), map.groups(pins).map { it.ids })
     }
+
+    @Test fun visiblePinsCannotBeHiddenByAnOffscreenGroupAnchor() {
+        for ((outer, inner) in listOf(
+            (-30 to 60) to (10 to 60), (149 to 60) to (109 to 60),
+            (60 to -30) to (60 to 10), (60 to 149) to (60 to 109),
+        )) {
+            val points = linkedMapOf("outside" to west, "inside" to east)
+            for (order in listOf(points, points.toList().reversed().toMap())) {
+                val groups = groupPins(order, 48, 120, 120) { if (it == west) outer else inner }
+                assertEquals(listOf("inside"), groups.single().ids)
+                assertEquals(inner, groups.single().x to groups.single().y)
+            }
+        }
+    }
+
+    @Test fun shortViewportLeavesRoomToDragAndAvoidsTheDock() {
+        assertEquals(418, streetMapHeight(418, 760, 229, 48))
+        assertEquals(301, streetMapHeight(418, 530, 229, 48))
+        assertTrue(streetMapHeight(420, 230, 210, 48) in 120..182)
+    }
 }

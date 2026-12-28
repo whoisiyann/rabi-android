@@ -153,10 +153,18 @@ class CenterListTest {
         onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
         scenario.onActivity { loaded() }
         onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
+        scenario.onActivity {
+            val list = it.findViewById<RecyclerView>(R.id.center_list)
+            val street = it.findViewById<View>(R.id.street_map)
+            assertTrue(list.clipToPadding)
+            val usableHeight = list.height - list.paddingTop - list.paddingBottom
+            assertTrue(street.height <= usableHeight - 48 * street.resources.displayMetrics.density)
+        }
         onView(withContentDescription("Street marker")).perform(click())
         onView(withId(R.id.map_body)).check(matches(withText("Block A")))
         scenario.onActivity { network.value = false }
         onView(withContentDescription(clinic.name)).check(matches(allOf(isDisplayed(), isSelected())))
+        scenario.onActivity { assertFalse(it.findViewById<RecyclerView>(R.id.center_list).clipToPadding) }
         scenario.onActivity { network.value = true }
         onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
         scenario.onActivity { loaded() }

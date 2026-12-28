@@ -29,6 +29,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     private var viewport: MapViewport? = null
     private val base by lazy { RegionalMap(context) }
     var onChoose: (List<Center>) -> Unit = {}
+    var limitHeight: ((preferred: Int, target: Int) -> Int)? = null
 
     init {
         // Geographic west stays on the left regardless of the reading direction.
@@ -49,7 +50,8 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         val w = MeasureSpec.getSize(widthMeasureSpec)
         // Leave room for recovery controls above the floating dock when no pins are available.
         val limit = if (clinics.isEmpty()) 300 else 420
-        val h = minOf(w * 418 / 402, (limit * density).roundToInt())
+        val preferred = minOf(w * 418 / 402, (limit * density).roundToInt())
+        val h = limitHeight?.invoke(preferred, target) ?: preferred
         if (w >= target && (viewport == null || w != measuredWidth || h != measuredHeight)) {
             val points = clinics.mapValues { checkNotNull(it.value.point) }
             val map = MapViewport.fit(points.values, w, h, target)
