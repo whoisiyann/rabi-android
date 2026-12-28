@@ -1,0 +1,47 @@
+package com.rabicheck.app.data.remote
+
+import io.github.jan.supabase.postgrest.postgrest
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+@Serializable
+internal data class CenterDto(
+    val id: String,
+    val name: String,
+    val type: String,
+    val townId: String,
+    val town: String,
+    val address: String,
+    val verifiedAt: String,
+    val hours: JsonObject? = null,
+    val vaccine: JsonElement? = null,
+    val isSample: Boolean = false,
+)
+
+@Serializable
+internal data class VaccineDto(
+    val status: String,
+    val reportedAt: String,
+    val expiresAt: String,
+    val isStale: Boolean,
+)
+
+internal object SupabaseCenterSource {
+    suspend fun page(offset: Int): JsonObject = withContext(Dispatchers.IO) {
+        try {
+            val parameters = buildJsonObject { put("p_cursor", offset) }
+            publicClient.postgrest.rpc("list_centers", parameters).decodeAs<JsonObject>()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            throw IOException("Center directory unavailable")
+        }
+    }
+}

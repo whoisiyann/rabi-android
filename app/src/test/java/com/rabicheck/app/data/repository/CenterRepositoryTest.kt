@@ -1,0 +1,73 @@
+package com.rabicheck.app.data.repository
+
+import com.rabicheck.app.data.model.VaccineStatus
+import java.io.IOException
+import java.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class CenterRepositoryTest {
+    private val monday = Instant.parse("2026-12-28T00:00:00Z") // 08:00 Manila
+    private val row = """{
+        "id":"one","name":"Clinic A","type":"ABTC","townId":"t1","town":"Town A",
+        "verifiedAt":"2026-12-26T10:00:00+08:00","address":"Block A","eligible":false,
+        "hours":{"mon":[["08:00","12:00"],["13:00","24:00"]],"tue":[],"wed":"UNKNOWN"},
+        "vaccine":{"status":"AVAILABLE","reportedAt":"2026-12-27T01:00:00Z",
+          "expiresAt":"2026-12-28T01:00:00Z","isStale":false}
+    }"""
+
+    private fun page(rows: String, next: Int? = null) =
+        Json.parseToJsonElement("""{"items":[$rows],"nextCursor":$next}""").jsonObject
+
+    private suspend fun clinic(record: String) = CenterRepository { page(record) }.load().single()
+
+    @Test fun keepsVerifiedClinicsOnceRegardlessOfReferralEligibility() = runTest {
+        val other = row.replace("one", "two").replace("ABTC", "RHU")
+        val bad = row.replace("one", "bad").replace("2026-12-26T10:00:00+08:00", "")
+        val sample = row.replace("one", "demo").replace("\"eligible\"", "\"isSample\":true,\"eligible\"")
+        val centers = CenterRepository { page("$row,$row,$bad,{},$other,$sample") }.load()
+        assertEquals(listOf("one", "two"), centers.map { it.id })
+        assertEquals("Town A", centers.last().town.name)
+    }
+
+    @Test fun readsEveryPageThroughAnEmptyFinalPage() = runTest {
+        val offsets = mutableListOf<Int>()
+        val centers = CenterRepository { offset ->
+            offsets += offset
+            when (offset) {
+                0, 50 -> page((1..50).joinToString { row.replace("one", (offset + it).toString()) }, offset + 50)
+                else -> page("")
+            }
+        }.load()
+        assertEquals(listOf(0, 50, 100), offsets)
+        assertEquals("100", centers.last().id)
+    }
+
+    @Test(expected = IOException::class)
+    fun rejectsAnOffsetLoopInsteadOfPublishingPartialResults() = runTest {
+        CenterRepository { page(row, 0) }.load()
+    }
+
+    @Test fun hoursUseManilaTimeAndExclusiveClosingBoundaries() = runTest {
+        val center = clinic(row)
+        assertEquals(true, center.statusAt(monday).open)
+        assertEquals(false, center.statusAt(monday.plusSeconds(14400)).open)
+        assertEquals(true, center.statusAt(monday.plusSeconds(57599)).open)
+        assertEquals(false, center.statusAt(monday.plusSeconds(57600)).open)
+        assertNull(center.statusAt(monday.plusSeconds(144000)).open)
+        assertNull(clinic(row.replace("24:00", "25:00")).statusAt(monday).open)
+        assertNull(clinic(row.replace("13:00", "11:00")).statusAt(monday).open)
+    }
+
+    @Test fun staleFutureAndExpiredSupplyNeverAppearCurrent() = runTest {
+        val center = clinic(row)
+        assertEquals(VaccineStatus.AVAILABLE, center.statusAt(monday).report?.status)
+        assertNull(center.statusAt(monday.plusSeconds(3600)).report)
+        assertNull(center.statusAt(monday.minusSeconds(86400)).report)
+        assertNull(clinic(row.replace("isStale\":false", "isStale\":true")).statusAt(monday).report)
+    }
+}
