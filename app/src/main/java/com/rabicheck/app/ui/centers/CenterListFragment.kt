@@ -10,6 +10,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -21,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.navGraphViewModels
 import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.CenterType
@@ -59,7 +61,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val back = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, enabled = false) {
             model.showMap(false)
         }
-        map.bindMap()
+        map.bindMap(list)
         map.mapList.setOnClickListener {
             val index = model.state.value.rows.indexOfFirst { it.expanded }
             model.showMap(false)
@@ -177,16 +179,33 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         staleNotice.isVisible = !state.mapMode && state.stale && state.rows.isNotEmpty()
     }
 
-    private fun ViewCenterMapBinding.bindMap() {
+    private fun ViewCenterMapBinding.bindMap(list: RecyclerView) {
         mapRefresh.setOnClickListener { model.refresh() }
         mapClear.setOnClickListener { model.clear() }
+        fun choose(id: String) {
+            model.selectPin(id)
+            root.doOnPreDraw {
+                val bounds = android.graphics.Rect()
+                mapBody.getDrawingRect(bounds)
+                list.offsetDescendantRectToMyCoords(mapBody, bounds)
+                val overlap = bounds.bottom - (list.height - list.paddingBottom)
+                if (overlap > 0) list.scrollBy(0, overlap)
+            }
+        }
         clinicMap.onChoose = { choices ->
-            if (choices.size == 1) model.selectPin(choices.single().id)
-            else MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.map_group)
-                .setItems(choices.map { it.name }.toTypedArray()) { _, i -> model.selectPin(choices[i].id) }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            if (choices.size == 1) {
+                choose(choices.single().id)
+            } else {
+                val counts = choices.groupingBy { it.name }.eachCount()
+                val labels = choices.map {
+                    if (counts[it.name] == 1) it.name else getString(R.string.center_area, it.address, it.name)
+                }
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.map_group)
+                    .setItems(labels.toTypedArray()) { _, i -> choose(choices[i].id) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
         }
     }
 

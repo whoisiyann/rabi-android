@@ -75,7 +75,7 @@ internal class CenterListViewModel(
     fun selectPin(id: String) {
         if (current.value.pins.any { it.id == id }) render(current.value.copy(selectedId = id))
     }
-    fun clear() = render(current.value.copy(query = "", town = null, type = null, openOnly = false, selectedId = null))
+    fun clear() = render(current.value.copy(query = "", town = null, type = null, openOnly = false))
     fun tick() = render(current.value)
 
     // Opening hours change on minute boundaries. Reports can expire between them.

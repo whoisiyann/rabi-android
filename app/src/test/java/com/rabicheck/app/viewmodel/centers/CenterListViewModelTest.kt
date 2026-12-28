@@ -63,6 +63,20 @@ class CenterListViewModelTest {
         assertEquals("a", ui.selectedId)
     }
 
+    @Test fun clearFiltersKeepsTheSelectedClinicWhenReturningToList() = runTest {
+        data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)), data.last())
+        model.open(north)
+        testScheduler.runCurrent()
+        model.search("Clinic A")
+        model.showMap(true)
+        model.selectPin("a")
+        model.clear()
+        assertEquals("a", ui.selectedId)
+        model.showMap(false)
+        assertEquals(listOf("a", "b"), ids)
+        assertTrue(ui.rows.first().expanded)
+    }
+
     @Test fun failedRefreshSuppressesPinsAndWithdrawalClearsSelection() = runTest {
         data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)))
         model.open(null)

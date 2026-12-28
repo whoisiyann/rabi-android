@@ -144,7 +144,9 @@ class CenterListTest {
         capture("map")
         onView(allOf(withText("2"), withParent(withId(R.id.clinic_map)))).perform(click())
         onView(withText("Example Rural Health Unit")).perform(click())
-        onView(withId(R.id.map_body)).check(matches(withText("Block B")))
+        onView(withId(R.id.map_body)).check(matches(allOf(withText("Block B"), isCompletelyDisplayed())))
+        capture("map-caption")
+        assertAboveDock(scenario, R.id.map_body)
         scenario.onActivity { activity ->
             val list = activity.findViewById<RecyclerView>(R.id.center_list)
             // The map and its caption together can be taller than a compact viewport.
@@ -152,15 +154,7 @@ class CenterListTest {
             offline = true
         }
         onView(withId(R.id.map_refresh)).check(matches(isCompletelyDisplayed()))
-        scenario.onActivity { activity ->
-            val refresh = activity.findViewById<android.view.View>(R.id.map_refresh)
-            val dock = activity.findViewById<android.view.View>(R.id.tabs)
-            val position = IntArray(2)
-            refresh.getLocationOnScreen(position)
-            val bottom = position[1] + refresh.height
-            dock.getLocationOnScreen(position)
-            assertTrue(bottom <= position[1])
-        }
+        assertAboveDock(scenario, R.id.map_refresh)
         capture("map-selected")
         onView(withId(R.id.map_refresh)).perform(click())
         onView(withId(R.id.map_title)).check(matches(withText(R.string.center_stale)))
@@ -171,21 +165,37 @@ class CenterListTest {
         onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
     }
 
+    @Test fun sameNameClinicsShowDistinctAddressesInThePinChooser() = withHome {
+        val same = clinic.copy(point = ClinicPoint(16.04, 120.34))
+        clinics = listOf(same, same.copy(id = "2", address = "Block B"))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_map)).perform(click())
+        for (address in listOf("Block B", "Block A")) {
+            onView(allOf(withText("2"), withParent(withId(R.id.clinic_map)))).perform(click())
+            onView(withText(org.hamcrest.Matchers.containsString(address))).perform(click())
+            onView(withId(R.id.map_body)).check(matches(withText(address)))
+        }
+    }
+
+    private fun assertAboveDock(scenario: ActivityScenario<MainActivity>, id: Int) {
+        scenario.onActivity { activity ->
+            val control = activity.findViewById<android.view.View>(id)
+            val dock = activity.findViewById<android.view.View>(R.id.tabs)
+            val position = IntArray(2)
+            control.getLocationOnScreen(position)
+            val bottom = position[1] + control.height
+            dock.getLocationOnScreen(position)
+            assertTrue(bottom <= position[1])
+        }
+    }
+
     @Test fun noMatchesCanBeClearedOnMapAndMissingPointsStayInList() = withHome { scenario ->
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)), clinics.last())
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_query)).perform(replaceText("No match"), closeSoftKeyboard())
         onView(withId(R.id.center_map)).perform(click())
         onView(withId(R.id.map_title)).check(matches(withText(R.string.center_no_matches)))
-        scenario.onActivity { activity ->
-            val clear = activity.findViewById<android.view.View>(R.id.map_clear)
-            val dock = activity.findViewById<android.view.View>(R.id.tabs)
-            val position = IntArray(2)
-            clear.getLocationOnScreen(position)
-            val bottom = position[1] + clear.height
-            dock.getLocationOnScreen(position)
-            assertTrue(bottom <= position[1])
-        }
+        assertAboveDock(scenario, R.id.map_clear)
         onView(withId(R.id.map_clear)).perform(click())
         onView(withContentDescription(clinic.name)).check(matches(isDisplayed()))
         onView(withId(R.id.map_missing)).check(matches(isDisplayed()))
