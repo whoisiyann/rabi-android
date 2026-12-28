@@ -10,7 +10,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentGuideTopicBinding
@@ -64,7 +63,7 @@ class GuideTopicFragment : Fragment(R.layout.fragment_guide_topic) {
                 attempts.value++
             }
             topicChecker.setOnClickListener {
-                if (BuildConfig.DEBUG && !topicStatus.isVisible) showCheckerNotice()
+                if (BuildConfig.DEBUG && !topicStatus.isVisible) openScreen(R.id.bite_checker)
                 else openScreen(R.id.topic_first_aid)
             }
         }
@@ -81,13 +80,5 @@ class GuideTopicFragment : Fragment(R.layout.fragment_guide_topic) {
                 }
             }
         }
-    }
-
-    private fun showCheckerNotice() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(R.string.topic_no_checker)
-            .setPositiveButton(R.string.aid_heading) { _, _ -> openScreen(R.id.topic_first_aid) }
-            .setNegativeButton(R.string.queue_close, null)
-            .show()
     }
 }

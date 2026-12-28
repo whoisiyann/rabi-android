@@ -1,0 +1,13 @@
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bite_checker"
+    app:startDestination="@id/checker_questions">
+
+    <fragment
+        android:id="@+id/checker_questions"
+        android:name="com.rabicheck.app.ui.checker.BiteCheckerFragment" />
+
+    <dialog
+        android:id="@+id/checker_help"
+        android:name="com.rabicheck.app.ui.checker.CheckerHelpDialog" />
+</navigation>

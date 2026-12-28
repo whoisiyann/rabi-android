@@ -198,13 +198,16 @@ class PostsTest {
                 onView(withId(R.id.topic_checker)).check(matches(isCompletelyDisplayed()))
                 capture("$name-end")
                 onView(withId(R.id.topic_checker)).perform(click())
-                onView(withText(R.string.topic_no_checker)).check(matches(isDisplayed()))
-                onView(withText(R.string.aid_heading)).perform(click())
+                onView(withText(R.string.checker_animal)).check(matches(isDisplayed()))
+                onView(withId(R.id.checker_aid)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+                onView(withText(R.string.checker_aid_skin)).perform(click())
                 scenario.onActivity { activity ->
                     val timer = activity.findViewById<View>(R.id.wash_timer)
                     timer.requestRectangleOnScreen(Rect(0, 0, timer.width, timer.height), true)
                 }
                 onView(withId(R.id.wash_timer)).check(matches(isDisplayed()))
+                pressBack()
+                onView(withText(R.string.checker_animal)).check(matches(isDisplayed()))
                 pressBack()
                 onView(withId(R.id.topic_back)).perform(click())
                 onView(withId(R.id.guide_heading)).check(matches(isDisplayed()))

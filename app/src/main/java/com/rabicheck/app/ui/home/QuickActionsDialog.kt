@@ -48,6 +48,9 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogQuickActionsBinding.bind(view)
+        if (savedInstanceState == null && arguments?.getBoolean("openEmergency") == true) {
+            model.openEmergency()
+        }
         if (savedInstanceState == null && arguments?.getBoolean("startCountdown") == true) {
             model.startTimer(SystemClock.elapsedRealtime())
         }

@@ -1,0 +1,24 @@
+<resources>
+    <color name="checker_scrim">#2D3037</color>
+    <dimen name="checker_navigation_gap">30dp</dimen>
+    <dimen name="checker_animal_gap">66dp</dimen>
+    <dimen name="checker_contact_gap">26dp</dimen>
+    <dimen name="checker_saliva_gap">90dp</dimen>
+    <dimen name="checker_area_gap">52dp</dimen>
+    <dimen name="checker_detailed_row">68dp</dimen>
+
+    <style name="Widget.Rabi.CheckerBar" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">6dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_nav_icon</item>
+    </style>
+
+    <style name="Widget.Rabi.CheckerAction" parent="Widget.Rabi.TextButton.Small">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/rabi_brown</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bite_checker"
+    app:startDestination="@id/checker_first_aid">
+
+    <fragment
+        android:id="@+id/checker_first_aid"
+        android:name="com.rabicheck.app.ui.onboarding.FirstAidFragment" />
+</navigation>

@@ -21,6 +21,7 @@
         tools:layout="@layout/fragment_first_aid" />
 
     <include app:graph="@navigation/wound_care" />
+    <include app:graph="@navigation/bite_checker" />
 
     <action
         android:id="@+id/open_wash_timer"

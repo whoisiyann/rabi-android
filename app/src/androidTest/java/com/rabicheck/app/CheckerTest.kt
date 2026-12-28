@@ -1,0 +1,169 @@
+package com.rabicheck.app
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.*
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rabicheck.app.data.repository.OnboardingPreferences
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CheckerTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun tap(id: Int) = onView(withId(id)).perform(scrollTo(), click())
+    private fun pick(text: Int) = onView(withText(text)).perform(scrollTo(), click())
+    private fun visible(text: Int) = onView(withText(text)).perform(scrollTo()).check(matches(isDisplayed()))
+
+    private fun ActivityScenario<MainActivity>.startCheck() {
+        // A minimum scroll can leave the tap under Home's floating Guide tab on compact screens.
+        onActivity { activity ->
+            val scroll = activity.findViewById<NestedScrollView>(R.id.content)
+            val button = activity.findViewById<View>(R.id.start_check)
+            val bounds = Rect(0, 0, button.width, button.height)
+            scroll.offsetDescendantRectToMyCoords(button, bounds)
+            scroll.scrollTo(0, bounds.centerY() - scroll.height / 2)
+        }
+        onView(withId(R.id.start_check)).check(matches(isEnabled())).perform(click())
+    }
+
+    @Test fun homeOpensAnimalSheet() = withHome { scenario ->
+        scenario.startCheck()
+        visible(R.string.checker_animal)
+        pressBack()
+        onView(withId(R.id.start_check)).check(matches(isDisplayed()))
+        scenario.startCheck()
+        tap(R.id.checker_close)
+        onView(withId(R.id.start_check)).check(matches(isDisplayed()))
+    }
+
+    @Test fun branchesAndExitActions() = withHome { scenario ->
+        scenario.startCheck()
+        capture("d01")
+        pick(R.string.checker_cat)
+        visible(R.string.checker_contact)
+        capture("d02")
+        pick(R.string.checker_saliva)
+        visible(R.string.checker_where)
+        capture("d03")
+        pick(R.string.checker_intact)
+        visible(R.string.checker_intact_hint)
+        capture("d06")
+        tap(R.id.checker_back)
+        pick(R.string.checker_mucosa)
+        visible(R.string.checker_mucosa_title)
+        onView(withId(R.id.result_wound)).check(matches(withEffectiveVisibility(Visibility.GONE)))
+        capture("eyes")
+        scenario.recreate()
+        visible(R.string.checker_mucosa_title)
+        pressBack()
+        visible(R.string.checker_where)
+        pick(R.string.checker_wound)
+        visible(R.string.checker_broken_hint)
+        capture("d05")
+        pressBack()
+        pressBack()
+        pick(R.string.checker_minor)
+        visible(R.string.checker_surface_hint)
+        capture("d04")
+        pick(R.string.checker_head)
+        visible(R.string.checker_assessment)
+        capture("assessment")
+        tap(R.id.result_back)
+        pressBack()
+        pick(R.string.checker_unsure)
+        visible(R.string.checker_uncertain_hint)
+        capture("d07")
+        pick(R.string.checker_unsure)
+        visible(R.string.checker_assessment)
+        onView(withId(R.id.result_centers)).perform(scrollTo()).check(matches(isCompletelyDisplayed()))
+        capture("assessment-end")
+        tap(R.id.check_again)
+        pick(R.string.checker_other)
+        onView(withId(R.id.result_title)).check(matches(withText(R.string.checker_other_title)))
+        capture("other")
+        tap(R.id.result_home)
+        onView(withId(R.id.start_check)).check(matches(isDisplayed()))
+    }
+
+    @Test fun emergencyAndFirstAidPreserveTheCurrentQuestion() = withHome { scenario ->
+        scenario.startCheck()
+        pick(R.string.checker_dog)
+        pick(R.string.checker_deep)
+        scenario.recreate()
+        visible(R.string.checker_broken_hint)
+        onView(withId(R.id.checker_emergency)).perform(scrollTo()).check(matches(isCompletelyDisplayed()))
+            .check { view, _ ->
+                val point = IntArray(2)
+                view.getLocationInWindow(point)
+                val bars = ViewCompat.getRootWindowInsets(view)!!.getInsets(WindowInsetsCompat.Type.systemBars())
+                assertTrue(point[1] + view.height <= view.rootView.height - bars.bottom)
+            }
+        capture("emergency-end")
+        onView(withId(R.id.checker_emergency)).perform(click())
+        onView(withText(R.string.emergency_body)).check(matches(isDisplayed()))
+        pressBack()
+        visible(R.string.checker_broken_hint)
+        tap(R.id.checker_aid)
+        scenario.onActivity { activity ->
+            val maps = activity.findViewById<View>(R.id.maps)
+            maps.requestRectangleOnScreen(Rect(0, 0, maps.width, maps.height), true)
+        }
+        onView(withId(R.id.maps)).check(matches(isDisplayed()))
+        pressBack()
+        visible(R.string.checker_broken_hint)
+        pressBack()
+        pick(R.string.checker_saliva)
+        tap(R.id.checker_aid)
+        onView(withText(R.string.checker_rinse)).check(matches(isDisplayed()))
+        pressBack()
+        visible(R.string.checker_where)
+        tap(R.id.checker_close)
+        scenario.startCheck()
+        visible(R.string.checker_animal)
+    }
+
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("captureChecker") != "true") return
+        SystemClock.sleep(300)
+        val screenshot = instrumentation.uiAutomation.takeScreenshot()
+        instrumentation.targetContext.cacheDir.resolve("checker-$name.png").outputStream().use {
+            screenshot.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        screenshot.recycle()
+    }
+
+    private fun withHome(test: (ActivityScenario<MainActivity>) -> Unit) {
+        val preferences = OnboardingPreferences(instrumentation.targetContext)
+        val wasComplete = preferences.completed
+        preferences.completed = false
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity {
+                    val host = it.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+                    host.navController.navigate(R.id.home, null, navOptions { popUpTo(R.id.intro) { inclusive = true } })
+                }
+                instrumentation.waitForIdleSync()
+                test(scenario)
+            }
+        } finally {
+            preferences.completed = wasComplete
+        }
+    }
+}

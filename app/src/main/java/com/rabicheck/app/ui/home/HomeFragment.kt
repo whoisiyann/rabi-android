@@ -11,6 +11,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentHomeBinding
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
@@ -35,6 +36,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         WindowCompat.getInsetsController(requireActivity().window, view)
             .show(WindowInsetsCompat.Type.systemBars())
         binding.cards.firstAid.setOnClickListener { openScreen(R.id.aid) }
+        if (BuildConfig.DEBUG) {
+            binding.cards.startCheck.isEnabled = true
+            binding.cards.startCheck.setOnClickListener { openScreen(R.id.bite_checker) }
+        }
         binding.cards.officeCard.setOnClickListener { openScreen(R.id.health_posts) }
         binding.header.town.clipToOutline = true
         bindTownPicker(binding.header.town, binding.header.townName)
