@@ -24,12 +24,16 @@ internal data class CenterListState(
     val type: CenterType? = null,
     val openOnly: Boolean = false,
     val selectedId: String? = null,
+    val mapMode: Boolean = false,
     val loading: Boolean = false,
     val failed: Boolean = false,
     val stale: Boolean = false,
     val noMatches: Boolean = false,
     val rows: List<CenterRow> = emptyList(),
-)
+) {
+    val pins: List<Center>
+        get() = if (stale) emptyList() else rows.mapNotNull { row -> row.center.takeIf { it.point != null } }
+}
 
 internal class CenterListViewModel(
     private val load: suspend () -> List<Center> = CenterRepository()::load,
@@ -67,6 +71,10 @@ internal class CenterListViewModel(
     fun toggleType(type: CenterType) = render(current.value.copy(type = type.takeUnless { it == current.value.type }))
     fun toggleOpen() = render(current.value.copy(openOnly = !current.value.openOnly))
     fun select(id: String) = render(current.value.copy(selectedId = id.takeUnless { it == current.value.selectedId }))
+    fun showMap(show: Boolean) { current.value = current.value.copy(mapMode = show) }
+    fun selectPin(id: String) {
+        if (current.value.pins.any { it.id == id }) render(current.value.copy(selectedId = id))
+    }
     fun clear() = render(current.value.copy(query = "", town = null, type = null, openOnly = false, selectedId = null))
     fun tick() = render(current.value)
 

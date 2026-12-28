@@ -3,6 +3,7 @@ package com.rabicheck.app.viewmodel.centers
 import com.rabicheck.app.MainDispatcherRule
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
+import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.model.VaccineReport
 import com.rabicheck.app.data.model.VaccineStatus
@@ -31,6 +32,55 @@ class CenterListViewModelTest {
     )
     private val ui get() = model.state.value
     private val ids get() = ui.rows.map { it.center.id }
+    private val pinIds get() = ui.pins.map { it.id }
+
+    @Test fun mapKeepsQueryAndSelectionAndCannotSelectHiddenPins() = runTest {
+        data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)), data.last())
+        model.open(null)
+        testScheduler.runCurrent()
+        model.search("Clinic")
+        model.select("a")
+        model.showMap(true)
+        assertTrue(ui.mapMode)
+        assertEquals(listOf("a"), pinIds)
+        assertEquals("a", ui.selectedId)
+        model.selectPin("b")
+        model.selectPin("a")
+        assertEquals("a", ui.selectedId)
+        model.showMap(false)
+        assertEquals("Clinic", ui.query)
+        assertTrue(ui.rows.first().expanded)
+        assertEquals(listOf("a", "b"), ids)
+        model.toggleType(CenterType.RHU)
+        model.showMap(true)
+        model.selectPin("a")
+        assertNull(ui.selectedId)
+        assertEquals(listOf("b"), ids)
+        assertTrue(ui.pins.isEmpty())
+        model.clear()
+        assertTrue(ui.mapMode)
+        model.selectPin("a")
+        assertEquals("a", ui.selectedId)
+    }
+
+    @Test fun failedRefreshSuppressesPinsAndWithdrawalClearsSelection() = runTest {
+        data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)))
+        model.open(null)
+        model.showMap(true)
+        testScheduler.runCurrent()
+        model.selectPin("a")
+        offline = true
+        model.refresh()
+        testScheduler.runCurrent()
+        assertTrue(ui.pins.isEmpty())
+        assertEquals(listOf("a"), ids)
+        offline = false
+        data = emptyList()
+        model.refresh()
+        testScheduler.runCurrent()
+        assertNull(ui.selectedId)
+        assertTrue(ui.pins.isEmpty())
+    }
 
     @Test fun combinesTownTypeAndTextAndKeepsLocalChangesUntilHomeChanges() = runTest {
         model.open(north)
