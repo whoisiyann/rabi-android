@@ -1,0 +1,6 @@
+<resources>
+    <!-- Only the debug variant bundles the design examples. -->
+    <string-array name="preview_do" />
+    <string-array name="preview_avoid" />
+    <string-array name="preview_myths" />
+</resources>

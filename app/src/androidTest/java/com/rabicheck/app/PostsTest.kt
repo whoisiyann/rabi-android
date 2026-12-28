@@ -120,9 +120,16 @@ class PostsTest {
     }
 
     @Test
-    fun linkedGuideReturnsToTheLoadedPage() {
+    fun linkedGuideReturnsToTheLoadedPage() = checkPageReturn(offlineOnBack = false)
+
+    @Test
+    fun retryAfterGuideReturnsToTheLoadedPage() = checkPageReturn(offlineOnBack = true)
+
+    private fun checkPageReturn(offlineOnBack: Boolean) {
+        var offline = false
         val repo = PostsRepository(
             fetchPosts = { language, offset ->
+                if (offline) throw IOException()
                 val base = cards(language).first()
                 if (offset == 0) List(50) { base.copy(id = "row$it", topic = "WOUND_CARE") }
                 else listOf(base.copy(title = "Page two"))
@@ -152,7 +159,13 @@ class PostsTest {
                 assertTrue(item.findViewById<View>(R.id.read_guide).performClick())
             }
             onView(withText("Correction")).check(matches(isDisplayed()))
+            offline = offlineOnBack
             pressBack()
+            if (offlineOnBack) {
+                onView(withText(R.string.posts_error)).check(matches(isDisplayed()))
+                offline = false
+                onView(withText(R.string.town_retry)).perform(click())
+            }
             onView(withText("Page two")).check(matches(isDisplayed()))
         }
     }

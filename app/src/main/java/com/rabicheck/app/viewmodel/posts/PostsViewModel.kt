@@ -11,10 +11,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val GUIDE_REFRESH_MS = 60_000L
 
 internal sealed interface ReaderState {
     data object Loading : ReaderState
@@ -97,20 +101,28 @@ internal class PostsViewModel(private val repository: PostsRepository = PostsRep
 
     suspend fun guide(language: String, topic: String, id: String) = repository.guide(language, topic, id)
 
-    // Collect again on retry or foreground so a withdrawn release is never restored from cache.
+    // Recheck withdrawals while visible. The Fragment cancels the flow when it stops.
     fun reader(language: String, topic: String, id: String?) = flow<ReaderState> {
         emit(ReaderState.Loading)
-        val release = try {
-            repository.guide(language, topic, id)
-        } catch (_: IOException) {
-            emit(ReaderState.Offline)
-            return@flow
-        }
-        if (release != null) {
+        var expiryBudget: Long? = null
+        while (true) {
+            val release = try {
+                val budget = expiryBudget
+                if (budget == null) repository.guide(language, topic, id)
+                else withTimeoutOrNull(budget) { repository.guide(language, topic, id) }
+            } catch (_: IOException) {
+                emit(ReaderState.Offline)
+                return@flow
+            } ?: break
             emit(ReaderState.Ready(release))
-            val expiry = release.expires ?: return@flow
-            delay(Duration.between(repository.now(), expiry).toMillis())
+            val remaining = release.expires?.let { Duration.between(repository.now(), it).toMillis() }
+            if (remaining != null && remaining <= GUIDE_REFRESH_MS) {
+                delay(remaining)
+                break
+            }
+            delay(GUIDE_REFRESH_MS)
+            expiryBudget = release.expires?.let { Duration.between(repository.now(), it).toMillis() }
         }
         emit(ReaderState.Missing)
-    }
+    }.distinctUntilChanged()
 }

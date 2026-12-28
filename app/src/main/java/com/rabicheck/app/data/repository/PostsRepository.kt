@@ -37,19 +37,12 @@ internal class PostsRepository(
         var offset = 0
         do {
             val rows = fetchGuides(locale, topic, offset)
-            val match = rows.firstOrNull {
-                it != null && it.kind == "GUIDE" && (id == null || it.id == id) &&
-                    it.topic == topic && it.isCurrent(locale)
-            }
-            if (match != null) {
+            for (match in rows) {
+                if (match == null || match.kind != "GUIDE" || (id != null && match.id != id) ||
+                    match.topic != topic || !match.isCurrent(locale)
+                ) continue
                 val items = match.body.items
-                if (items.isEmpty() || items.any { it.instruction.isBlank() || it.kind.isBlank() }) return null
-                when (topic) {
-                    "ADVICE" -> if (items.any { it.kind != "do" && it.kind != "avoid" }) return null
-                    "MYTHS" -> if (items.size % 2 != 0 || items.indices.any {
-                        items[it].kind != (if (it % 2 == 0) "myth" else "fact")
-                    }) return null
-                }
+                if (!match.hasValidItems()) continue
                 return HealthGuide(
                     match.title, items.map { GuideItem(it.kind, it.instruction, it.title?.takeIf(String::isNotBlank)) },
                     match.links(), match.expiry(),
@@ -58,6 +51,18 @@ internal class PostsRepository(
             offset += rows.size
         } while (rows.size == PAGE_SIZE)
         return null
+    }
+
+    private fun ReleaseDto.hasValidItems(): Boolean {
+        val items = body.items
+        if (items.isEmpty() || items.any { it.instruction.isBlank() || it.kind.isBlank() }) return false
+        return when (topic) {
+            "ADVICE" -> items.all { it.kind == "do" || it.kind == "avoid" }
+            "MYTHS" -> items.size % 2 == 0 && (items.indices step 2).all {
+                items[it].kind == "myth" && items[it + 1].kind == "fact"
+            }
+            else -> true
+        }
     }
 
     private fun ReleaseDto.expiry() = validThrough?.let(Instant::parse)

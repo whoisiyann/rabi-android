@@ -29,6 +29,35 @@ class PostsViewModelTest {
     @After fun reset() = Dispatchers.resetMain()
 
     @Test
+    fun slowRecheckCannotKeepAPairPastItsExpiry() = runTest {
+        val start = Instant.parse("2026-12-28T00:00:00Z")
+        val row = samplePost.copy(kind = "GUIDE", validThrough = start.plusSeconds(61).toString(),
+            body = ReleaseDto.Body(items = listOf(ReleaseDto.Item("myth", "A"), ReleaseDto.Item("fact", "B"))))
+        val model = PostsViewModel(PostsRepository(fetchGuides = { _, _, _ ->
+            if (testScheduler.currentTime > 0) delay(10_000)
+            listOf(row)
+        }, now = { start.plusMillis(testScheduler.currentTime) }))
+        val states = model.reader("fil", "MYTHS", row.id).toList()
+        assertEquals(ReaderState.Missing, states.last())
+        assertEquals(61_000L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun visibleReaderRechecksAndRemovesAWithdrawnGuideWithoutAnExpiry() = runTest {
+        val start = Instant.parse("2026-12-28T00:00:00Z")
+        val release = samplePost.copy(kind = "GUIDE",
+            body = ReleaseDto.Body(items = listOf(ReleaseDto.Item("myth", "A"), ReleaseDto.Item("fact", "B"))))
+        var reads = 0
+        val model = PostsViewModel(PostsRepository(fetchGuides = { _, _, _ ->
+            if (++reads <= 2) listOf(release) else emptyList()
+        }, now = { start.plusMillis(testScheduler.currentTime) }))
+        val states = model.reader("fil", "MYTHS", release.id).toList()
+        assertEquals(ReaderState.Missing, states.last())
+        assertEquals(1, states.filterIsInstance<ReaderState.Ready>().size)
+        assertEquals(120_000L, testScheduler.currentTime)
+    }
+
+    @Test
     fun readerRetriesOfflineAndReplacesExpiredPairsWithMissing() = runTest {
         var offline = true
         val start = Instant.parse("2026-12-28T00:00:00Z")

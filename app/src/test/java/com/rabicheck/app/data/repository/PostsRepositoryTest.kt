@@ -83,6 +83,14 @@ class PostsRepositoryTest {
     }
 
     @Test
+    fun standaloneCanSkipBrokenPairsButPostCannotSwitchToAnotherRelease() = runTest {
+        val bad = guide.copy(id = "broken", body = guide.body.copy(items = guide.body.items.take(1)))
+        val repo = PostsRepository(fetchGuides = { _, _, _ -> listOf(bad, guide) }, now = { now })
+        assertEquals(guide.title, repo.guide("fil", "MYTHS", null)?.title)
+        assertNull(repo.guide("fil", "MYTHS", bad.id))
+    }
+
+    @Test
     fun rejectsUnpairedOrMisorderedClaimsAndUnrecognizedAdvice() = runTest {
         val (myth, fact) = guide.body.items
         val broken = listOf(listOf(myth), listOf(fact, myth), listOf(myth, fact, myth),

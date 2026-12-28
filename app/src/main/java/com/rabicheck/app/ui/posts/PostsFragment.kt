@@ -52,7 +52,8 @@ class PostsFragment : Fragment(R.layout.fragment_posts) {
             openLink = ::openLink,
             openAid = { openScreen(R.id.posts_first_aid) },
             load = {
-                if (model.state.value.next == null) model.refresh(postsLanguage()) else model.more()
+                if (model.state.value.next != null) model.more()
+                else model.refresh(postsLanguage(), restore = openedPostId != null)
             },
         )
         binding.postsList.itemAnimator = null

@@ -11,7 +11,4 @@
     <string name="topic_empty">There’s no published English guide for this topic yet.</string>
     <string name="topic_preview">View design preview</string>
     <string name="topic_preview_source">Source • WHO rabies guide</string>
-    <string-array name="preview_do" />
-    <string-array name="preview_avoid" />
-    <string-array name="preview_myths" />
 </resources>
