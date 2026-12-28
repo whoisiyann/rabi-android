@@ -1,0 +1,111 @@
+package com.rabicheck.app.viewmodel.centers
+
+import com.rabicheck.app.MainDispatcherRule
+import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.data.model.CenterType
+import com.rabicheck.app.data.model.Town
+import com.rabicheck.app.data.model.VaccineReport
+import com.rabicheck.app.data.model.VaccineStatus
+import java.io.IOException
+import java.time.DayOfWeek
+import java.time.Instant
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class CenterListViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+    private var now = Instant.parse("2026-12-28T00:00:00Z")
+    private val north = Town("1", "North")
+    private val south = Town("2", "South")
+    private val first = Center("a", "Clinic A", CenterType.ABTC, north, "A", now,
+        mapOf(DayOfWeek.MONDAY to listOf(480 until 600)), null)
+    private var data = listOf(first, first.copy(id = "b", type = CenterType.RHU, name = "Clinic B",
+        town = south, hours = emptyMap()))
+    private var offline = false
+    private val model = CenterListViewModel(
+        load = { if (offline) throw IOException() else data },
+        now = { now },
+    )
+    private val ui get() = model.state.value
+    private val ids get() = ui.rows.map { it.center.id }
+
+    @Test fun combinesTownTypeAndTextAndKeepsLocalChangesUntilHomeChanges() = runTest {
+        model.open(north)
+        assertTrue(ui.loading)
+        testScheduler.runCurrent()
+        assertEquals(listOf("a"), ids)
+        model.toggleType(CenterType.RHU)
+        assertTrue(ui.noMatches)
+        model.chooseTown(south)
+        model.search("  iniC b ")
+        assertEquals(listOf("b"), ids)
+        model.search("OUTH")
+        assertEquals(listOf("b"), ids)
+        model.clear()
+        model.open(north)
+        testScheduler.runCurrent()
+        assertNull(ui.town)
+        assertEquals(listOf("a", "b"), ids)
+        model.open(south)
+        testScheduler.runCurrent()
+        assertEquals(listOf("b"), ids)
+    }
+
+    @Test fun openNowExcludesUnknownAndDropsASelectionAtClosingTime() = runTest {
+        model.open(null)
+        testScheduler.runCurrent()
+        model.toggleOpen()
+        assertEquals(listOf("a"), ids)
+        model.select("a")
+        assertEquals("a", ui.selectedId)
+        now = now.plusSeconds(7200)
+        model.tick()
+        assertTrue(ui.noMatches)
+        assertNull(ui.selectedId)
+        model.clear()
+        assertFalse(ui.openOnly)
+        model.select("missing")
+        assertNull(ui.selectedId)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun reportLoadedAfterTheScreenOpensExpiresBetweenMinutes() = runTest {
+        val report = VaccineReport(VaccineStatus.LIMITED, now.minusSeconds(86395), now.plusSeconds(5))
+        data = listOf(first.copy(vaccine = report))
+        backgroundScope.launch { model.watchTime() }
+        testScheduler.runCurrent()
+        model.open(null)
+        testScheduler.runCurrent()
+        assertEquals(report, ui.rows.single().status.report)
+        now = now.plusSeconds(5)
+        testScheduler.advanceTimeBy(5001)
+        assertNull(ui.rows.single().status.report)
+    }
+
+    @Test fun offlineRetainsAddressesWithoutStatusAndRetryDropsWithdrawnClinics() = runTest {
+        offline = true
+        model.open(null)
+        testScheduler.runCurrent()
+        assertTrue(ui.failed)
+        assertFalse(ui.stale)
+        offline = false
+        model.refresh()
+        testScheduler.runCurrent()
+        assertEquals(true, ui.rows.first().status.open)
+        offline = true
+        model.refresh()
+        testScheduler.runCurrent()
+        assertTrue(ui.stale)
+        assertEquals("A", ui.rows.first().center.address)
+        assertNull(ui.rows.first().status.open)
+        data = emptyList()
+        offline = false
+        model.refresh()
+        testScheduler.runCurrent()
+        assertFalse(ui.failed || ui.noMatches || ui.stale)
+        assertTrue(ui.rows.isEmpty())
+    }
+}
