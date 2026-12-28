@@ -119,6 +119,7 @@ class CheckerTest {
         onView(withId(R.id.result_wound)).check(matches(withEffectiveVisibility(Visibility.GONE)))
         capture("eyes")
         scenario.recreate()
+        scenario.awaitChecker(open = true)
         visible(R.string.checker_mucosa_title)
         pressBack()
         visible(R.string.checker_where)

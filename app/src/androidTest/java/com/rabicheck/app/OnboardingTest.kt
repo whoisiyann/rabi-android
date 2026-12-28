@@ -299,7 +299,7 @@ class OnboardingTest {
             visible(R.string.wash_finished)
             visible(R.string.wash_next)
             scenario.recreate()
-            visible(R.string.wash_finished)
+            onView(withText(R.string.wash_finished)).inRoot(isDialog()).check(matches(isDisplayed()))
             onView(withId(R.id.countdown)).inRoot(isDialog()).check { view, _ ->
                 assertEquals(View.GONE, view.visibility)
                 assertFalse(view.keepScreenOn)
