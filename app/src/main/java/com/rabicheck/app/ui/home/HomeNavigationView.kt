@@ -22,6 +22,8 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
+import androidx.recyclerview.widget.RecyclerView
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.ViewHomeNavigationBinding
 import com.rabicheck.app.ui.onboarding.openScreen
@@ -34,6 +36,11 @@ internal fun Fragment.bindHomeNavigation(
     root.attachTo(content)
     homeTab.isSelected = destination == R.id.home
     guideTab.isSelected = destination == R.id.guide || destination == R.id.health_posts
+    centersTab.isSelected = destination == R.id.centers
+    centersTab.setOnClickListener {
+        if (it.isSelected) (content as? RecyclerView)?.scrollToPosition(0)
+        else openScreen(R.id.centers)
+    }
     homeTab.setOnClickListener {
         if (it.isSelected) (content as? NestedScrollView)?.smoothScrollTo(0, 0)
         else findNavController().popBackStack(R.id.home, false)
@@ -42,6 +49,12 @@ internal fun Fragment.bindHomeNavigation(
         when (destination) {
             R.id.guide -> (content as? NestedScrollView)?.smoothScrollTo(0, 0)
             R.id.health_posts -> returnToGuide()
+            R.id.centers -> {
+                val nav = findNavController()
+                if (!nav.popBackStack(R.id.guide, false)) {
+                    nav.navigate(R.id.guide, null, navOptions { popUpTo(R.id.home) })
+                }
+            }
             else -> openScreen(R.id.guide)
         }
     }

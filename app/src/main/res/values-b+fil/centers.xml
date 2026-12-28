@@ -1,0 +1,33 @@
+<resources>
+    <string name="center_title">Mga klinika</string>
+    <string name="center_all">Lahat</string>
+    <string name="center_search">Hanapin ang klinika o bayan</string>
+    <string name="center_open">Bukas</string>
+    <string name="center_list_label">Listahan</string>
+    <string name="center_map">Mapa</string>
+    <string name="center_maps">Hanapin sa Google Maps</string>
+    <string name="center_map_info">Buksan ang Google Maps para maghanap ng klinika sa Pangasinan. Hindi kasama ang mga filter mo.</string>
+    <string name="center_info">Tungkol sa listahan</string>
+    <string name="center_info_body">Kasama rito ang mga beripikadong animal bite treatment center (ABTC) at rural health unit (RHU) sa Pangasinan. Oras ng Pilipinas ang gamit. Tumawag sa klinika para makumpirma ang oras at suplay ng bakuna.</string>
+    <string name="center_loading">Kinukuha ang listahan ng mga klinika…</string>
+    <string name="center_clear">Alisin ang mga filter</string>
+    <string name="center_unavailable">Hindi makuha ang listahan</string>
+    <string name="center_offline_body">Suriin ang koneksyon at subukan ulit, o maghanap ng klinika sa Google Maps.</string>
+    <string name="center_empty">Wala pang nakalistang klinika</string>
+    <string name="center_empty_body">Habang wala pang nakalista, puwede kang maghanap ng malapit na klinika sa Google Maps.</string>
+    <string name="center_no_matches">Walang tugmang klinika</string>
+    <string name="center_no_matches_body">Subukan ang ibang pangalan o alisin ang mga filter para makita ang lahat.</string>
+    <string name="center_stale">Dating listahan ng mga klinika</string>
+    <string name="center_stale_body">Hindi ma-update ang listahan. Maaaring nagbago ang mga address. Hindi kumpirmado ang oras at suplay.</string>
+    <string name="center_view">Tingnan ang klinika</string>
+    <string name="center_hide">Itago ang mga detalye</string>
+    <string name="center_area">%1$s · %2$s</string>
+    <string name="center_closed">Sarado ngayon</string>
+    <string name="center_hours_unknown">Walang tiyak na oras</string>
+    <string name="center_vaccine_available">May ulat na may bakuna</string>
+    <string name="center_vaccine_limited">Kaunti ang bakuna</string>
+    <string name="center_vaccine_out">Ubos ang bakuna</string>
+    <string name="center_vaccine_unknown">Di tiyak ang bakuna</string>
+    <string name="center_report">Ulat sa bakuna · %1$s\nTumawag para makumpirma ang suplay.</string>
+    <string name="center_verified">Na-verify noong %1$s</string>
+</resources>

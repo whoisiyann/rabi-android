@@ -60,7 +60,9 @@
                 android:text="@string/home_summary" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Widget.Rabi.HomeTab">
+        <LinearLayout
+            android:id="@+id/centers_tab"
+            style="@style/Widget.Rabi.HomeTab">
 
             <androidx.appcompat.widget.AppCompatImageView
                 style="@style/Widget.Rabi.HomeTabIcon"

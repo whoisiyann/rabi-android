@@ -36,10 +36,16 @@ private const val SEARCH = "search"
 internal fun Fragment.bindTownPicker(trigger: View, label: TextView, onOpen: () -> Unit = {}) {
     val preferences = TownPreferences(requireContext())
     label.text = preferences.selected?.name ?: getString(R.string.location_region)
-    childFragmentManager.setFragmentResultListener(PICKER, viewLifecycleOwner) { _, result ->
-        val town = result.getString("id")?.let { Town(it, result.getString("name").orEmpty()) }
+    bindTownChoice(trigger, onOpen) { town ->
         preferences.selected = town
         label.text = town?.name ?: getString(R.string.location_region)
+    }
+}
+
+internal fun Fragment.bindTownChoice(trigger: View, onOpen: () -> Unit = {}, onChoice: (Town?) -> Unit) {
+    childFragmentManager.setFragmentResultListener(PICKER, viewLifecycleOwner) { _, result ->
+        val town = result.getString("id")?.let { Town(it, result.getString("name").orEmpty()) }
+        onChoice(town)
     }
     trigger.setOnClickListener {
         onOpen()

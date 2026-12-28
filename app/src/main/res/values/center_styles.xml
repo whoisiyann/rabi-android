@@ -1,0 +1,35 @@
+<resources>
+    <style name="Widget.Rabi.CenterFilter" parent="Widget.Rabi.PostAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:paddingVertical">6dp</item>
+        <item name="android:textColor">@color/rabi_ink</item>
+        <item name="android:background">@drawable/bg_center_filter</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="Widget.Rabi.CenterAction" parent="Widget.Rabi.PostAction">
+        <item name="android:background">@drawable/bg_icon_tile</item>
+        <item name="android:backgroundTint">@color/rabi_soft</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:layout_marginTop">10dp</item>
+    </style>
+
+    <style name="Widget.Rabi.CenterStatus" parent="Widget.Rabi.TopicLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:padding">5dp</item>
+        <item name="android:background">@drawable/bg_icon_tile</item>
+        <item name="android:backgroundTint">@color/rabi_panel</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/rabi_sub</item>
+        <item name="lineHeight">17sp</item>
+    </style>
+</resources>

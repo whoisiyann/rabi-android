@@ -1,0 +1,60 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:paddingVertical="14dp"
+    android:paddingHorizontal="30dp"
+    android:background="@drawable/bg_home_surface">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/state_icon"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:padding="13dp"
+        android:background="@drawable/bg_icon_tile"
+        android:backgroundTint="@color/rabi_soft"
+        android:contentDescription="@null"
+        app:srcCompat="@drawable/ic_rabi_search"
+        app:tint="@color/rabi_brown" />
+
+    <ProgressBar
+        android:id="@+id/state_progress"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:indeterminateTint="@color/rabi_brown"
+        android:visibility="gone" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/state_title"
+        style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_marginTop="10dp"
+        android:textSize="21sp"
+        android:accessibilityLiveRegion="polite" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/state_body"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:gravity="center"
+        android:layout_marginTop="10dp" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/center_retry"
+        style="@style/Widget.Rabi.CenterAction"
+        android:text="@string/town_retry" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/center_maps"
+        style="@style/Widget.Rabi.CenterAction"
+        android:text="@string/center_maps" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/center_clear"
+        style="@style/Widget.Rabi.PostAction"
+        android:layout_marginTop="10dp"
+        android:text="@string/center_clear" />
+</LinearLayout>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="center_abtc" translatable="false">ABTC</string>
+    <string name="center_rhu" translatable="false">RHU</string>
+    <string name="center_title">Bite centers</string>
+    <string name="center_all">All towns</string>
+    <string name="center_search">Search by clinic or town</string>
+    <string name="center_open">Open now</string>
+    <string name="center_list_label">List</string>
+    <string name="center_map">Map</string>
+    <string name="center_maps">Search on Google Maps</string>
+    <string name="center_map_info">Open Google Maps to look for bite centers in Pangasinan. Your filters won’t carry over.</string>
+    <string name="center_info">About the directory</string>
+    <string name="center_info_body">This list includes verified animal bite treatment centers (ABTCs) and rural health units (RHUs) in Pangasinan. Hours follow Philippine time. Call the clinic to confirm its hours and vaccine supply.</string>
+    <string name="center_loading">Loading clinics…</string>
+    <string name="center_clear">Clear all filters</string>
+    <string name="center_unavailable">Can’t load clinics</string>
+    <string name="center_offline_body">Check your connection and try again, or look for a clinic on Google Maps.</string>
+    <string name="center_empty">No clinics listed yet</string>
+    <string name="center_empty_body">You can look for nearby care on Google Maps while the directory is empty.</string>
+    <string name="center_no_matches">No matching clinics</string>
+    <string name="center_no_matches_body">Try a different name or clear the filters to see all clinics.</string>
+    <string name="center_stale">Previously loaded clinics</string>
+    <string name="center_stale_body">The list couldn’t refresh. Addresses may have changed. Hours and supply are unconfirmed.</string>
+    <string name="center_view">View clinic</string>
+    <string name="center_hide">Hide details</string>
+    <string name="center_area">%1$s · %2$s</string>
+    <string name="center_closed">Closed now</string>
+    <string name="center_hours_unknown">Hours unknown</string>
+    <string name="center_vaccine_available">Vaccine reported available</string>
+    <string name="center_vaccine_limited">Limited vaccine supply</string>
+    <string name="center_vaccine_out">Vaccine out of stock</string>
+    <string name="center_vaccine_unknown">Vaccine unconfirmed</string>
+    <string name="center_report">Vaccine update · %1$s\nCall to confirm supply.</string>
+    <string name="center_verified">Verified %1$s</string>
+</resources>
