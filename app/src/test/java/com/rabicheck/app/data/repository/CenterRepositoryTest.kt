@@ -1,5 +1,6 @@
 package com.rabicheck.app.data.repository
 
+import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.VaccineStatus
 import java.io.IOException
 import java.time.Instant
@@ -24,6 +25,22 @@ class CenterRepositoryTest {
         Json.parseToJsonElement("""{"items":[$rows],"nextCursor":$next}""").jsonObject
 
     private suspend fun clinic(record: String) = CenterRepository { page(record) }.load().single()
+
+    @Test fun onlyPublicNumericPairsInTheRegionProducePins() = runTest {
+        suspend fun at(lat: String, lon: String) =
+            clinic(row.replaceFirst("{", """{"latitude":$lat,"longitude":$lon,"""))
+
+        assertEquals(ClinicPoint(16.04, 120.34), at("16.040000", "120.340000").point)
+        assertNull(clinic(row).point)
+        for ((lat, lon) in listOf(
+            "null" to "120", "16" to "null", "[]" to "120", "16" to "{}",
+            "16" to "\"120.34\"", "120" to "16", "0" to "0", "16" to "181",
+        )) {
+            val center = at(lat, lon)
+            assertEquals("Block A", center.address)
+            assertNull(center.point)
+        }
+    }
 
     @Test fun acceptsPostgresOffsetsForVerificationAndVaccineDates() = runTest {
         val center = clinic(row.replace("01:00:00Z", "01:00:00+00:00"))

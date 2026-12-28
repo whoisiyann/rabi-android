@@ -23,6 +23,8 @@ internal data class CenterDto(
     val hours: JsonObject? = null,
     val vaccine: JsonElement? = null,
     val isSample: Boolean = false,
+    val latitude: JsonElement? = null,
+    val longitude: JsonElement? = null,
 )
 
 @Serializable

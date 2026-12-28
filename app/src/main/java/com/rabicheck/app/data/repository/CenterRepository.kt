@@ -2,6 +2,7 @@ package com.rabicheck.app.data.repository
 
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
+import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.model.VaccineReport
 import com.rabicheck.app.data.model.VaccineStatus
@@ -21,6 +22,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -66,7 +68,16 @@ private fun CenterDto.toCenter(): Center? {
     val schedule = days.mapIndexedNotNull { index, day ->
         (hours?.get(day) as? JsonArray)?.intervals()?.let { DayOfWeek.of(index + 1) to it }
     }.toMap()
-    return Center(id, name, kind, Town(townId, town), address, verified, schedule, vaccine?.decode<VaccineDto>()?.report())
+    return Center(id, name, kind, Town(townId, town), address, verified, schedule,
+        vaccine?.decode<VaccineDto>()?.report(), publicPoint())
+}
+
+// The public view masks unverified pairs. Reject broken or out-of-region points independently of the address.
+private fun CenterDto.publicPoint(): ClinicPoint? {
+    fun number(value: JsonElement?) = (value as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull
+    val lat = number(latitude)?.takeIf { it in 15.5..16.55 } ?: return null
+    val lon = number(longitude)?.takeIf { it in 119.65..121.1 } ?: return null
+    return ClinicPoint(lat, lon)
 }
 
 private fun VaccineDto.report(): VaccineReport? {

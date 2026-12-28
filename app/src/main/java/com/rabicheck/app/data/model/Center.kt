@@ -9,6 +9,7 @@ internal enum class VaccineStatus { AVAILABLE, LIMITED, OUT_OF_STOCK, UNKNOWN }
 
 internal data class VaccineReport(val status: VaccineStatus, val reportedAt: Instant, val expiresAt: Instant)
 internal data class CenterStatus(val open: Boolean? = null, val report: VaccineReport? = null)
+internal data class ClinicPoint(val latitude: Double, val longitude: Double)
 
 internal data class Center(
     val id: String,
@@ -19,6 +20,7 @@ internal data class Center(
     val verifiedAt: Instant,
     val hours: Map<DayOfWeek, List<IntRange>>,
     val vaccine: VaccineReport?,
+    val point: ClinicPoint? = null,
 ) {
     fun statusAt(now: Instant): CenterStatus {
         val local = now.atZone(MANILA)
