@@ -1,5 +1,5 @@
 <resources>
-    <color name="checker_scrim">#2D3037</color>
+    <color name="checker_scrim">#70111827</color>
     <dimen name="checker_navigation_gap">30dp</dimen>
     <dimen name="checker_animal_gap">66dp</dimen>
     <dimen name="checker_contact_gap">26dp</dimen>

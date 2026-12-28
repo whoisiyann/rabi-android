@@ -198,7 +198,11 @@ class PostsTest {
                 onView(withId(R.id.topic_checker)).check(matches(isCompletelyDisplayed()))
                 capture("$name-end")
                 onView(withId(R.id.topic_checker)).perform(click())
+                scenario.awaitChecker(open = true)
                 onView(withText(R.string.checker_animal)).check(matches(isDisplayed()))
+                scenario.onActivity {
+                    assertTrue("Keep the topic behind the sheet", it.findViewById<View>(R.id.topic_checker)?.isShown == true)
+                }
                 onView(withId(R.id.checker_aid)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
                 onView(withText(R.string.checker_aid_skin)).perform(click())
                 scenario.onActivity { activity ->
@@ -209,6 +213,7 @@ class PostsTest {
                 pressBack()
                 onView(withText(R.string.checker_animal)).check(matches(isDisplayed()))
                 pressBack()
+                scenario.awaitChecker(open = false)
                 onView(withId(R.id.topic_back)).perform(click())
                 onView(withId(R.id.guide_heading)).check(matches(isDisplayed()))
             }

@@ -13,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentGuideTopicBinding
+import com.rabicheck.app.ui.checker.openBiteChecker
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openBiteCenterMap
 import com.rabicheck.app.ui.onboarding.openLink
@@ -63,8 +64,8 @@ class GuideTopicFragment : Fragment(R.layout.fragment_guide_topic) {
                 attempts.value++
             }
             topicChecker.setOnClickListener {
-                if (BuildConfig.DEBUG && !topicStatus.isVisible) openScreen(R.id.bite_checker)
-                else openScreen(R.id.topic_first_aid)
+                if (topicStatus.isVisible) openScreen(R.id.topic_first_aid)
+                else openBiteChecker()
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {

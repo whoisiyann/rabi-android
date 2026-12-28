@@ -18,15 +18,41 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.action.ViewActions.swipeDown
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.rabicheck.app.data.repository.OnboardingPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+
+// Espresso can select the outgoing dialog while Material is still settling the sheet.
+internal fun ActivityScenario<MainActivity>.awaitChecker(open: Boolean) {
+    val deadline = SystemClock.uptimeMillis() + 5_000
+    while (SystemClock.uptimeMillis() < deadline) {
+        var ready = false
+        onActivity { activity ->
+            val host = activity.supportFragmentManager.primaryNavigationFragment
+            val source = host?.childFragmentManager?.primaryNavigationFragment
+            val sheet = source?.childFragmentManager?.fragments?.firstNotNullOfOrNull {
+                it.view?.findViewById<View>(R.id.checker_sheet)
+            }
+            ready = if (open) {
+                sheet != null && sheet.hasWindowFocus() &&
+                    BottomSheetBehavior.from(sheet).state == BottomSheetBehavior.STATE_EXPANDED
+            } else sheet == null && activity.hasWindowFocus()
+        }
+        if (ready) return
+        SystemClock.sleep(32)
+    }
+    fail("Checker did not finish " + if (open) "opening" else "closing")
+}
 
 @RunWith(AndroidJUnit4::class)
 class CheckerTest {
@@ -43,18 +69,35 @@ class CheckerTest {
             val button = activity.findViewById<View>(R.id.start_check)
             val bounds = Rect(0, 0, button.width, button.height)
             scroll.offsetDescendantRectToMyCoords(button, bounds)
-            scroll.scrollTo(0, bounds.centerY() - scroll.height / 2)
+            if (bounds.bottom > scroll.scrollY + scroll.height - scroll.paddingBottom) {
+                scroll.scrollTo(0, bounds.centerY() - scroll.height / 2)
+            }
         }
         onView(withId(R.id.start_check)).check(matches(isEnabled())).perform(click())
+        awaitChecker(open = true)
     }
 
     @Test fun homeOpensAnimalSheet() = withHome { scenario ->
         scenario.startCheck()
         visible(R.string.checker_animal)
+        scenario.onActivity {
+            assertTrue("Home must stay visible behind the sheet", it.findViewById<View>(R.id.start_check)?.isShown == true)
+        }
+        onView(withId(R.id.checker_sheet)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withId(R.id.checker_outside)).check { view, _ ->
+            assertTrue("Dim the source screen without covering it", view.background.alpha in 1..254)
+            assertEquals(1f, view.alpha, 0.01f)
+        }
         pressBack()
+        scenario.awaitChecker(open = false)
         onView(withId(R.id.start_check)).check(matches(isDisplayed()))
         scenario.startCheck()
         tap(R.id.checker_close)
+        scenario.awaitChecker(open = false)
+        onView(withId(R.id.start_check)).check(matches(isDisplayed()))
+        scenario.startCheck()
+        onView(withId(R.id.checker_sheet)).perform(swipeDown())
+        scenario.awaitChecker(open = false)
         onView(withId(R.id.start_check)).check(matches(isDisplayed()))
     }
 
@@ -194,6 +237,7 @@ class CheckerTest {
         pressBack()
         visible(R.string.checker_where)
         tap(R.id.checker_close)
+        scenario.awaitChecker(open = false)
         scenario.startCheck()
         visible(R.string.checker_animal)
     }
