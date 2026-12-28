@@ -3,8 +3,10 @@ package com.rabicheck.app
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.View
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -21,6 +23,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.gms.maps.MapView
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
@@ -28,10 +31,16 @@ import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.repository.CenterRepository
 import com.rabicheck.app.data.repository.OnboardingPreferences
 import com.rabicheck.app.data.repository.TownPreferences
+import com.rabicheck.app.ui.centers.CenterListFragment
+import com.rabicheck.app.ui.centers.StreetMap
+import com.rabicheck.app.ui.centers.StreetMapSource
+import com.rabicheck.app.ui.centers.clinicMapOptions
+import com.rabicheck.app.ui.centers.googleStreetMaps
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.Assert.*
@@ -50,6 +59,111 @@ class CenterListTest {
     private var clinics = listOf(clinic, clinic.copy(id = "2", name = "Example Rural Health Unit",
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
     private var offline = false
+
+    @Test fun streetMapConfigurationKeepsGesturesAndDisablesExternalToolbar() {
+        val context = instrumentation.targetContext
+        val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+        val key = info.metaData.getString("com.google.android.geo.API_KEY")
+        assertEquals(BuildConfig.HAS_MAPS_KEY, !key.isNullOrBlank() && key != "disabled")
+        instrumentation.runOnMainSync {
+            val options = clinicMapOptions(context)
+            assertEquals(true, options.scrollGesturesEnabled)
+            assertEquals(true, options.zoomGesturesEnabled)
+            assertEquals(false, options.mapToolbarEnabled)
+            assertNull(options.mapId)
+            val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            val dark = night == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            assertEquals(dark, options.mapColorScheme == com.google.android.gms.maps.model.MapColorScheme.DARK)
+        }
+        if (args.getString("offlineSdk") == "true") checkOfflineSdkStartup()
+    }
+
+    private fun checkOfflineSdkStartup() = withHome { scenario ->
+        val context = instrumentation.targetContext
+        val manager = checkNotNull(context.getSystemService(android.net.ConnectivityManager::class.java))
+        check(manager.activeNetwork == null && !BuildConfig.HAS_MAPS_KEY) {
+            "Run offlineSdk only on an offline, keyless test emulator"
+        }
+        val point = ClinicPoint(16.04, 120.34)
+        clinics = listOf(clinic.copy(point = point))
+        onView(withId(R.id.centers_tab)).perform(click())
+        scenario.onActivity { activity ->
+            val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+            val fragment = host.childFragmentManager.primaryNavigationFragment as CenterListFragment
+            // Force only the connectivity gate on an isolated emulator in airplane mode.
+            fragment.streetMaps = StreetMapSource(true, { MutableStateFlow(true) }, googleStreetMaps.create)
+        }
+        onView(withId(R.id.center_map)).perform(click())
+        val ready = java.util.concurrent.CountDownLatch(1)
+        scenario.onActivity { activity ->
+            val frame = activity.findViewById<android.view.ViewGroup>(R.id.street_map)
+            assertTrue("Play services must start a real MapView", frame.getChildAt(0) is MapView)
+            (frame.getChildAt(0) as MapView).getMapAsync { map ->
+                assertFalse(map.uiSettings.isMapToolbarEnabled)
+                assertTrue(map.uiSettings.isZoomGesturesEnabled)
+                assertFalse(map.isMyLocationEnabled)
+                ready.countDown()
+            }
+        }
+        assertTrue("GoogleMap never became ready", ready.await(11, java.util.concurrent.TimeUnit.SECONDS))
+        val deadline = SystemClock.uptimeMillis() + 13_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            var removed = false
+            scenario.onActivity {
+                removed = it.findViewById<android.view.ViewGroup>(R.id.street_map).childCount == 0
+            }
+            if (removed) break
+            SystemClock.sleep(100)
+        }
+        scenario.onActivity {
+            assertEquals(0, it.findViewById<android.view.ViewGroup>(R.id.street_map).childCount)
+        }
+        onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
+        onView(withContentDescription(clinic.name)).perform(click())
+        onView(withId(R.id.map_body)).check(matches(withText("Block A")))
+    }
+
+    @Test fun loadedStreetMapAndFallbackShareClinicSelectionAndBack() = withHome { scenario ->
+        clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
+        onView(withId(R.id.centers_tab)).perform(click())
+        val network = MutableStateFlow(true)
+        lateinit var loaded: () -> Unit
+        var closed = 0
+        scenario.onActivity { activity ->
+            val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+            val fragment = host.childFragmentManager.primaryNavigationFragment as CenterListFragment
+            fragment.streetMaps = StreetMapSource(true, { network }) { view, state ->
+                object : StreetMap {
+                    val pin = View(activity).apply {
+                        contentDescription = "Street marker"
+                        setOnClickListener { view.clinicMap.onChoose(state.value.pins) }
+                    }
+                    override fun load(onLoaded: () -> Unit, onError: () -> Unit) {
+                        loaded = onLoaded
+                        view.streetMap.addView(pin)
+                    }
+                    override fun close() {
+                        view.streetMap.removeView(pin)
+                        closed++
+                    }
+                }
+            }
+        }
+        onView(withId(R.id.center_map)).perform(click())
+        onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
+        scenario.onActivity { loaded() }
+        onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
+        onView(withContentDescription("Street marker")).perform(click())
+        onView(withId(R.id.map_body)).check(matches(withText("Block A")))
+        scenario.onActivity { network.value = false }
+        onView(withContentDescription(clinic.name)).check(matches(allOf(isDisplayed(), isSelected())))
+        scenario.onActivity { network.value = true }
+        onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
+        scenario.onActivity { loaded() }
+        pressBack()
+        onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
+        assertEquals(2, closed)
+    }
 
     @Test fun tabOpensAndReturnsHome() = withHome {
         val tab = allOf(withParent(withId(R.id.tabs)), hasDescendant(withText(R.string.home_centers)))

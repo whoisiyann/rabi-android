@@ -4,10 +4,21 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <com.rabicheck.app.ui.centers.CenterMapView
-        android:id="@+id/clinic_map"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content">
+
+        <com.rabicheck.app.ui.centers.StreetMapFrame
+            android:id="@+id/street_map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="noHideDescendants" />
+
+        <com.rabicheck.app.ui.centers.CenterMapView
+            android:id="@+id/clinic_map"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

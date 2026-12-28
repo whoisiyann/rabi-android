@@ -65,6 +65,15 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     private fun addPin(group: PinGroup) {
         val choices = group.ids.map { clinics.getValue(it) }
         val selected = selectedId in group.ids
+        val pin = markerView(choices, selected)
+        pin.setOnClickListener { onChoose(choices) }
+        addView(pin, LayoutParams(target, target, Gravity.TOP or Gravity.START).apply {
+            leftMargin = group.x - target / 2
+            topMargin = group.y - target / 2
+        })
+    }
+
+    fun markerView(choices: List<Center>, selected: Boolean): android.view.View {
         val ink = context.getColor(R.color.rabi_surface)
         val pin = if (choices.size == 1) {
             AppCompatImageButton(context).apply {
@@ -97,11 +106,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
             pin.setPadding(inset, inset, inset, inset)
         }
         pin.elevation = density * 2
-        pin.setOnClickListener { onChoose(choices) }
-        addView(pin, LayoutParams(target, target, Gravity.TOP or Gravity.START).apply {
-            leftMargin = group.x - target / 2
-            topMargin = group.y - target / 2
-        })
+        return pin
     }
 
     override fun onDraw(canvas: Canvas) {

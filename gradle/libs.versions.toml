@@ -16,8 +16,10 @@ ktor = "3.6.0"
 kotlin = "2.4.21"
 fragment = "1.8.6"
 recyclerview = "1.4.0"
+maps = "20.1.0"
 
 [libraries]
+google-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "maps" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 supabase-postgrest = { module = "io.github.jan-tennert.supabase:postgrest-kt", version.ref = "supabase" }

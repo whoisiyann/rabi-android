@@ -5,6 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val mapsKey = providers.environmentVariable("MAPS_API_KEY").orNull?.trim()
+    ?: Properties().apply {
+        val file = rootProject.layout.projectDirectory.file("local.properties")
+        providers.fileContents(file).asText.orNull?.reader()?.use { load(it) }
+    }.getProperty("MAPS_API_KEY", "").trim()
+
 val supabaseConfig = Properties().apply {
     val file = rootProject.layout.projectDirectory.file("supabase.local.properties")
     providers.fileContents(file).asText.orNull?.reader()?.use { load(it) }
@@ -41,6 +47,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["mapsApiKey"] = mapsKey.ifBlank { "disabled" }
+        buildConfigField("boolean", "HAS_MAPS_KEY", mapsKey.isNotBlank().toString())
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
 
@@ -62,6 +70,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.google.maps)
     implementation(libs.supabase.postgrest)
     implementation(libs.ktor.client.android)
     implementation(libs.androidx.activity.ktx)

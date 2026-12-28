@@ -38,10 +38,15 @@ import com.rabicheck.app.ui.towns.bindTownChoice
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 
 class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
+    internal var streetMaps = googleStreetMaps
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentCenterListBinding.bind(view)
@@ -180,7 +185,27 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     }
 
     private fun ViewCenterMapBinding.bindMap(list: RecyclerView) {
-        mapRefresh.setOnClickListener { model.refresh() }
+        val retry = MutableStateFlow(0)
+        mapRefresh.setOnClickListener {
+            if (clinicMap.isVisible) retry.value++
+            model.refresh()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                model.state.map { it.mapMode }.distinctUntilChanged().collectLatest { active ->
+                    if (!active) return@collectLatest
+                    retry.collectLatest {
+                        runMapSession(streetMaps.configured, streetMaps.network(root.context), {
+                            streetMaps.create(this@bindMap, model.state)
+                        }) { live ->
+                            // Keep the measured height when the SDK takes over.
+                            clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
+                            streetMap.interactive = live
+                        }
+                    }
+                }
+            }
+        }
         mapClear.setOnClickListener { model.clear() }
         fun choose(id: String) {
             model.selectPin(id)
