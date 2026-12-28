@@ -14,7 +14,7 @@ internal data class HealthPost(
     val expires: Instant?,
 )
 
-internal data class GuideItem(val kind: String, val instruction: String)
+internal data class GuideItem(val kind: String, val instruction: String, val title: String? = null)
 
 internal data class HealthGuide(
     val title: String,

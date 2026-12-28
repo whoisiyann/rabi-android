@@ -2,6 +2,7 @@ package com.rabicheck.app.viewmodel.posts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rabicheck.app.data.model.HealthGuide
 import com.rabicheck.app.data.model.HealthPost
 import com.rabicheck.app.data.repository.PostsRepository
 import java.io.IOException
@@ -10,9 +11,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+internal sealed interface ReaderState {
+    data object Loading : ReaderState
+    data object Offline : ReaderState
+    data object Missing : ReaderState
+    data class Ready(val guide: HealthGuide) : ReaderState
+}
 
 internal data class PostsState(
     val posts: List<HealthPost> = emptyList(),
@@ -87,4 +96,21 @@ internal class PostsViewModel(private val repository: PostsRepository = PostsRep
     }
 
     suspend fun guide(language: String, topic: String, id: String) = repository.guide(language, topic, id)
+
+    // Collect again on retry or foreground so a withdrawn release is never restored from cache.
+    fun reader(language: String, topic: String, id: String?) = flow<ReaderState> {
+        emit(ReaderState.Loading)
+        val release = try {
+            repository.guide(language, topic, id)
+        } catch (_: IOException) {
+            emit(ReaderState.Offline)
+            return@flow
+        }
+        if (release != null) {
+            emit(ReaderState.Ready(release))
+            val expiry = release.expires ?: return@flow
+            delay(Duration.between(repository.now(), expiry).toMillis())
+        }
+        emit(ReaderState.Missing)
+    }
 }

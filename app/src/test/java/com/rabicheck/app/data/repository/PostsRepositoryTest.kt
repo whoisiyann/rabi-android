@@ -65,6 +65,38 @@ class PostsRepositoryTest {
     }
 
     @Test
+    fun standalonePicksFirstCurrentTopicInLanguageAcrossPagesAndKeepsOptionalTitles() = runTest {
+        val advice = guide.copy(topic = "ADVICE", body = ReleaseDto.Body(items = listOf(
+            ReleaseDto.Item("do", "One", "Heading"), ReleaseDto.Item("avoid", "Two"),
+        )))
+        val repo = PostsRepository(fetchGuides = { language, topic, offset ->
+            assertEquals("fil", language)
+            assertEquals("ADVICE", topic)
+            if (offset == 0) List(50) { null } else listOf(guide, advice.copy(locale = "en"),
+                advice.copy(validThrough = now.toString()), advice, advice.copy(id = "older", title = "Older"))
+        }, now = { now })
+        val result = requireNotNull(repo.guide("fil", "ADVICE", null))
+        assertEquals("Gabay", result.title)
+        assertEquals(listOf("Heading", null), result.items.map { it.title })
+        assertEquals(listOf("One", "Two"), result.items.map { it.instruction })
+        assertNull(repo.guide("fil", "ADVICE", "gone"))
+    }
+
+    @Test
+    fun rejectsUnpairedOrMisorderedClaimsAndUnrecognizedAdvice() = runTest {
+        val (myth, fact) = guide.body.items
+        val broken = listOf(listOf(myth), listOf(fact, myth), listOf(myth, fact, myth),
+            listOf(myth, myth), listOf(fact, fact))
+        for (items in broken) {
+            val repo = PostsRepository(fetchGuides = { _, topic, _ ->
+                listOf(guide.copy(topic = topic, body = ReleaseDto.Body(items = items)))
+            }, now = { now })
+            assertNull(repo.guide("fil", "MYTHS", "g"))
+            assertNull(repo.guide("fil", "ADVICE", "g"))
+        }
+    }
+
+    @Test
     fun resolvesOnlyExactCurrentGuideAndPreservesInstructionOrder() = runTest {
         val calls = mutableListOf<Int>()
         val repo = PostsRepository(fetchGuides = { language, topic, offset ->

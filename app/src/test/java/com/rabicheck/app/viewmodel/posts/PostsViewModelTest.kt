@@ -1,5 +1,6 @@
 package com.rabicheck.app.viewmodel.posts
 
+import com.rabicheck.app.data.remote.ReleaseDto
 import com.rabicheck.app.data.repository.PostsRepository
 import com.rabicheck.app.data.repository.samplePost
 import java.io.IOException
@@ -7,6 +8,7 @@ import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -25,6 +27,27 @@ import org.junit.Test
 class PostsViewModelTest {
     @Before fun setup() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun reset() = Dispatchers.resetMain()
+
+    @Test
+    fun readerRetriesOfflineAndReplacesExpiredPairsWithMissing() = runTest {
+        var offline = true
+        val start = Instant.parse("2026-12-28T00:00:00Z")
+        val row = samplePost.copy(kind = "GUIDE", validThrough = start.plusSeconds(1).toString(),
+            body = ReleaseDto.Body(items = listOf(ReleaseDto.Item("myth", "A"), ReleaseDto.Item("fact", "B"))))
+        val model = PostsViewModel(PostsRepository(fetchGuides = { _, _, _ ->
+            if (offline) throw IOException()
+            listOf(row)
+        }, now = { start.plusMillis(testScheduler.currentTime) }))
+        val reader = model.reader("fil", "MYTHS", null)
+        assertEquals(listOf(ReaderState.Loading, ReaderState.Offline), reader.toList())
+        offline = false
+        val states = reader.toList()
+        assertEquals(ReaderState.Loading, states.first())
+        assertEquals("A", (states[1] as ReaderState.Ready).guide.items.first().instruction)
+        assertEquals(ReaderState.Missing, states.last())
+        assertEquals(1000L, testScheduler.currentTime)
+        assertEquals(listOf(ReaderState.Loading, ReaderState.Missing), reader.toList())
+    }
 
     @Test
     fun retryAndLocaleChangeClearPreviousResultsAndCancelSlowRequests() = runTest {

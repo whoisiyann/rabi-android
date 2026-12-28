@@ -31,18 +31,28 @@ internal class PostsRepository(
         return PostsPage(posts, if (rows.size == PAGE_SIZE) offset + PAGE_SIZE else null)
     }
 
-    suspend fun guide(locale: String, topic: String, id: String): HealthGuide? {
+    // A standalone topic uses the first current release in server order (newest first).
+    // A post may only open its own guide, even after a newer one is published.
+    suspend fun guide(locale: String, topic: String, id: String?): HealthGuide? {
         var offset = 0
         do {
             val rows = fetchGuides(locale, topic, offset)
             val match = rows.firstOrNull {
-                it != null && it.kind == "GUIDE" && it.id == id && it.topic == topic && it.isCurrent(locale)
+                it != null && it.kind == "GUIDE" && (id == null || it.id == id) &&
+                    it.topic == topic && it.isCurrent(locale)
             }
             if (match != null) {
                 val items = match.body.items
                 if (items.isEmpty() || items.any { it.instruction.isBlank() || it.kind.isBlank() }) return null
+                when (topic) {
+                    "ADVICE" -> if (items.any { it.kind != "do" && it.kind != "avoid" }) return null
+                    "MYTHS" -> if (items.size % 2 != 0 || items.indices.any {
+                        items[it].kind != (if (it % 2 == 0) "myth" else "fact")
+                    }) return null
+                }
                 return HealthGuide(
-                    match.title, items.map { GuideItem(it.kind, it.instruction) }, match.links(), match.expiry(),
+                    match.title, items.map { GuideItem(it.kind, it.instruction, it.title?.takeIf(String::isNotBlank)) },
+                    match.links(), match.expiry(),
                 )
             }
             offset += rows.size

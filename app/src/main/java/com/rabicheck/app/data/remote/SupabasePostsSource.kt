@@ -31,7 +31,7 @@ internal data class ReleaseDto(
     data class Body(val text: String? = null, val items: List<Item> = emptyList())
 
     @Serializable
-    data class Item(val kind: String, val instruction: String)
+    data class Item(val kind: String, val instruction: String, val title: String? = null)
 
     @Serializable
     data class Source(val title: String, val url: String, val section: String)
