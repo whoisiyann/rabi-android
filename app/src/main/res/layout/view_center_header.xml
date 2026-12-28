@@ -75,7 +75,6 @@
             android:textColorHint="@color/rabi_sub"
             android:textSize="15sp"
             android:hint="@string/location_region"
-            android:contentDescription="@string/center_search"
             android:inputType="textCapWords|textNoSuggestions"
             android:imeOptions="actionSearch|flagNoPersonalizedLearning"
             android:importantForAutofill="no"
@@ -95,40 +94,57 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/filter_groups"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:baselineAligned="false">
+        android:baselineAligned="false"
+        android:divider="@drawable/center_filter_gap"
+        android:showDividers="middle">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_town"
-            style="@style/Widget.Rabi.CenterFilter"
-            android:layout_weight="1.7"
-            android:textColor="@color/rabi_brown"
-            android:textSize="12sp"
-            android:text="@string/center_all"
-            android:drawablePadding="2dp"
-            app:drawableTint="@color/rabi_brown" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="3.1"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_open"
-            style="@style/Widget.Rabi.CenterFilter"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1.4"
-            android:text="@string/center_open" />
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/center_town"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:layout_weight="1.7"
+                android:textColor="@color/rabi_brown"
+                android:textSize="12sp"
+                android:text="@string/center_all"
+                android:drawablePadding="2dp"
+                app:drawableTint="@color/rabi_brown" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_abtc"
-            style="@style/Widget.Rabi.CenterFilter"
-            android:layout_marginStart="6dp"
-            android:text="@string/center_abtc" />
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/center_open"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1.4"
+                android:text="@string/center_open" />
+        </LinearLayout>
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_rhu"
-            style="@style/Widget.Rabi.CenterFilter"
-            android:layout_marginStart="6dp"
-            android:text="@string/center_rhu" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/center_abtc"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:text="@string/center_abtc" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/center_rhu"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:layout_marginStart="6dp"
+                android:text="@string/center_rhu" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout

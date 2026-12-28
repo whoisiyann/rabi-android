@@ -11,6 +11,7 @@ import com.rabicheck.app.data.remote.VaccineDto
 import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -40,7 +41,12 @@ internal class CenterRepository(
                 centers[center.id] = center
             }
             val cursor = page["nextCursor"]
-            if (cursor == JsonNull) return centers.values.toList()
+            if (cursor == JsonNull) {
+                if (centers.isEmpty() && (offset != 0 || rows.isNotEmpty())) {
+                    throw IOException("Unreadable directory")
+                }
+                return centers.values.toList()
+            }
             offset = (cursor as? JsonPrimitive)?.intOrNull?.takeIf { it > offset && it == offset + rows.size }
                 ?: throw IOException("Invalid directory cursor")
         }
@@ -70,7 +76,7 @@ private fun VaccineDto.report(): VaccineReport? {
 }
 
 private fun String.instant(): Instant? = try {
-    Instant.parse(this)
+    OffsetDateTime.parse(this).toInstant()
 } catch (_: DateTimeParseException) {
     null
 }

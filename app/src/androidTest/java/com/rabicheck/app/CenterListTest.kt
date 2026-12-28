@@ -1,5 +1,8 @@
 package com.rabicheck.app
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
@@ -110,6 +113,60 @@ class CenterListTest {
             pressBack()
             onView(withId(R.id.guide_tab)).check(matches(isSelected()))
         }
+    }
+
+    @Test fun mapsWaitsForConfirmationEvenFromTheFooter() = withHome { scenario ->
+        val links = mutableListOf<String>()
+        val browser = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != Intent.ACTION_VIEW) return null
+                links.add(intent.dataString.orEmpty())
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        instrumentation.addMonitor(browser)
+        try {
+            onView(withId(R.id.centers_tab)).perform(click())
+            scenario.onActivity {
+                val list = it.findViewById<RecyclerView>(R.id.center_list)
+                list.scrollToPosition(list.adapter!!.itemCount - 1)
+            }
+            onView(withId(R.id.center_maps)).perform(click())
+            assertTrue(links.isEmpty())
+            onView(withId(android.R.id.button1)).perform(click())
+            assertEquals(listOf(
+                "https://www.google.com/maps/search/?api=1&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
+            ), links)
+        } finally {
+            instrumentation.removeMonitor(browser)
+        }
+    }
+
+    @Test fun clinicTypeAbbreviationsStayOnOneLine() = withHome { scenario ->
+        onView(withId(R.id.centers_tab)).perform(click())
+        scenario.onActivity { activity ->
+            for (id in listOf(R.id.center_abtc, R.id.center_rhu)) {
+                val label = activity.findViewById<android.widget.TextView>(id)
+                assertEquals(1, label.lineCount)
+                assertEquals(0, label.layout.getEllipsisCount(0))
+            }
+        }
+    }
+
+    @Test fun staleWarningAndMapConfirmationAtTheEndOfTheList() = withHome { scenario ->
+        clinics = (1..12).map { clinic.copy(id = it.toString()) }
+        onView(withId(R.id.centers_tab)).perform(click())
+        scenario.onActivity {
+            val list = it.findViewById<RecyclerView>(R.id.center_list)
+            list.scrollToPosition(list.adapter!!.itemCount - 1)
+            offline = true
+        }
+        onView(withId(R.id.center_retry)).perform(click())
+        onView(withId(R.id.state_body)).check(matches(allOf(isDisplayed(), withText(R.string.center_stale_body))))
+        onView(withId(R.id.center_maps)).perform(click())
+        onView(withText(R.string.center_map_info)).check(matches(isDisplayed()))
+        pressBack()
+        onView(withId(R.id.centers_tab)).check(matches(isSelected()))
     }
 
     @Test fun lastActionClearsNavigation() = withHome { scenario ->

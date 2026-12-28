@@ -25,6 +25,17 @@ class CenterRepositoryTest {
 
     private suspend fun clinic(record: String) = CenterRepository { page(record) }.load().single()
 
+    @Test fun acceptsPostgresOffsetsForVerificationAndVaccineDates() = runTest {
+        val center = clinic(row.replace("01:00:00Z", "01:00:00+00:00"))
+        assertEquals(Instant.parse("2026-12-26T02:00:00Z"), center.verifiedAt)
+        assertEquals(Instant.parse("2026-12-28T01:00:00Z"), center.statusAt(monday).report?.expiresAt)
+    }
+
+    @Test(expected = IOException::class)
+    fun undecodableDirectoryMustNotClaimThereAreNoClinics() = runTest {
+        CenterRepository { page(row.replace("2026-12-26T10:00:00+08:00", "invalid")) }.load()
+    }
+
     @Test fun keepsVerifiedClinicsOnceRegardlessOfReferralEligibility() = runTest {
         val other = row.replace("one", "two").replace("ABTC", "RHU")
         val bad = row.replace("one", "bad").replace("2026-12-26T10:00:00+08:00", "")

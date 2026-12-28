@@ -2,12 +2,16 @@ package com.rabicheck.app.ui.centers
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.LinearLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.forEach
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -46,7 +50,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         list.adapter = ConcatAdapter(DirectorySection(header.root), rows, DirectorySection(footer.root))
         header.bindFilters()
         footer.centerRetry.setOnClickListener { model.refresh() }
-        footer.centerMaps.setOnClickListener { openBiteCenterMap() }
+        footer.centerMaps.setOnClickListener { confirmMapSearch() }
         footer.centerClear.setOnClickListener {
             model.clear()
             list.scrollToPosition(0)
@@ -67,12 +71,25 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
 
     private fun ViewCenterHeaderBinding.bindFilters() {
         ViewCompat.setAccessibilityHeading(centerHeading, true)
+        val config = resources.configuration
+        if (config.screenWidthDp < 360 || config.fontScale > 1.15f) {
+            filterGroups.orientation = LinearLayout.VERTICAL
+            filterGroups.forEach { group ->
+                group.updateLayoutParams<LinearLayout.LayoutParams> {
+                    width = ViewGroup.LayoutParams.MATCH_PARENT
+                    weight = 0f
+                }
+            }
+        }
         val chevron = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_rabi_chevron_down)
         val size = (16 * resources.displayMetrics.density).roundToInt()
         chevron?.setBounds(0, 0, size, size)
         centerTown.setCompoundDrawablesRelative(null, null, chevron, null)
         bindTownChoice(centerTown, onOpen = { closeKeyboard() }, onChoice = model::chooseTown)
         centerQuery.doAfterTextChanged { model.search(it.toString()) }
+        centerQuery.setOnFocusChangeListener { _, focused ->
+            centerQuery.setHint(if (focused) R.string.center_search else R.string.location_region)
+        }
         centerQuery.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) closeKeyboard()
             action == EditorInfo.IME_ACTION_SEARCH
@@ -89,13 +106,15 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 .setPositiveButton(R.string.queue_close, null)
                 .show()
         }
-        centerMap.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setMessage(R.string.center_map_info)
-                .setPositiveButton(R.string.center_maps) { _, _ -> openBiteCenterMap() }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        centerMap.setOnClickListener { confirmMapSearch() }
+    }
+
+    private fun confirmMapSearch() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setMessage(R.string.center_map_info)
+            .setPositiveButton(R.string.center_maps) { _, _ -> openBiteCenterMap() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun ViewCenterHeaderBinding.closeKeyboard() {
@@ -120,7 +139,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         stateIcon.setImageResource(if (state.failed) R.drawable.ic_rabi_wifi_off else R.drawable.ic_rabi_search)
         stateProgress.isVisible = state.loading
         stateTitle.isVisible = empty
-        stateBody.isVisible = empty && !state.loading
+        stateBody.isVisible = (empty && !state.loading) || state.stale
         stateTitle.setText(when {
             state.loading -> R.string.center_loading
             state.stale -> R.string.center_stale
