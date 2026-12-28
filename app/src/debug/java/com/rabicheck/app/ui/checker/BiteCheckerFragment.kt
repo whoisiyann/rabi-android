@@ -137,6 +137,7 @@ private fun Fragment.openSkinAid() = openScreen(R.id.aid, Bundle().apply { putBo
 class CheckerHelpDialog : DialogFragment(R.layout.dialog_checker_help) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogCheckerHelpBinding.bind(view)
+        view.clipToOutline = true
         binding.skinAid.setOnClickListener { openSkinAid() }
         binding.centers.setOnClickListener { openBiteCenterMap() }
         binding.close.setOnClickListener { dismiss() }
