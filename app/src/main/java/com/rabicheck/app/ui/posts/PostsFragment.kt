@@ -11,6 +11,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentPostsBinding
+import com.rabicheck.app.ui.guide.openGuideTopic
 import com.rabicheck.app.ui.home.bindHomeNavigation
 import com.rabicheck.app.ui.home.returnToGuide
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
@@ -21,6 +22,17 @@ import kotlinx.coroutines.launch
 
 class PostsFragment : Fragment(R.layout.fragment_posts) {
     private val model by activityViewModels<PostsViewModel>()
+    private var openedPostId: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        openedPostId = savedInstanceState?.getString("openedPostId")
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("openedPostId", openedPostId)
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentPostsBinding.bind(view)
@@ -30,7 +42,10 @@ class PostsFragment : Fragment(R.layout.fragment_posts) {
         binding.postsBack.setOnClickListener { returnToGuide() }
         val adapter = PostsAdapter(
             openGuide = { post ->
-                if (isResumed && childFragmentManager.findFragmentByTag("guide") == null) {
+                if (post.topic == "ADVICE" || post.topic == "MYTHS") {
+                    openedPostId = post.id
+                    openGuideTopic(post.topic, post.guideId)
+                } else if (isResumed && childFragmentManager.findFragmentByTag("guide") == null) {
                     PostGuideDialog.create(post).showNow(childFragmentManager, "guide")
                 }
             },
@@ -49,8 +64,9 @@ class PostsFragment : Fragment(R.layout.fragment_posts) {
                 // returning to the same card, even if a newer post moved its position.
                 val first = layout.findFirstVisibleItemPosition()
                 val anchor = adapter.currentList.getOrNull(first) as? FeedRow.Card
-                val top = layout.findViewByPosition(first)?.top ?: 0
-                var restoreId = anchor?.post?.id
+                // A full-screen guide destroys the list view. Restore its source card by ID.
+                val top = layout.findViewByPosition(first)?.top ?: binding.postsList.paddingTop
+                var restoreId = anchor?.post?.id ?: openedPostId
                 model.refresh(postsLanguage(), restore = restoreId != null)
                 model.state.collect { state ->
                     adapter.render(state) {
@@ -61,6 +77,7 @@ class PostsFragment : Fragment(R.layout.fragment_posts) {
                                 layout.scrollToPositionWithOffset(position, top - binding.postsList.paddingTop)
                             }
                             restoreId = null
+                            openedPostId = null
                         }
                     }
                 }

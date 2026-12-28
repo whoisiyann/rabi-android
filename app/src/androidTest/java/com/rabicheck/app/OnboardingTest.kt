@@ -241,7 +241,7 @@ class OnboardingTest {
             visible(R.string.quick_timer)
             tap(R.id.close_menu)
             visible(R.string.guide_title)
-            tap(R.id.dos)
+            tap(R.id.observation)
             visible(R.string.guide_unavailable)
             tap(R.id.home_tab)
             visible(R.string.home_queue)

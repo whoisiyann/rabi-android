@@ -34,21 +34,22 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
                 R.string.guide_posts, R.string.guide_posts_detail,
                 R.drawable.ic_rabi_shield, R.color.rabi_ice, R.color.rabi_brown,
             ) { openScreen(R.id.health_posts) }
-            if (BuildConfig.DEBUG) bindPreviewTopics()
+            bindTopics()
         }
     }
 
-    private fun FragmentGuideBinding.bindPreviewTopics() {
-        previewTopics.isVisible = true
-        review.isVisible = true
+    private fun FragmentGuideBinding.bindTopics() {
         dos.bind(
             R.string.guide_dos, R.string.guide_dos_detail,
             R.drawable.ic_rabi_check_circle, R.color.rabi_mint, R.color.rabi_green,
-        ) { unavailable() }
+        ) { openGuideTopic("ADVICE") }
         myths.bind(
             R.string.guide_myths, R.string.guide_myths_detail,
             R.drawable.ic_rabi_message, R.color.rabi_butter, R.color.rabi_ochre,
-        ) { unavailable() }
+        ) { openGuideTopic("MYTHS") }
+        if (!BuildConfig.DEBUG) return
+        observation.root.isVisible = true
+        review.isVisible = true
         observation.title.setText(R.string.guide_observation)
         observation.detail.setText(R.string.guide_observation_detail)
         observation.icon.isVisible = false

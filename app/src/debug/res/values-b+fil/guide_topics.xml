@@ -1,0 +1,25 @@
+<resources>
+    <!-- Design fixtures only. The reader marks these as pending review. -->
+    <string-array name="preview_do">
+        <item>Hugasan ang sugat</item>
+        <item>Sabon at umaagos na tubig nang hindi bababa sa 15 minuto.</item>
+        <item>Magpatingin agad</item>
+        <item>Pumunta sa bite center kahit mukhang malusog ang alaga.</item>
+        <item>Sundin ang payo ng doktor</item>
+        <item>Bumalik sa takdang araw ng paggamot.</item>
+    </string-array>
+    <string-array name="preview_avoid">
+        <item>Iwasan ang remedyo sa bahay</item>
+        <item>Huwag lagyan ng bawang, suka, abo o tandok ang sugat.</item>
+        <item>Huwag hintayin o habulin</item>
+        <item>Ipaubaya ang hayop sa may pagsasanay. Magpatingin agad.</item>
+    </string-array>
+    <string-array name="preview_myths">
+        <item>“Nahihigop ng tandok ang rabies.”</item>
+        <item>Hindi nito maaalis ang virus. Hugasan gamit ang sabon at umaagos na tubig nang 15 minuto o higit pa. Magpatingin agad.</item>
+        <item>“Bawang ang panlinis sa kagat.”</item>
+        <item>Hindi panlaban sa rabies ang bawang, suka o abo. Gumamit ng sabon at tubig. Pumunta sa bite center.</item>
+        <item>“Ligtas kung walang dugo.”</item>
+        <item>Maaaring masira ang balat sa kalmot kahit walang dugo. Magpasuri agad.</item>
+    </string-array>
+</resources>

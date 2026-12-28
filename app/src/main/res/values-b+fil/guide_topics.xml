@@ -1,0 +1,14 @@
+<resources>
+    <string name="topic_advice">Gawin at iwasan</string>
+    <string name="topic_do">GAWIN</string>
+    <string name="topic_avoid">IWASAN</string>
+    <string name="topic_fact">TOTOO</string>
+    <string name="topic_myth">MITO</string>
+    <string name="topic_source">Sanggunian • %1$s</string>
+    <string name="topic_centers">Maghanap ng bite center</string>
+    <string name="topic_checker">Suriin ang kagat</string>
+    <string name="topic_no_checker">Hindi pa available ang pagsusuri ng kagat. Maaari mong buksan ang paunang lunas o maghanap ng bite center.</string>
+    <string name="topic_empty">Wala pang nai-publish na gabay sa Filipino para sa paksang ito.</string>
+    <string name="topic_preview">Tingnan ang preview</string>
+    <string name="topic_preview_source">Sanggunian • WHO</string>
+</resources>

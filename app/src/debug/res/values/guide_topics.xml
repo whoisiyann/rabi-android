@@ -1,0 +1,25 @@
+<resources>
+    <!-- Design fixtures only. The reader marks these as pending review. -->
+    <string-array name="preview_do">
+        <item>Wash the wound</item>
+        <item>Use soap and running water for at least 15 minutes.</item>
+        <item>Get medical care now</item>
+        <item>Go to a bite center right away, even if the pet seems well.</item>
+        <item>Follow your care plan</item>
+        <item>Keep the visits your clinician schedules.</item>
+    </string-array>
+    <string-array name="preview_avoid">
+        <item>Skip home remedies</item>
+        <item>Keep garlic, vinegar, ash and tandok away from the wound.</item>
+        <item>Don’t wait or chase the pet</item>
+        <item>Leave handling to trained personnel. Get care without waiting for signs.</item>
+    </string-array>
+    <string-array name="preview_myths">
+        <item>“Tandok draws out rabies.”</item>
+        <item>Tandok cannot remove the virus. Wash with soap and running water for at least 15 minutes and get medical care now.</item>
+        <item>“Garlic will clean the bite.”</item>
+        <item>Garlic, vinegar and ash do not prevent rabies. Use soap and running water and go to a bite center.</item>
+        <item>“No blood means no risk.”</item>
+        <item>A scratch can break the skin without bleeding. Have a clinician assess it right away.</item>
+    </string-array>
+</resources>

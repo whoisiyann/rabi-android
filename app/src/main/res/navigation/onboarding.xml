@@ -66,6 +66,26 @@
     </fragment>
 
     <fragment
+        android:id="@+id/guide_topic"
+        android:name="com.rabicheck.app.ui.guide.GuideTopicFragment"
+        tools:layout="@layout/fragment_guide_topic">
+        <argument android:name="topic" app:argType="string" />
+        <argument
+            android:name="guideId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <action
+            android:id="@+id/topic_first_aid"
+            app:destination="@id/aid">
+            <argument
+                android:name="showTimer"
+                android:defaultValue="true"
+                app:argType="boolean" />
+        </action>
+    </fragment>
+
+    <fragment
         android:id="@+id/health_posts"
         android:name="com.rabicheck.app.ui.posts.PostsFragment"
         tools:layout="@layout/fragment_posts">

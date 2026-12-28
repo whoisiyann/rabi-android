@@ -1,0 +1,17 @@
+<resources>
+    <string name="topic_advice">Do’s and don’ts</string>
+    <string name="topic_do">DO</string>
+    <string name="topic_avoid">AVOID</string>
+    <string name="topic_fact">FACT</string>
+    <string name="topic_myth">MYTH</string>
+    <string name="topic_source">Source • %1$s</string>
+    <string name="topic_centers">Find a bite center</string>
+    <string name="topic_checker">Start bite checker</string>
+    <string name="topic_no_checker">The bite checker isn’t available yet. You can open first aid or find a bite center.</string>
+    <string name="topic_empty">There’s no published English guide for this topic yet.</string>
+    <string name="topic_preview">View design preview</string>
+    <string name="topic_preview_source">Source • WHO rabies guide</string>
+    <string-array name="preview_do" />
+    <string-array name="preview_avoid" />
+    <string-array name="preview_myths" />
+</resources>

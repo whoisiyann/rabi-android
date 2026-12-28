@@ -111,25 +111,18 @@
                 android:id="@+id/wound"
                 layout="@layout/view_guide_row" />
 
-            <LinearLayout
-                android:id="@+id/preview_topics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
+            <include
+                android:id="@+id/dos"
+                layout="@layout/view_guide_row" />
 
-                <include
-                    android:id="@+id/dos"
-                    layout="@layout/view_guide_row" />
+            <include
+                android:id="@+id/myths"
+                layout="@layout/view_guide_row" />
 
-                <include
-                    android:id="@+id/myths"
-                    layout="@layout/view_guide_row" />
-
-                <include
-                    android:id="@+id/observation"
-                    layout="@layout/view_guide_row" />
-            </LinearLayout>
+            <include
+                android:id="@+id/observation"
+                layout="@layout/view_guide_row"
+                android:visibility="gone" />
 
             <include
                 android:id="@+id/posts"

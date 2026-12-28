@@ -1,5 +1,6 @@
 package com.rabicheck.app.ui.onboarding
 
+import android.os.Bundle
 import android.view.View
 import androidx.annotation.DimenRes
 import androidx.annotation.IdRes
@@ -34,12 +35,12 @@ internal fun View.applyOnboardingInsets(
     ViewCompat.requestApplyInsets(this)
 }
 
-internal fun Fragment.openScreen(@IdRes destination: Int) {
+internal fun Fragment.openScreen(@IdRes destination: Int, args: Bundle? = null) {
     val controller = findNavController()
     val entry = controller.currentBackStackEntry ?: return
     if (!isResumed || entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
 
-    controller.navigate(destination, null, navOptions {
+    controller.navigate(destination, args, navOptions {
         if (destination == R.id.home) popUpTo(R.id.intro) { inclusive = true }
         anim {
             enter = R.anim.onboarding_in

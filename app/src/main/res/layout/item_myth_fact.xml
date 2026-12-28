@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:background="@drawable/bg_home_surface"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="18dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.TopicLabel"
+        android:text="@string/topic_myth"
+        android:textColor="@color/rabi_ochre" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/claim"
+        style="@style/Widget.Rabi.OnboardingText.Strong"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textSize="17sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="8dp"
+        android:background="@color/rabi_line" />
+
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/Widget.Rabi.TopicLabel"
+        android:text="@string/topic_fact"
+        android:textColor="@color/rabi_green" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/fact"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:layout_marginTop="8dp"
+        android:lineSpacingExtra="1dp" />
+</LinearLayout>

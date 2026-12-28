@@ -1,6 +1,7 @@
 package com.rabicheck.app
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
@@ -9,12 +10,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isSelected
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -56,10 +61,13 @@ class PostsTest {
         fetchPosts = { language, _ -> cards(language) },
         fetchGuides = { language, topic, _ ->
             assertEquals("MYTHS", topic)
-            listOf(cards(language).first().copy(
+            val linked = cards(language).first().copy(
                 kind = "GUIDE", id = "guide0", guideId = null, title = "Guide A",
-                body = ReleaseDto.Body(items = listOf(ReleaseDto.Item("step", "Instruction A"))),
-            ))
+                body = ReleaseDto.Body(items = listOf(
+                    ReleaseDto.Item("myth", "Claim A"), ReleaseDto.Item("fact", "Instruction A"),
+                )),
+            )
+            listOf(linked.copy(id = "different", body = ReleaseDto.Body()), linked)
         },
     )) { scenario ->
         scenario.tapEntry(R.id.office_card)
@@ -67,7 +75,9 @@ class PostsTest {
         onView(withId(R.id.posts_list)).check(matches(isDisplayed()))
         capture("posts")
         onView(withText(R.string.posts_read_myths)).perform(click())
+        onView(withText("Claim A")).check(matches(isDisplayed()))
         onView(withText("Instruction A")).check(matches(isDisplayed()))
+        onView(withId(R.id.topic_heading)).check(matches(withText(R.string.guide_myths)))
         pressBack()
         onView(withId(R.id.quick_actions)).perform(click())
         onView(withId(R.id.close_menu)).perform(click())
@@ -78,6 +88,115 @@ class PostsTest {
         onView(withId(R.id.guide_heading)).check(matches(isDisplayed()))
         pressBack()
         onView(withId(R.id.home_tab)).check(matches(isSelected()))
+    }
+
+    @Test
+    fun standaloneAdviceAndMythsRestoreTheRightTopic() = withHome(PostsRepository(
+        fetchPosts = { _, _ -> emptyList() },
+        fetchGuides = { language, topic, _ ->
+            val items = when (topic) {
+                "ADVICE" -> listOf(ReleaseDto.Item("do", "Detail A", "Heading A"), ReleaseDto.Item("avoid", "Detail B"))
+                "MYTHS" -> listOf(ReleaseDto.Item("myth", "Claim B"), ReleaseDto.Item("fact", "Explanation B"))
+                else -> error("Unexpected topic")
+            }
+            listOf(cards(language).first().copy(kind = "GUIDE", id = "article", topic = topic,
+                guideId = null, body = ReleaseDto.Body(items = items)))
+        },
+    )) { scenario ->
+        onView(withId(R.id.guide_tab)).perform(click())
+        scenario.tapEntry(R.id.dos)
+        onView(withText("Heading A")).check(matches(isDisplayed()))
+        onView(withText("Detail A")).check(matches(isDisplayed()))
+        onView(withText("Detail B")).check(matches(isDisplayed()))
+        scenario.recreate()
+        onView(withText("Detail A")).check(matches(isDisplayed()))
+        onView(withId(R.id.topic_back)).perform(click())
+        scenario.tapEntry(R.id.myths)
+        onView(withText("Claim B")).check(matches(isDisplayed()))
+        onView(withText("Explanation B")).check(matches(isDisplayed()))
+        onView(withText("Heading A")).check(doesNotExist())
+        pressBack()
+        onView(withId(R.id.guide_heading)).check(matches(isDisplayed()))
+    }
+
+    @Test
+    fun linkedGuideReturnsToTheLoadedPage() {
+        val repo = PostsRepository(
+            fetchPosts = { language, offset ->
+                val base = cards(language).first()
+                if (offset == 0) List(50) { base.copy(id = "row$it", topic = "WOUND_CARE") }
+                else listOf(base.copy(title = "Page two"))
+            },
+            fetchGuides = { language, _, _ ->
+                listOf(cards(language).first().copy(id = "guide0", kind = "GUIDE", guideId = null,
+                    body = ReleaseDto.Body(items = listOf(
+                        ReleaseDto.Item("myth", "Claim"), ReleaseDto.Item("fact", "Correction"),
+                    ))))
+            },
+        )
+        withHome(repo) { scenario ->
+            onView(withId(R.id.guide_tab)).perform(click())
+            scenario.tapEntry(R.id.posts)
+            scenario.onActivity { activity ->
+                ViewModelProvider(activity)[PostsViewModel::class.java].more()
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.posts_list)
+                (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(50, 0)
+            }
+            onView(withText("Page two")).check(matches(isDisplayed()))
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.posts_list)
+                val item = requireNotNull(list.findViewHolderForAdapterPosition(50)).itemView
+                assertTrue(item.findViewById<View>(R.id.read_guide).performClick())
+            }
+            onView(withText("Correction")).check(matches(isDisplayed()))
+            pressBack()
+            onView(withText("Page two")).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test
+    fun standaloneOfflineRetryEmptyPreviewAndHelp() {
+        var offline = true
+        withHome(PostsRepository(fetchPosts = { _, _ -> emptyList() }, fetchGuides = { _, _, _ ->
+            if (offline) throw IOException()
+            emptyList()
+        })) { scenario ->
+            onView(withId(R.id.guide_tab)).perform(click())
+            scenario.tapEntry(R.id.dos)
+            onView(withText(R.string.posts_guide_error)).check(matches(isDisplayed()))
+            offline = false
+            onView(withId(R.id.topic_retry)).perform(click())
+            onView(withText(R.string.topic_empty)).check(matches(isDisplayed()))
+            for ((id, name) in listOf(R.id.dos to "advice", R.id.myths to "myths")) {
+                if (id == R.id.myths) scenario.tapEntry(id)
+                scenario.tapEntry(R.id.topic_preview)
+                onView(withId(R.id.preview_label)).check(matches(isDisplayed()))
+                capture(name)
+                scenario.recreate()
+                onView(withId(R.id.preview_label)).check(matches(isDisplayed()))
+                scenario.onActivity { activity ->
+                    val scroll = activity.findViewById<androidx.core.widget.NestedScrollView>(R.id.topic_scroll)
+                    scroll.scrollTo(0, scroll.getChildAt(0).height)
+                }
+                onView(withId(R.id.topic_centers)).check(matches(isCompletelyDisplayed()))
+                onView(withId(R.id.topic_checker)).check(matches(isCompletelyDisplayed()))
+                capture("$name-end")
+                onView(withId(R.id.topic_checker)).perform(click())
+                onView(withText(R.string.topic_no_checker)).check(matches(isDisplayed()))
+                onView(withText(R.string.aid_heading)).perform(click())
+                scenario.onActivity { activity ->
+                    val timer = activity.findViewById<View>(R.id.wash_timer)
+                    timer.requestRectangleOnScreen(Rect(0, 0, timer.width, timer.height), true)
+                }
+                onView(withId(R.id.wash_timer)).check(matches(isDisplayed()))
+                pressBack()
+                onView(withId(R.id.topic_back)).perform(click())
+                onView(withId(R.id.guide_heading)).check(matches(isDisplayed()))
+            }
+        }
     }
 
     @Test

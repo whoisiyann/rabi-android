@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="vertical">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/label"
+        style="@style/Widget.Rabi.TopicLabel"
+        android:layout_marginStart="6dp"
+        android:textColor="@color/rabi_brown" />
+
+    <LinearLayout
+        android:id="@+id/rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_home_surface"
+        android:divider="@drawable/topic_divider"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="19dp"
+        android:paddingVertical="4dp"
+        android:showDividers="middle" />
+</LinearLayout>
