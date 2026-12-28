@@ -1,0 +1,8 @@
+<resources>
+    <color name="map_water">#B9DFF1</color>
+    <color name="map_land">#F0ECE3</color>
+    <color name="map_street">#FFFFFF</color>
+    <color name="map_highway">#E6B66F</color>
+    <color name="map_pin">#885635</color>
+    <color name="map_selected">#227460</color>
+</resources>

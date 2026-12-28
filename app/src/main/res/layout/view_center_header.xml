@@ -48,6 +48,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/search_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -91,6 +92,16 @@
             android:visibility="gone"
             app:srcCompat="@drawable/ic_rabi_close"
             app:tint="@color/rabi_sub" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_search"
+            style="@style/Widget.Rabi.PostAction"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:minHeight="50dp"
+            android:paddingHorizontal="8dp"
+            android:text="@string/map_search"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
@@ -162,14 +173,16 @@
             android:layout_weight="1"
             android:minHeight="48dp"
             android:gravity="center"
-            android:background="@drawable/bg_icon_tile">
+            android:focusable="true"
+            android:background="@drawable/bg_center_mode">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:contentDescription="@null"
                 app:srcCompat="@drawable/ic_center_list"
-                app:tint="@color/rabi_brown" />
+                android:duplicateParentState="true"
+                app:tint="@color/center_mode_icon" />
 
             <com.google.android.material.textview.MaterialTextView
                 style="@style/Widget.Rabi.OnboardingText.Strong"
@@ -177,6 +190,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:textSize="14sp"
+                android:duplicateParentState="true"
+                android:textColor="@color/center_mode_text"
                 android:text="@string/center_list_label" />
         </LinearLayout>
 
@@ -188,21 +203,23 @@
             android:minHeight="48dp"
             android:gravity="center"
             android:focusable="true"
-            android:background="?attr/selectableItemBackground">
+            android:background="@drawable/bg_center_mode">
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="@null"
                 app:srcCompat="@drawable/ic_rabi_map"
-                app:tint="@color/rabi_sub" />
+                android:duplicateParentState="true"
+                app:tint="@color/center_mode_icon" />
 
             <com.google.android.material.textview.MaterialTextView
                 style="@style/Widget.Rabi.OnboardingText.Strong"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:textColor="@color/rabi_sub"
+                android:duplicateParentState="true"
+                android:textColor="@color/center_mode_text"
                 android:textSize="14sp"
                 android:text="@string/center_map" />
         </LinearLayout>

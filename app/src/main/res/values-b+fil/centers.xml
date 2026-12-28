@@ -30,4 +30,13 @@
     <string name="center_vaccine_unknown">Di tiyak ang bakuna</string>
     <string name="center_report">Ulat sa bakuna · %1$s\nTumawag para makumpirma ang suplay.</string>
     <string name="center_verified">Na-verify noong %1$s</string>
+    <string name="map_search">Maghanap sa Google Maps</string>
+    <string name="map_tap">Pindutin ang pin para sa detalye</string>
+    <string name="map_note">Tantiya lang ang lokasyon. Tiyakin ang pupuntahan sa Google Maps.</string>
+    <string name="map_no_points">Wala pang beripikadong pin</string>
+    <string name="map_no_points_body">Tingnan ang mga address sa Listahan.</string>
+    <string name="map_missing">May mga klinikang nasa Listahan lang.</string>
+    <string name="map_group">Pumili ng klinika</string>
+    <string name="map_group_size">Pumili sa %1$s klinika</string>
+    <string name="map_list">Tingnan sa listahan</string>
 </resources>

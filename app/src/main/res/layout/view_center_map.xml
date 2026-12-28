@@ -1,0 +1,68 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.rabicheck.app.ui.centers.CenterMapView
+        android:id="@+id/clinic_map"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp"
+        android:background="@color/rabi_surface"
+        android:paddingBottom="12dp"
+        android:paddingTop="24dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <ProgressBar
+            android:id="@+id/map_progress"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:indeterminateTint="@color/rabi_brown"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_title"
+            style="@style/Widget.Rabi.TopicLabel"
+            android:gravity="center"
+            android:textSize="17sp"
+            app:lineHeight="23sp"
+            android:accessibilityLiveRegion="polite" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_body"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textSize="14sp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_missing"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/map_missing"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_list"
+            style="@style/Widget.Rabi.CenterAction"
+            android:text="@string/map_list" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_clear"
+            style="@style/Widget.Rabi.PostAction"
+            android:text="@string/center_clear" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_refresh"
+            style="@style/Widget.Rabi.PostAction"
+            android:layout_marginTop="12dp"
+            android:text="@string/posts_refresh" />
+    </LinearLayout>
+</LinearLayout>
