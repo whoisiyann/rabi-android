@@ -33,18 +33,27 @@ import kotlinx.coroutines.launch
 private const val PICKER = "townPicker"
 private const val SEARCH = "search"
 
+// Connect saved town
 internal fun Fragment.bindTownPicker(trigger: View, label: TextView, onOpen: () -> Unit = {}) {
     val preferences = TownPreferences(requireContext())
-    label.text = preferences.selected?.name ?: getString(R.string.location_region)
+    val savedTown = preferences.selected
+    label.text = if (savedTown == null) getString(R.string.location_region) else savedTown.name
     bindTownChoice(trigger, onOpen) { town ->
         preferences.selected = town
-        label.text = town?.name ?: getString(R.string.location_region)
+        label.text = if (town == null) getString(R.string.location_region) else town.name
     }
 }
 
+// Handle town selection
 internal fun Fragment.bindTownChoice(trigger: View, onOpen: () -> Unit = {}, onChoice: (Town?) -> Unit) {
     childFragmentManager.setFragmentResultListener(PICKER, viewLifecycleOwner) { _, result ->
-        val town = result.getString("id")?.let { Town(it, result.getString("name").orEmpty()) }
+        val townId = result.getString("id")
+        val town = if (townId == null) {
+            null
+        } else {
+            val townName = result.getString("name").orEmpty()
+            Town(townId, townName)
+        }
         onChoice(town)
     }
     trigger.setOnClickListener {
@@ -59,8 +68,10 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
     private val model by viewModels<TownDirectoryViewModel> { townDirectoryFactory() }
     private var searching = false
 
+    // Choose dialog theme
     override fun getTheme() = R.style.Theme_Rabi_LocationOverlay
 
+    // Prepare town picker
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogTownPickerBinding.bind(view)
         val adapter = TownAdapter()
@@ -85,8 +96,8 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
                 render(model.uiState.value, adapter)
                 towns.setSelection(0)
             }
-            query.doAfterTextChanged {
-                model.onQueryChanged(it.toString())
+            query.doAfterTextChanged { text ->
+                model.onQueryChanged(text.toString())
                 towns.setSelection(0)
             }
             clear.setOnClickListener {
@@ -101,11 +112,12 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.uiState.collect { binding.render(it, adapter) }
+                model.uiState.collect { state -> binding.render(state, adapter) }
             }
         }
     }
 
+    // Size picker window
     override fun onStart() {
         super.onStart()
         val window = requireNotNull(requireDialog().window)
@@ -118,25 +130,39 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
         ViewCompat.requestApplyInsets(requireView())
     }
 
+    // Save search mode
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(SEARCH, searching)
     }
 
+    // Adjust picker spacing
     private fun DialogTownPickerBinding.applyInsets(insets: WindowInsetsCompat) {
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-        val height = root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
-        val gap = (height * if (searching) 0.111f else 0.133f).toInt()
+        val edges = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val bars = insets.getInsets(edges)
+        val keyboardHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        val rootHeight = root.height
+        val height = if (rootHeight > 0) rootHeight else resources.displayMetrics.heightPixels
+        val gapRatio = if (searching) 0.111f else 0.133f
+        val gap = (height * gapRatio).toInt()
         val maxWidth = resources.getDimensionPixelSize(R.dimen.onboarding_max_width)
-        val side = maxOf(bars.left, bars.right, (resources.displayMetrics.widthPixels - maxWidth) / 2)
+        val sideMargin = (resources.displayMetrics.widthPixels - maxWidth) / 2
+        val side = maxOf(bars.left, bars.right, sideMargin)
         val compact = resources.configuration.screenHeightDp < 480
+        val top = if (compact) bars.top else maxOf(gap, bars.top)
         sheet.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            setMargins(side, if (compact) bars.top else maxOf(gap, bars.top), side, ime)
+            setMargins(side, top, side, keyboardHeight)
         }
-        sheet.updatePadding(bottom = if (ime > 0) 0 else maxOf(bars.bottom, resources.getDimensionPixelSize(R.dimen.picker_bottom)))
+        val bottomPadding = if (keyboardHeight > 0) {
+            0
+        } else {
+            val minimum = resources.getDimensionPixelSize(R.dimen.picker_bottom)
+            maxOf(bars.bottom, minimum)
+        }
+        sheet.updatePadding(bottom = bottomPadding)
     }
 
+    // Switch search mode
     private fun DialogTownPickerBinding.configureSearch() {
         requireDialog().window?.setDimAmount(if (searching) 0.34f else 0.43f)
         subtitle.isVisible = !searching
@@ -144,23 +170,27 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
         search.isVisible = searching
         title.setText(if (searching) R.string.town_find else R.string.town_title)
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (searching) 21f else 22f)
-        header.minimumHeight = resources.getDimensionPixelSize(
-            if (searching) R.dimen.search_header_height else R.dimen.picker_header_height,
-        )
+        val headerHeight = if (searching) R.dimen.search_header_height else R.dimen.picker_header_height
+        header.minimumHeight = resources.getDimensionPixelSize(headerHeight)
         towns.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = resources.getDimensionPixelSize(if (searching) R.dimen.search_gap else R.dimen.picker_gap)
+            val gap = if (searching) R.dimen.search_gap else R.dimen.picker_gap
+            topMargin = resources.getDimensionPixelSize(gap)
         }
         ViewCompat.requestApplyInsets(root)
         if (searching) showKeyboard()
     }
 
+    // Show search keyboard
     private fun DialogTownPickerBinding.showKeyboard() {
         query.requestFocus()
-        query.doOnLayout {
-            WindowCompat.getInsetsController(requireDialog().window!!, it).show(WindowInsetsCompat.Type.ime())
+        query.doOnLayout { field ->
+            val window = requireDialog().window!!
+            val keyboard = WindowCompat.getInsetsController(window, field)
+            keyboard.show(WindowInsetsCompat.Type.ime())
         }
     }
 
+    // Display town results
     private fun DialogTownPickerBinding.render(state: TownDirectoryUiState, adapter: TownAdapter) {
         val ready = state as? TownDirectoryUiState.Ready
         val items = ready?.towns.orEmpty()
@@ -175,13 +205,12 @@ class TownPickerDialog : DialogFragment(R.layout.dialog_town_picker) {
         feedback.isVisible = items.isEmpty()
         progress.isVisible = state == TownDirectoryUiState.Loading
         retry.isVisible = state == TownDirectoryUiState.Unavailable || state == TownDirectoryUiState.Empty
-        message.setText(
-            when (state) {
-                TownDirectoryUiState.Loading -> R.string.town_loading
-                TownDirectoryUiState.Unavailable -> R.string.town_unavailable
-                TownDirectoryUiState.Empty -> R.string.town_empty
-                is TownDirectoryUiState.Ready -> R.string.town_no_matches
-            },
-        )
+        val messageText = when (state) {
+            TownDirectoryUiState.Loading -> R.string.town_loading
+            TownDirectoryUiState.Unavailable -> R.string.town_unavailable
+            TownDirectoryUiState.Empty -> R.string.town_empty
+            is TownDirectoryUiState.Ready -> R.string.town_no_matches
+        }
+        message.setText(messageText)
     }
 }

@@ -24,10 +24,11 @@ internal class StreetMapSource(
     val create: (ViewCenterMapBinding, StateFlow<CenterListState>) -> StreetMap?,
 )
 
-// MapLibre manages its disk cache and conditional requests. Only override the app identity.
+// Identify map requests
 private val tileClient by lazy {
     OkHttpClient.Builder().addInterceptor { chain ->
-        val request = chain.request().newBuilder()
+        val original = chain.request()
+        val request = original.newBuilder()
             .header("User-Agent", "Rabi/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
             .build()
         chain.proceed(request)
@@ -42,21 +43,27 @@ internal val osmStreetMaps = StreetMapSource(::connectivity) { view, state ->
     } catch (_: RuntimeException) {
         null
     } catch (_: LinkageError) {
-        // The packaged map is independent of the native renderer.
+        // Keep offline map available
         null
     }
 }
 
+// Watch internet connection
 private fun connectivity(context: Context): Flow<Boolean> = callbackFlow {
-    val manager = context.getSystemService<ConnectivityManager>() ?: run {
+    val manager = context.getSystemService<ConnectivityManager>()
+    if (manager == null) {
         close()
         return@callbackFlow
     }
     val callback = object : ConnectivityManager.NetworkCallback() {
+        // Check internet access
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
         }
-        override fun onLost(network: Network) { trySend(false) }
+        // Report lost connection
+        override fun onLost(network: Network) {
+            trySend(false)
+        }
     }
     try {
         manager.registerDefaultNetworkCallback(callback)
@@ -67,15 +74,17 @@ private fun connectivity(context: Context): Flow<Boolean> = callbackFlow {
     awaitClose { manager.unregisterNetworkCallback(callback) }
 }
 
-// Keep gestures inside the map while leaving the header and caption available for scrolling.
+// Limit gestures to map
 internal class StreetMapFrame(context: Context, attrs: AttributeSet) : FrameLayout(context, attrs) {
     var interactive = false
+        // Update map accessibility
         set(value) {
             field = value
             importantForAccessibility = if (value) IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
 
+    // Handle map gestures
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (!interactive) return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) parent.requestDisallowInterceptTouchEvent(true)

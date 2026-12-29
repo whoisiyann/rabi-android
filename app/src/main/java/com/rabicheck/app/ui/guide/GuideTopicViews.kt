@@ -16,6 +16,7 @@ import com.rabicheck.app.databinding.ViewAdviceGroupBinding
 import com.rabicheck.app.databinding.ViewTopicSourceBinding
 import com.rabicheck.app.viewmodel.posts.ReaderState
 
+// Show guide content
 internal fun FragmentGuideTopicBinding.renderTopic(
     topic: String,
     standalone: Boolean,
@@ -39,40 +40,53 @@ internal fun FragmentGuideTopicBinding.renderTopic(
     topicRetry.isVisible = !loading
     topicPreview.isVisible = BuildConfig.DEBUG && standalone && !loading
     topicRetry.setText(if (state == ReaderState.Offline) R.string.town_retry else R.string.posts_refresh)
-    topicMessage.setText(when {
+    val message = when {
         loading -> R.string.posts_loading_guide
         state == ReaderState.Offline -> R.string.posts_guide_error
         standalone -> R.string.topic_empty
         else -> R.string.posts_missing_guide
-    })
+    }
+    topicMessage.setText(message)
 }
 
+// Show sample guide
 internal fun FragmentGuideTopicBinding.showPreview(topic: String, openSource: () -> Unit) {
     if (!BuildConfig.DEBUG) return
     val resources = root.resources
-    fun advice(array: Int, kind: String) = resources.getStringArray(array).toList().chunked(2)
-        .map { (title, detail) -> GuideItem(kind, detail, title) }
+
+    // Prepare sample advice
+    fun advice(array: Int, kind: String): List<GuideItem> {
+        val lines = resources.getStringArray(array).toList()
+        val pairs = lines.chunked(2)
+        return pairs.map { (title, detail) -> GuideItem(kind, detail, title) }
+    }
 
     previewLabel.isVisible = true
     cards.removeAllViews()
     sources.removeAllViews()
     if (topic == "ADVICE") {
-        showItems(topic, advice(R.array.preview_do, "do") + advice(R.array.preview_avoid, "avoid"))
+        val actions = advice(R.array.preview_do, "do")
+        val warnings = advice(R.array.preview_avoid, "avoid")
+        showItems(topic, actions + warnings)
         addSource(resources.getString(R.string.topic_preview_source), null, openSource)
     } else {
-        val items = resources.getStringArray(R.array.preview_myths).mapIndexed { index, text ->
-            GuideItem(if (index % 2 == 0) "myth" else "fact", text)
+        val lines = resources.getStringArray(R.array.preview_myths)
+        val items = lines.mapIndexed { index, text ->
+            val kind = if (index % 2 == 0) "myth" else "fact"
+            GuideItem(kind, text)
         }
         showItems(topic, items)
     }
 }
 
+// Display guide items
 private fun FragmentGuideTopicBinding.showItems(topic: String, items: List<GuideItem>) {
     topicStatus.isVisible = false
     if (BuildConfig.DEBUG) topicChecker.setText(R.string.topic_checker)
     val inflater = LayoutInflater.from(root.context)
     if (topic == "ADVICE") {
-        for ((kind, group) in items.groupBy { it.kind }) {
+        val groups = items.groupBy { item -> item.kind }
+        for ((kind, group) in groups) {
             val positive = kind == "do"
             val section = ViewAdviceGroupBinding.inflate(inflater, cards, true)
             section.label.setText(if (positive) R.string.topic_do else R.string.topic_avoid)
@@ -81,7 +95,9 @@ private fun FragmentGuideTopicBinding.showItems(topic: String, items: List<Guide
                 val inset = root.resources.getDimensionPixelSize(R.dimen.topic_avoid_inset)
                 section.rows.updatePadding(top = inset, bottom = inset)
             }
-            group.forEach { section.rows.addAdvice(inflater, it, positive) }
+            for (item in group) {
+                section.rows.addAdvice(inflater, item, positive)
+            }
         }
     } else {
         for ((claim, correction) in items.chunked(2)) {
@@ -93,6 +109,7 @@ private fun FragmentGuideTopicBinding.showItems(topic: String, items: List<Guide
     }
 }
 
+// Add advice card
 private fun ViewGroup.addAdvice(inflater: LayoutInflater, item: GuideItem, positive: Boolean) {
     with(ItemAdviceBinding.inflate(inflater, this, true)) {
         val tile = if (positive) R.color.rabi_mint else R.color.rabi_butter
@@ -107,6 +124,7 @@ private fun ViewGroup.addAdvice(inflater: LayoutInflater, item: GuideItem, posit
     }
 }
 
+// Add source link
 private fun FragmentGuideTopicBinding.addSource(label: String, section: String?, open: () -> Unit) {
     val row = ViewTopicSourceBinding.inflate(LayoutInflater.from(root.context), sources, true)
     row.sourceTitle.text = label

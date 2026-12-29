@@ -34,11 +34,12 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     var limitHeight: ((preferred: Int, target: Int) -> Int)? = null
 
     init {
-        // Geographic west stays on the left regardless of the reading direction.
+        // Keep west on left
         layoutDirection = LAYOUT_DIRECTION_LTR
         setWillNotDraw(false)
     }
 
+    // Update clinic pins
     fun render(pins: List<Center>, selected: String?) {
         val next = pins.associateBy { it.id }
         if (next == clinics && selected == selectedId) return
@@ -48,35 +49,43 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         requestLayout()
     }
 
+    // Measure map size
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = MeasureSpec.getSize(widthMeasureSpec)
-        // Leave room for recovery controls above the floating dock when no pins are available.
+        val mapWidth = MeasureSpec.getSize(widthMeasureSpec)
+        // Leave room for controls
         val limit = if (clinics.isEmpty()) 300 else 420
-        val preferred = minOf(w * 418 / 402, (limit * density).roundToInt())
-        val h = limitHeight?.invoke(preferred, target) ?: preferred
-        if (w >= target && (viewport == null || w != measuredWidth || h != measuredHeight)) {
-            val points = clinics.mapValues { checkNotNull(it.value.point) }
-            val map = MapViewport.province(w, h, target)
+        val preferred = minOf(mapWidth * 418 / 402, (limit * density).roundToInt())
+        val heightLimit = limitHeight
+        val mapHeight = if (heightLimit == null) preferred else heightLimit(preferred, target)
+        val resized = mapWidth != measuredWidth || mapHeight != measuredHeight
+        if (mapWidth >= target && (viewport == null || resized)) {
+            val points = clinics.mapValues { entry -> checkNotNull(entry.value.point) }
+            val map = MapViewport.province(mapWidth, mapHeight, target)
             viewport = map
             removeAllViews()
-            map.groups(points).forEach { addPin(this, it, clinics, selectedId) }
-            base.prepare(map, w, h, this)
+            for (group in map.groups(points)) {
+                addPin(this, group, clinics, selectedId)
+            }
+            base.prepare(map, mapWidth, mapHeight, this)
             invalidate()
         }
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        val exactHeight = MeasureSpec.makeMeasureSpec(mapHeight, MeasureSpec.EXACTLY)
+        super.onMeasure(widthMeasureSpec, exactHeight)
     }
 
+    // Place clinic pin
     fun addPin(layer: FrameLayout, group: PinGroup, centers: Map<String, Center>, selectedId: String?) {
-        val choices = group.ids.map(centers::getValue)
+        val choices = group.ids.map { id -> centers.getValue(id) }
         val selected = selectedId in group.ids
         val pin = markerView(choices, selected)
         pin.setOnClickListener { onChoose(choices) }
-        layer.addView(pin, LayoutParams(target, target, Gravity.TOP or Gravity.START).apply {
-            leftMargin = group.x - target / 2
-            topMargin = group.y - target / 2
-        })
+        val position = LayoutParams(target, target, Gravity.TOP or Gravity.START)
+        position.leftMargin = group.x - target / 2
+        position.topMargin = group.y - target / 2
+        layer.addView(pin, position)
     }
 
+    // Create pin button
     private fun markerView(choices: List<Center>, selected: Boolean): android.view.View {
         val ink = context.getColor(R.color.rabi_surface)
         val pin = if (choices.size == 1) {
@@ -92,7 +101,8 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
                 setTextColor(ink)
                 setTypeface(typeface, Typeface.BOLD)
                 textSize = 15f
-                val count = NumberFormat.getIntegerInstance(resources.configuration.locales[0]).format(choices.size)
+                val locale = resources.configuration.locales[0]
+                val count = NumberFormat.getIntegerInstance(locale).format(choices.size)
                 text = count
                 contentDescription = resources.getString(R.string.map_group_size, count)
             }
@@ -104,7 +114,8 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
             setColor(context.getColor(if (selected) R.color.map_selected else R.color.map_pin))
             setStroke((2 * density).roundToInt(), ink)
         }
-        pin.background = InsetDrawable(disc, ((if (selected) 1 else 3) * density).roundToInt())
+        val marginDp = if (selected) 1 else 3
+        pin.background = InsetDrawable(disc, (marginDp * density).roundToInt())
         if (choices.size == 1) {
             val inset = (12 * density).roundToInt()
             pin.setPadding(inset, inset, inset, inset)
@@ -113,16 +124,17 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         return pin
     }
 
-    // The live map reuses this vector overview until the user zooms into street detail.
+    // Draw province overview
     fun drawOverview(canvas: Canvas) = base.draw(canvas)
 
+    // Draw regional map
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         drawOverview(canvas)
     }
 }
 
-// Align the administrative outline with the bundled Natural Earth roads.
+// Align roads and boundaries
 private class RegionalMap(context: Context) {
     private val density = context.resources.displayMetrics.density
     private val water = context.getColor(R.color.map_water)
@@ -152,22 +164,24 @@ private class RegionalMap(context: Context) {
                 close()
             }
         }
-        // Replace the coarse Luzon land layer with the province and its islands.
+        // Use actual province outline
         listOf(province) + lines.drop(1).map { PathParser.createPathFromPathData(it) }
     }
     private val layers = List(source.size) { Path() }
     private val labels = mutableListOf<Pair<String, RectF>>()
     private lateinit var landFill: android.graphics.LinearGradient
 
+    // Style map labels
     private fun labelStyle(name: String) {
         val gulf = name == "LINGAYEN GULF"
         paint.textSize = if (gulf) nameSize * 0.76f else nameSize
         paint.letterSpacing = if (gulf) 0.15f else 0f
     }
 
-    fun prepare(map: MapViewport, w: Int, h: Int, markers: FrameLayout) {
+    // Prepare map layers
+    fun prepare(map: MapViewport, width: Int, height: Int, markers: FrameLayout) {
         landFill = android.graphics.LinearGradient(
-            0f, h * 0.2f, w.toFloat(), h * 0.8f,
+            0f, height * 0.2f, width.toFloat(), height * 0.8f,
             intArrayOf(sage, land, land, sage), floatArrayOf(0f, 0.31f, 0.62f, 1f),
             android.graphics.Shader.TileMode.CLAMP,
         )
@@ -175,26 +189,29 @@ private class RegionalMap(context: Context) {
             setScale((map.x(121.0) - map.x(120.0)) / 1000f, (map.y(15.0) - map.y(16.0)) / 1000f)
             postTranslate(map.x(120.0).toFloat(), map.y(16.0).toFloat())
         }
-        source.forEachIndexed { i, path -> path.transform(transform, layers[i]) }
+        source.forEachIndexed { index, path -> path.transform(transform, layers[index]) }
         val occupied = mutableListOf<RectF>()
-        markers.forEach {
-            val params = it.layoutParams as FrameLayout.LayoutParams
+        markers.forEach { marker ->
+            val params = marker.layoutParams as FrameLayout.LayoutParams
             val x = params.leftMargin.toFloat()
             val y = params.topMargin.toFloat()
             occupied += RectF(x, y, x + params.width, y + params.height)
         }
         labels.clear()
-        fun label(text: String, lon: Double, lat: Double) {
+        // Place map label
+        fun label(text: String, longitude: Double, latitude: Double) {
             labelStyle(text)
-            val x = map.x(lon)
-            val y = map.y(lat)
-            val half = paint.measureText(text) / 2 + 4 * density
+            val centerX = map.x(longitude)
+            val centerY = map.y(latitude)
+            val halfWidth = paint.measureText(text) / 2 + 4 * density
             for (shift in listOf(0, 11, -11)) {
-                val mid = y + shift * density
-                val box = RectF(x - half, mid - paint.textSize, x + half, mid + paint.textSize)
-                if (box.left < 0 || box.top < 0 || box.right > w || box.bottom > h) continue
-                if (text != "LINGAYEN GULF" && shift != 0 &&
-                    !Pangasinan.contains(ClinicPoint(map.latitude(mid), lon))) continue
+                val labelY = centerY + shift * density
+                val box = RectF(centerX - halfWidth, labelY - paint.textSize, centerX + halfWidth, labelY + paint.textSize)
+                if (box.left < 0 || box.top < 0 || box.right > width || box.bottom > height) continue
+                if (text != "LINGAYEN GULF" && shift != 0) {
+                    val shiftedPoint = ClinicPoint(map.latitude(labelY), longitude)
+                    if (!Pangasinan.contains(shiftedPoint)) continue
+                }
                 if (occupied.none { RectF.intersects(it, box) }) {
                     occupied += box
                     labels += text to box
@@ -215,6 +232,7 @@ private class RegionalMap(context: Context) {
         label("Rosales", 120.63, 15.895)
     }
 
+    // Draw roads and labels
     fun draw(canvas: Canvas) {
         canvas.drawColor(water)
         paint.style = Paint.Style.FILL

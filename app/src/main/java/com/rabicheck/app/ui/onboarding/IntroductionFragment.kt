@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
     private val model by viewModels<IntroductionViewModel>()
 
+    // Prepare introduction screens
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentIntroductionBinding.bind(view)
         binding.introduction.applyOnboardingInsets()
@@ -56,8 +57,9 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
                     }
                     if (shown != phase) binding.render(phase, animate = true)
                     shown = phase
-                    phase.timeoutMillis?.let {
-                        delay(it)
+                    val timeout = phase.timeoutMillis
+                    if (timeout != null) {
+                        delay(timeout)
                         model.advance(phase)
                     }
                 }
@@ -65,21 +67,25 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         }
     }
 
+    // Refresh translated text
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val binding = FragmentIntroductionBinding.bind(view ?: return)
+        val currentView = view ?: return
+        val binding = FragmentIntroductionBinding.bind(currentView)
         if (binding.welcomeTitle.text == getString(R.string.welcome_title)) return
         binding.renderLanguage()
         if (binding.welcome.isVisible) {
             with(binding) {
-                listOf(firstAid, welcomeTitle, welcomeBody, startTour, skipTour).forEach {
-                    it.alpha = 0.65f
-                    it.animate().alpha(1f).setDuration(180)
+                val translatedViews = listOf(firstAid, welcomeTitle, welcomeBody, startTour, skipTour)
+                for (item in translatedViews) {
+                    item.alpha = 0.65f
+                    item.animate().alpha(1f).setDuration(180)
                 }
             }
         }
     }
 
+    // Connect language button
     private fun MaterialButton.bindLanguage(tag: String) {
         isSaveEnabled = false
         setOnClickListener {
@@ -87,8 +93,10 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         }
     }
 
+    // Show selected language
     private fun FragmentIntroductionBinding.renderLanguage() {
-        val isFilipino = resources.configuration.locales[0].language in setOf("fil", "tl")
+        val language = resources.configuration.locales[0].language
+        val isFilipino = language == "fil" || language == "tl"
         english.showSelection(!isFilipino)
         filipino.showSelection(isFilipino)
         firstAid.setText(R.string.aid_shortcut)
@@ -100,11 +108,13 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         skipTour.setText(R.string.skip_tour)
     }
 
+    // Mark selected language
     private fun MaterialButton.showSelection(selected: Boolean) {
         isChecked = selected
         setIconResource(if (selected) R.drawable.ic_rabi_check else 0)
     }
 
+    // Show introduction stage
     private fun FragmentIntroductionBinding.render(phase: IntroductionPhase, animate: Boolean) {
         val bars = WindowCompat.getInsetsController(requireActivity().window, root)
         val isSplash = phase == IntroductionPhase.SPLASH
@@ -119,7 +129,9 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         introduction.isClickable = phase == IntroductionPhase.MEET
         splash.root.isClickable = isSplash
         if (animate && phase == IntroductionPhase.MEET) {
-            splash.root.animate().alpha(0f).setDuration(200)
+            splash.root.animate()
+                .alpha(0f)
+                .setDuration(200)
                 .setInterpolator(DecelerateInterpolator())
                 .withEndAction { splash.root.isGone = true }
         } else {
@@ -134,21 +146,30 @@ class IntroductionFragment : Fragment(R.layout.fragment_introduction) {
         }
     }
 
+    // Reveal welcome screen
     private fun FragmentIntroductionBinding.revealWelcome() {
         val scale = welcomeMascot.width.toFloat() / meetMascot.width
         val centerY = welcomeArt.top + welcomeMascot.height / 2f
         meetMascot.animate()
             .translationX((stage.width - meetMascot.width) / 2f)
             .translationY(centerY - meetMascot.top - meetMascot.height / 2f)
-            .scaleX(scale).scaleY(scale).rotation(0f)
+            .scaleX(scale)
+            .scaleY(scale)
+            .rotation(0f)
             .setInterpolator(DecelerateInterpolator())
             .setDuration(360)
         welcome.alpha = 0f
         welcome.animate().alpha(1f).setDuration(360)
         meetHint.animate().alpha(0f).setDuration(120)
         welcomeMascot.alpha = 0f
-        welcomeMascot.animate().alpha(1f).setStartDelay(240).setDuration(120)
-        meet.animate().alpha(0f).setStartDelay(240).setDuration(120)
+        welcomeMascot.animate()
+            .alpha(1f)
+            .setStartDelay(240)
+            .setDuration(120)
+        meet.animate()
+            .alpha(0f)
+            .setStartDelay(240)
+            .setDuration(120)
             .withEndAction { meet.isGone = true }
     }
 }

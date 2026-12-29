@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 class TourFragment : Fragment(R.layout.fragment_tour) {
     private val model by viewModels<TourViewModel>()
 
+    // Prepare tour controls
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentTourBinding.bind(view)
         binding.root.applyOnboardingInsets()
@@ -47,14 +48,15 @@ class TourFragment : Fragment(R.layout.fragment_tour) {
                         progress = step.ordinal + 1
                         contentDescription = getString(R.string.tour_progress, progress)
                     }
-                    binding.next.setText(
-                        if (step == TourStep.QUICK_ACTIONS) R.string.tour_finish else R.string.tour_next,
-                    )
+                    val finalStep = step == TourStep.QUICK_ACTIONS
+                    val buttonLabel = if (finalStep) R.string.tour_finish else R.string.tour_next
+                    binding.next.setText(buttonLabel)
                 }
             }
         }
     }
 
+    // Return one step
     private fun goBack() {
         if (!model.back()) findNavController().popBackStack()
     }

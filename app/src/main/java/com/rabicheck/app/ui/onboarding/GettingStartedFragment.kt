@@ -16,6 +16,7 @@ import com.rabicheck.app.databinding.FragmentGettingStartedBinding
 import com.rabicheck.app.databinding.ViewGettingStartedShortcutBinding
 
 class GettingStartedFragment : Fragment(R.layout.fragment_getting_started) {
+    // Prepare setup shortcuts
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentGettingStartedBinding.bind(view)
         binding.root.applyOnboardingInsets()
@@ -35,13 +36,15 @@ class GettingStartedFragment : Fragment(R.layout.fragment_getting_started) {
             R.drawable.ic_rabi_open_book, R.color.rabi_ice, R.color.rabi_ink,
         ) { showPending(R.string.getting_started_guide) }
         binding.replayTour.setOnClickListener {
-            findNavController().navigate(R.id.intro, null, navOptions {
+            val controller = findNavController()
+            val options = navOptions {
                 popUpTo(R.id.intro) { inclusive = true }
                 anim {
                     enter = R.anim.onboarding_in
                     exit = R.anim.onboarding_out
                 }
-            })
+            }
+            controller.navigate(R.id.intro, null, options)
         }
         binding.goHome.setOnClickListener {
             OnboardingPreferences(requireContext()).completed = true
@@ -49,6 +52,7 @@ class GettingStartedFragment : Fragment(R.layout.fragment_getting_started) {
         }
     }
 
+    // Display shortcut details
     private fun ViewGettingStartedShortcutBinding.bindShortcut(
         @StringRes label: Int,
         @StringRes detail: Int,
@@ -65,8 +69,10 @@ class GettingStartedFragment : Fragment(R.layout.fragment_getting_started) {
         root.setOnClickListener { onClick() }
     }
 
+    // Show unavailable notice
     private fun showPending(@StringRes name: Int) {
-        val message = getString(R.string.getting_started_pending, getString(name))
+        val feature = getString(name)
+        val message = getString(R.string.getting_started_pending, feature)
         Snackbar.make(requireView(), message, Snackbar.LENGTH_SHORT).show()
     }
 }

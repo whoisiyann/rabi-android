@@ -20,6 +20,7 @@ import com.rabicheck.app.viewmodel.home.AskDraftViewModel
 class AskRabiFragment : Fragment(R.layout.fragment_ask_rabi) {
     private val draft by viewModels<AskDraftViewModel>()
 
+    // Prepare question screen
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentAskRabiBinding.bind(view)
         val keyboard = WindowCompat.getInsetsController(requireActivity().window, view)
@@ -27,7 +28,8 @@ class AskRabiFragment : Fragment(R.layout.fragment_ask_rabi) {
         with(binding) {
             root.applyOnboardingInsets()
             ViewCompat.setOnApplyWindowInsetsListener(chat) { _, insets ->
-                val bottom = (insets.getInsets(ime).bottom - root.paddingBottom).coerceAtLeast(0)
+                val keyboardHeight = insets.getInsets(ime).bottom
+                val bottom = (keyboardHeight - root.paddingBottom).coerceAtLeast(0)
                 if (chat.paddingBottom != bottom) {
                     chat.updatePadding(bottom = bottom)
                     if (bottom > 0) root.post { root.scrollTo(0, chat.height) }
@@ -44,22 +46,18 @@ class AskRabiFragment : Fragment(R.layout.fragment_ask_rabi) {
             }
             about.setOnClickListener { showOptions(about = true) }
             examples.setOnClickListener { showOptions(about = false) }
-            question.doAfterTextChanged {
-                draft.question = it.toString()
-                val ready = draft.question.isNotBlank()
-                send.isEnabled = ready
-                send.backgroundTintList = ColorStateList.valueOf(
-                    requireContext().getColor(if (ready) R.color.rabi_accent else R.color.rabi_panel),
-                )
-                send.setTextColor(requireContext().getColor(if (ready) R.color.rabi_button_ink else R.color.rabi_sub))
+            question.doAfterTextChanged { text ->
+                draft.question = text.toString()
+                updateSendButton(draft.question.isNotBlank())
                 notice.setText(R.string.ask_draft_notice)
             }
             question.setText(draft.question)
             question.setSelection(question.length())
             childFragmentManager.setFragmentResultListener(AskOptionsDialog.PROMPT, viewLifecycleOwner) { _, result ->
-                result.getString(AskOptionsDialog.PROMPT)?.let {
-                    question.setText(it)
-                    question.setSelection(it.length)
+                val prompt = result.getString(AskOptionsDialog.PROMPT)
+                if (prompt != null) {
+                    question.setText(prompt)
+                    question.setSelection(prompt.length)
                 }
                 question.requestFocus()
                 question.post { keyboard.show(ime) }
@@ -72,12 +70,23 @@ class AskRabiFragment : Fragment(R.layout.fragment_ask_rabi) {
         }
     }
 
+    // Update send button
+    private fun FragmentAskRabiBinding.updateSendButton(ready: Boolean) {
+        val backgroundColor = if (ready) R.color.rabi_accent else R.color.rabi_panel
+        val textColor = if (ready) R.color.rabi_button_ink else R.color.rabi_sub
+        send.isEnabled = ready
+        send.backgroundTintList = ColorStateList.valueOf(requireContext().getColor(backgroundColor))
+        send.setTextColor(requireContext().getColor(textColor))
+    }
+
+    // Show question options
     private fun showOptions(about: Boolean) {
-        if (childFragmentManager.findFragmentByTag(OPTIONS) == null) {
-            AskOptionsDialog().apply {
-                arguments = Bundle().apply { putBoolean(AskOptionsDialog.ABOUT, about) }
-            }.showNow(childFragmentManager, OPTIONS)
-        }
+        if (childFragmentManager.findFragmentByTag(OPTIONS) != null) return
+        val dialog = AskOptionsDialog()
+        val options = Bundle()
+        options.putBoolean(AskOptionsDialog.ABOUT, about)
+        dialog.arguments = options
+        dialog.showNow(childFragmentManager, OPTIONS)
     }
 
     private companion object {

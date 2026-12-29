@@ -13,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.rabicheck.app.R
 
+// Adjust screen spacing
 internal fun View.applyOnboardingInsets(
     @DimenRes minBottomInset: Int = R.dimen.onboarding_bottom_inset,
 ) {
@@ -23,7 +24,8 @@ internal fun View.applyOnboardingInsets(
         val bars = insets.getInsetsIgnoringVisibility(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
         )
-        val margin = (view.resources.displayMetrics.widthPixels - maxWidth) / 2
+        val screenWidth = view.resources.displayMetrics.widthPixels
+        val margin = (screenWidth - maxWidth) / 2
         view.updatePadding(
             left = maxOf(bars.left, margin),
             top = maxOf(bars.top, top),
@@ -35,18 +37,22 @@ internal fun View.applyOnboardingInsets(
     ViewCompat.requestApplyInsets(this)
 }
 
+// Open next screen
 internal fun Fragment.openScreen(@IdRes destination: Int, args: Bundle? = null) {
     val controller = findNavController()
     val entry = controller.currentBackStackEntry ?: return
     if (!isResumed || entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
 
-    controller.navigate(destination, args, navOptions {
-        if (destination == R.id.home) popUpTo(R.id.intro) { inclusive = true }
+    val options = navOptions {
+        if (destination == R.id.home) {
+            popUpTo(R.id.intro) { inclusive = true }
+        }
         anim {
             enter = R.anim.onboarding_in
             exit = R.anim.onboarding_out
             popEnter = R.anim.onboarding_in
             popExit = R.anim.onboarding_out
         }
-    })
+    }
+    controller.navigate(destination, args, options)
 }

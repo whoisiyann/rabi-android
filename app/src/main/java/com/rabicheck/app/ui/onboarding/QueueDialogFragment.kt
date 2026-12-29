@@ -10,6 +10,7 @@ import com.rabicheck.app.R
 import com.rabicheck.app.databinding.DialogQueueBinding
 
 class QueueDialogFragment : DialogFragment(R.layout.dialog_queue) {
+    // Connect close buttons
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogQueueBinding.bind(view)
         binding.close.setOnClickListener { dismiss() }
@@ -17,15 +18,17 @@ class QueueDialogFragment : DialogFragment(R.layout.dialog_queue) {
         requireDialog().setCanceledOnTouchOutside(true)
     }
 
+    // Size queue dialog
     override fun onStart() {
         super.onStart()
         val margin = resources.getDimensionPixelSize(R.dimen.answer_margin)
         val width = resources.displayMetrics.widthPixels - 2 * margin
         val maxWidth = resources.getDimensionPixelSize(R.dimen.answer_width)
-        requireDialog().window?.apply {
-            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-            setLayout(minOf(width, maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setDimAmount(0.8f)
+        val window = requireDialog().window
+        if (window != null) {
+            window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            window.setLayout(minOf(width, maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
+            window.setDimAmount(0.8f)
         }
     }
 }

@@ -30,12 +30,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val model by viewModels<HomeViewModel>()
     private val posts by activityViewModels<PostsViewModel>()
 
+    // Prepare home screen
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         binding.root.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
         bindHomeNavigation(binding.bottomNavigation, binding.content, R.id.home)
-        WindowCompat.getInsetsController(requireActivity().window, view)
-            .show(WindowInsetsCompat.Type.systemBars())
+        val windowController = WindowCompat.getInsetsController(requireActivity().window, view)
+        windowController.show(WindowInsetsCompat.Type.systemBars())
         binding.cards.firstAid.setOnClickListener { openScreen(R.id.aid) }
         if (BuildConfig.DEBUG) {
             binding.cards.startCheck.isEnabled = true
@@ -56,20 +57,23 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         val featured = state.posts.firstOrNull()
                         with(binding.cards) {
                             officeBanner.root.isVisible = featured != null
-                            if (featured == null) officeTopic.setText(R.string.guide_posts_detail)
-                            else officeBanner.bindTopic(featured, officeTopic)
+                            if (featured == null) {
+                                officeTopic.setText(R.string.guide_posts_detail)
+                            } else {
+                                officeBanner.bindTopic(featured, officeTopic)
+                            }
                         }
                     }
                 }
                 model.uiState.collect { state ->
-                    binding.header.today.text = dateFormat.format(state.date).uppercase(locale)
-                    binding.header.greeting.setText(
-                        when (state.greeting) {
-                            Greeting.MORNING -> R.string.home_morning
-                            Greeting.AFTERNOON -> R.string.home_afternoon
-                            Greeting.EVENING -> R.string.home_evening
-                        },
-                    )
+                    val date = dateFormat.format(state.date)
+                    binding.header.today.text = date.uppercase(locale)
+                    val greeting = when (state.greeting) {
+                        Greeting.MORNING -> R.string.home_morning
+                        Greeting.AFTERNOON -> R.string.home_afternoon
+                        Greeting.EVENING -> R.string.home_evening
+                    }
+                    binding.header.greeting.setText(greeting)
                 }
             }
         }

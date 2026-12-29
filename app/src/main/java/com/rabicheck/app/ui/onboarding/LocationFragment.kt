@@ -27,13 +27,15 @@ import kotlinx.coroutines.launch
 
 class LocationFragment : Fragment(R.layout.fragment_location) {
     private val model by viewModels<LocationViewModel> {
-        val lookup = DeviceTownLookup(requireContext().applicationContext, townRepository())
+        val appContext = requireContext().applicationContext
+        val lookup = DeviceTownLookup(appContext, townRepository())
         viewModelFactory { initializer { LocationViewModel(lookup::find) } }
     }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) model.locate() else model.reset(denied = true)
     }
 
+    // Prepare town selection
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentLocationBinding.bind(view)
         binding.root.applyOnboardingInsets()
@@ -61,31 +63,32 @@ class LocationFragment : Fragment(R.layout.fragment_location) {
         binding.up.setOnClickListener { findNavController().popBackStack() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.uiState.collect { binding.render(it) }
+                model.uiState.collect { state -> binding.render(state) }
             }
         }
     }
 
+    // Stop location search
     override fun onStop() {
         if (model.uiState.value == LocationState.Finding) model.reset()
         super.onStop()
     }
 
+    // Show location result
     private fun FragmentLocationBinding.render(state: LocationState) {
         allowLocation.isEnabled = state != LocationState.Finding
         locationStatus.isVisible = state != LocationState.Idle
-        locationStatus.setText(
-            when (state) {
-                LocationState.Idle -> return
-                LocationState.Finding -> R.string.location_finding
-                LocationState.Denied -> R.string.location_denied
-                LocationState.Unavailable -> R.string.location_failed
-                is LocationState.Located -> {
-                    TownPreferences(requireContext()).selected = state.town
-                    selectedTown.text = state.town.name
-                    R.string.location_detected
-                }
-            },
-        )
+        val message = when (state) {
+            LocationState.Idle -> return
+            LocationState.Finding -> R.string.location_finding
+            LocationState.Denied -> R.string.location_denied
+            LocationState.Unavailable -> R.string.location_failed
+            is LocationState.Located -> {
+                TownPreferences(requireContext()).selected = state.town
+                selectedTown.text = state.town.name
+                R.string.location_detected
+            }
+        }
+        locationStatus.setText(message)
     }
 }

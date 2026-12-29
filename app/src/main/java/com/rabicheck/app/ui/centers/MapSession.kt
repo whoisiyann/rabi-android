@@ -7,11 +7,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal interface StreetMap {
+    // Start loading map
     fun load(onLoaded: () -> Unit, onError: () -> Unit)
+    // Close street map
     fun close()
 }
 
-// A disconnected renderer may reject one lifecycle call. Still release the other resources.
+// Continue cleanup after failures
 internal fun releaseMap(vararg steps: () -> Unit) {
     for (step in steps) {
         try {
@@ -22,7 +24,7 @@ internal fun releaseMap(vararg steps: () -> Unit) {
     }
 }
 
-// Each attempt owns its callbacks. A late tile from a discarded map cannot reveal its replacement.
+// Isolate map loading attempts
 internal suspend fun runMapSession(
     online: Flow<Boolean>,
     create: () -> StreetMap?,
@@ -41,7 +43,8 @@ internal suspend fun runMapSession(
                     failed.complete(Unit)
                 },
             )
-            if (withTimeoutOrNull(12_000) { loaded.await() } == true && !failed.isCompleted) {
+            val ready = withTimeoutOrNull(12_000) { loaded.await() }
+            if (ready == true && !failed.isCompleted) {
                 showStreetMap(true)
                 failed.await()
             }

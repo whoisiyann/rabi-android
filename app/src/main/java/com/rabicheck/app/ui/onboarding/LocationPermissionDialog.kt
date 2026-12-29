@@ -12,8 +12,10 @@ import com.rabicheck.app.R
 import com.rabicheck.app.databinding.DialogLocationPermissionBinding
 
 class LocationPermissionDialog : DialogFragment(R.layout.dialog_location_permission) {
+    // Choose dialog theme
     override fun getTheme() = R.style.Theme_Rabi_LocationOverlay
 
+    // Show permission options
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogLocationPermissionBinding.bind(view)
         if (arguments?.getBoolean(SEARCH_AREA) == true) {
@@ -25,18 +27,23 @@ class LocationPermissionDialog : DialogFragment(R.layout.dialog_location_permiss
         binding.deny.setOnClickListener { answer(false) }
         binding.backdrop.setOnClickListener { dismiss() }
         ViewCompat.setOnApplyWindowInsetsListener(view) { root, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val edges = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            val bars = insets.getInsets(edges)
             val vertical = maxOf(bars.top, bars.bottom)
             root.updatePadding(bars.left, vertical, bars.right, vertical)
             insets
         }
     }
 
+    // Return permission choice
     private fun answer(granted: Boolean) {
-        parentFragmentManager.setFragmentResult(REQUEST, Bundle().apply { putBoolean("allow", granted) })
+        val result = Bundle()
+        result.putBoolean("allow", granted)
+        parentFragmentManager.setFragmentResult(REQUEST, result)
         dismiss()
     }
 
+    // Size permission dialog
     override fun onStart() {
         super.onStart()
         val window = requireNotNull(requireDialog().window)
@@ -50,8 +57,13 @@ class LocationPermissionDialog : DialogFragment(R.layout.dialog_location_permiss
         const val REQUEST = "locationPermission"
         private const val SEARCH_AREA = "searchArea"
 
-        fun forSearchArea() = LocationPermissionDialog().apply {
-            arguments = Bundle().apply { putBoolean(SEARCH_AREA, true) }
+        // Request search area permission
+        fun forSearchArea(): LocationPermissionDialog {
+            val dialog = LocationPermissionDialog()
+            val options = Bundle()
+            options.putBoolean(SEARCH_AREA, true)
+            dialog.arguments = options
+            return dialog
         }
     }
 }

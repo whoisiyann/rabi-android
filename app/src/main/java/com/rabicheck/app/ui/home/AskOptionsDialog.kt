@@ -14,11 +14,14 @@ import com.rabicheck.app.ui.onboarding.openRabiesSource
 class AskOptionsDialog : BottomSheetDialogFragment(R.layout.dialog_ask_options) {
     private var moreExamples = false
 
+    // Expand options panel
     override fun onStart() {
         super.onStart()
-        (requireDialog() as BottomSheetDialog).behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        val sheet = requireDialog() as BottomSheetDialog
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
+    // Prepare question options
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         moreExamples = savedInstanceState?.getBoolean(MORE) == true
         val about = requireArguments().getBoolean(ABOUT)
@@ -44,11 +47,13 @@ class AskOptionsDialog : BottomSheetDialogFragment(R.layout.dialog_ask_options) 
         }
     }
 
+    // Save example selection
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(MORE, moreExamples)
     }
 
+    // Show sample questions
     private fun DialogAskOptionsBinding.showPrompts() {
         more.setText(if (moreExamples) R.string.ask_initial else R.string.ask_more)
         prompts.removeAllViews()
@@ -60,8 +65,11 @@ class AskOptionsDialog : BottomSheetDialogFragment(R.layout.dialog_ask_options) 
         }
     }
 
+    // Return selected question
     private fun insertPrompt(text: String?) {
-        parentFragmentManager.setFragmentResult(PROMPT, Bundle().apply { putString(PROMPT, text) })
+        val result = Bundle()
+        result.putString(PROMPT, text)
+        parentFragmentManager.setFragmentResult(PROMPT, result)
         dismiss()
     }
 

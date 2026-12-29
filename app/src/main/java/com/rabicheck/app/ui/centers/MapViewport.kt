@@ -5,16 +5,19 @@ import com.rabicheck.app.data.model.Pangasinan
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+// Check province zoom
 internal fun isProvinceOverview(zoom: Double, minimum: Double) = zoom <= minimum + 0.001
 
 internal data class PinGroup(val x: Int, val y: Int, val ids: MutableList<String>)
 
-// Reserve at least one touch target outside the map for dragging the parent list.
+// Leave room for scrolling
 internal fun streetMapHeight(preferred: Int, available: Int, header: Int, target: Int): Int {
     val belowHeader = maxOf(available - header, 3 * target)
-    return minOf(preferred, belowHeader, maxOf(target, available - target))
+    val scrollLimit = maxOf(target, available - target)
+    return minOf(preferred, belowHeader, scrollLimit)
 }
 
+// Group overlapping pins
 internal fun groupPins(
     pins: Map<String, ClinicPoint>,
     target: Int,
@@ -26,14 +29,19 @@ internal fun groupPins(
     for ((id, point) in pins) {
         val (x, y) = project(point)
         if (x !in 0 until width || y !in 0 until height) continue
-        val overlap = groups.find { abs(it.x - x) < target && abs(it.y - y) < target }
-        if (overlap == null) groups += PinGroup(x, y, mutableListOf(id))
-        else overlap.ids += id
+        val overlap = groups.find { group ->
+            abs(group.x - x) < target && abs(group.y - y) < target
+        }
+        if (overlap == null) {
+            groups.add(PinGroup(x, y, mutableListOf(id)))
+        } else {
+            overlap.ids.add(id)
+        }
     }
     return groups
 }
 
-// A local equirectangular overview. At 16°N one longitude degree is about 0.961 latitude degrees.
+// Scale longitude for Pangasinan
 internal class MapViewport private constructor(
     private val width: Int,
     private val height: Int,
@@ -41,24 +49,35 @@ internal class MapViewport private constructor(
     private val center: ClinicPoint,
     private val scale: Double,
 ) {
-    fun x(longitude: Double) = (width / 2.0 + (longitude - center.longitude) * scale * ASPECT).roundToInt()
-    fun y(latitude: Double) = (height / 2.0 - (latitude - center.latitude) * scale).roundToInt()
+    // Get horizontal position
+    fun x(longitude: Double): Int {
+        val offset = (longitude - center.longitude) * scale * ASPECT
+        return (width / 2.0 + offset).roundToInt()
+    }
 
+    // Get vertical position
+    fun y(latitude: Double): Int {
+        val offset = (latitude - center.latitude) * scale
+        return (height / 2.0 - offset).roundToInt()
+    }
+
+    // Get map latitude
     fun latitude(y: Float) = center.latitude - (y - height / 2.0) / scale
 
-    fun groups(pins: Map<String, ClinicPoint>) = groupPins(pins, target) {
-        x(it.longitude) to y(it.latitude)
+    // Group clinic pins
+    fun groups(pins: Map<String, ClinicPoint>) = groupPins(pins, target) { point ->
+        x(point.longitude) to y(point.latitude)
     }
 
     companion object {
         private const val ASPECT = 0.961
 
+        // Fit province within map
         fun province(width: Int, height: Int, target: Int): MapViewport = with(Pangasinan) {
             val center = ClinicPoint((north + south) / 2, (east + west) / 2)
-            val scale = minOf(
-                (width - target).coerceAtLeast(1) / ((east - west) * ASPECT),
-                (height - target).coerceAtLeast(1) / (north - south),
-            )
+            val horizontalScale = (width - target).coerceAtLeast(1) / ((east - west) * ASPECT)
+            val verticalScale = (height - target).coerceAtLeast(1) / (north - south)
+            val scale = minOf(horizontalScale, verticalScale)
             MapViewport(width, height, target, center, scale)
         }
     }

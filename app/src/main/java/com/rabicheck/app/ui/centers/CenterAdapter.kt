@@ -16,10 +16,15 @@ import com.rabicheck.app.viewmodel.centers.CenterRow
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-// Keep the search field and its input connection intact while the rows change.
+// Keep search field active
 internal class DirectorySection(private val view: View) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    // Count one section
     override fun getItemCount() = 1
+
+    // Reuse section view
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = object : RecyclerView.ViewHolder(view) {}
+
+    // Keep existing section
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 }
 
@@ -28,33 +33,46 @@ internal class CenterAdapter(private val select: (String) -> Unit) :
 
     internal class Holder(val binding: ItemCenterBinding) : RecyclerView.ViewHolder(binding.root)
 
+    // Create clinic card
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemCenterBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         ViewCompat.setAccessibilityHeading(binding.clinicName, true)
         return Holder(binding)
     }
 
+    // Show clinic details
     override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
         val (center, status, expanded) = getItem(position)
         val context = root.context
         val locale = root.resources.configuration.locales[0]
         val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withLocale(locale).withZone(Center.MANILA)
+            .withLocale(locale)
+            .withZone(Center.MANILA)
         clinicName.text = center.name
         clinicArea.text = context.getString(R.string.center_area, center.town.name, center.type.name)
-        clinicHours.setText(when (status.open) {
+        val hoursLabel = when (status.open) {
             true -> R.string.center_open
             false -> R.string.center_closed
             null -> R.string.center_hours_unknown
-        })
-        clinicVaccine.setText(when (status.report?.status) {
+        }
+        clinicHours.setText(hoursLabel)
+
+        val report = status.report
+        val vaccineLabel = when (report?.status) {
             VaccineStatus.AVAILABLE -> R.string.center_vaccine_available
             VaccineStatus.LIMITED -> R.string.center_vaccine_limited
             VaccineStatus.OUT_OF_STOCK -> R.string.center_vaccine_out
             else -> R.string.center_vaccine_unknown
-        })
-        clinicReport.isVisible = status.report != null
-        clinicReport.text = status.report?.let { context.getString(R.string.center_report, date.format(it.reportedAt)) }
+        }
+        clinicVaccine.setText(vaccineLabel)
+        clinicReport.isVisible = report != null
+        clinicReport.text = if (report == null) {
+            null
+        } else {
+            val reportDate = date.format(report.reportedAt)
+            context.getString(R.string.center_report, reportDate)
+        }
+
         clinicAddress.isVisible = expanded
         clinicAddress.text = center.address
         clinicVerified.isVisible = expanded
@@ -65,7 +83,10 @@ internal class CenterAdapter(private val select: (String) -> Unit) :
     }
 
     private object Diff : DiffUtil.ItemCallback<CenterRow>() {
+        // Compare clinic IDs
         override fun areItemsTheSame(oldItem: CenterRow, newItem: CenterRow) = oldItem.center.id == newItem.center.id
+
+        // Compare clinic details
         override fun areContentsTheSame(oldItem: CenterRow, newItem: CenterRow) = oldItem == newItem
     }
 }

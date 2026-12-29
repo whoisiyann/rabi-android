@@ -34,20 +34,27 @@ private val provinceBounds by lazy {
     with(Pangasinan) { LatLngBounds.from(north, east, south, west) }
 }
 
-internal fun clinicMapOptions(context: Context): MapLibreMapOptions =
-    MapLibreMapOptions.createFromAttributes(context)
-        .camera(CameraPosition.Builder().target(provinceBounds.center).zoom(8.0).build())
+// Configure street map
+internal fun clinicMapOptions(context: Context): MapLibreMapOptions {
+    val options = MapLibreMapOptions.createFromAttributes(context)
+    val camera = CameraPosition.Builder()
+        .target(provinceBounds.center)
+        .zoom(8.0)
+        .build()
+    return options.camera(camera)
         .textureMode(true)
         .setPrefetchZoomDelta(0)
         .maxZoomPreference(18.0)
         .logoEnabled(false)
-        .attributionEnabled(false) // The accessible OSM credit has its own row below the map.
+        .attributionEnabled(false) // Show credit separately
         .compassEnabled(false)
         .rotateGesturesEnabled(false)
         .tiltGesturesEnabled(false)
         .scrollGesturesEnabled(true)
         .zoomGesturesEnabled(true)
+}
 
+// Convert map coordinates
 private fun ClinicPoint.position() = LatLng(latitude, longitude)
 
 internal class MapLibreClinicMap(
@@ -60,6 +67,7 @@ internal class MapLibreClinicMap(
     private val overlay = object : FrameLayout(context) {
         init { layoutDirection = View.LAYOUT_DIRECTION_LTR }
 
+        // Draw province overview
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             view.clinicMap.drawOverview(canvas)
@@ -74,9 +82,16 @@ internal class MapLibreClinicMap(
     private var started = false
     private var created = false
 
+    // Load street map
     override fun load(onLoaded: () -> Unit, onError: () -> Unit) {
-        // Never destroy the native renderer inside one of its own callbacks.
-        fun fail() { surface.post { if (!closed) onError() } }
+        // Report errors after callbacks
+        fun fail() {
+            surface.post {
+                if (!closed) onError()
+            }
+        }
+
+        // Handle map errors
         fun guarded(action: () -> Unit) {
             if (closed) return
             try {
@@ -87,6 +102,36 @@ internal class MapLibreClinicMap(
                 fail()
             }
         }
+        // Set up map controls
+        fun configureMap(map: MapLibreMap) {
+            map.setLatLngBoundsForCameraTarget(provinceBounds)
+            fitProvince(map)
+            surface.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                val widthChanged = right - left != oldRight - oldLeft
+                val heightChanged = bottom - top != oldBottom - oldTop
+                if (widthChanged || heightChanged) {
+                    guarded { fitProvince(map) }
+                }
+            }
+            view.mapRecenter.setOnClickListener {
+                guarded {
+                    val camera = CameraUpdateFactory.newCameraPosition(overview)
+                    map.animateCamera(camera, 300)
+                }
+            }
+            map.addOnCameraMoveStartedListener { overlay.visibility = View.INVISIBLE }
+            map.addOnCameraIdleListener { guarded { settle(map) } }
+            scope.launch {
+                state.collect { current ->
+                    guarded { render(map, current.pins, current.selectedId) }
+                }
+            }
+            val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val dark = mode == Configuration.UI_MODE_NIGHT_YES
+            val style = Style.Builder().fromJson(osmStyle(dark))
+            map.setStyle(style) { guarded { drawPins(map) } }
+        }
+
         guarded {
             view.streetMap.addView(surface, 0)
             view.streetMap.addView(overlay, 1)
@@ -94,7 +139,7 @@ internal class MapLibreClinicMap(
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, OSM_COPYRIGHT.toUri()))
                 } catch (_: ActivityNotFoundException) {
-                    // The credit remains visible on devices without a browser.
+                    // Keep credit visible
                 }
             }
             val ready = TileReadiness()
@@ -109,7 +154,11 @@ internal class MapLibreClinicMap(
                 }
             }
             surface.addOnDidFinishRenderingFrameListener { fully, _, _ ->
-                if (ready.frame(fully)) surface.post { if (!closed) onLoaded() }
+                if (ready.frame(fully)) {
+                    surface.post {
+                        if (!closed) onLoaded()
+                    }
+                }
             }
             surface.onCreate(null)
             created = true
@@ -119,50 +168,34 @@ internal class MapLibreClinicMap(
             resumed = true
             surface.getMapAsync { map ->
                 surface.doOnLayout {
-                    guarded {
-                        map.setLatLngBoundsForCameraTarget(provinceBounds)
-                        fitProvince(map)
-                        surface.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
-                            if (r - l != oldR - oldL || b - t != oldB - oldT) guarded { fitProvince(map) }
-                        }
-                        view.mapRecenter.setOnClickListener {
-                            guarded { map.animateCamera(CameraUpdateFactory.newCameraPosition(overview), 300) }
-                        }
-                        map.addOnCameraMoveStartedListener { overlay.visibility = View.INVISIBLE }
-                        map.addOnCameraIdleListener { guarded { settle(map) } }
-                        scope.launch {
-                            state.collect { current ->
-                                guarded { render(map, current.pins, current.selectedId) }
-                            }
-                        }
-                        val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                        map.setStyle(Style.Builder().fromJson(osmStyle(mode == Configuration.UI_MODE_NIGHT_YES))) {
-                            guarded { drawPins(map) }
-                        }
-                    }
+                    guarded { configureMap(map) }
                 }
             }
         }
     }
 
+    // Fit entire province
     private fun fitProvince(map: MapLibreMap) {
-        // Release the previous floor before measuring a smaller viewport.
+        // Reset minimum zoom
         map.setMinZoomPreference(0.0)
         val inset = minOf(target / 2, surface.height / 4, surface.width / 4)
-        overview = checkNotNull(map.getCameraForLatLngBounds(provinceBounds, IntArray(4) { inset }))
+        val padding = IntArray(4) { inset }
+        overview = checkNotNull(map.getCameraForLatLngBounds(provinceBounds, padding))
         map.setMinZoomPreference(overview.zoom)
         map.moveCamera(CameraUpdateFactory.newCameraPosition(overview))
     }
 
+    // Adjust map position
     private fun settle(map: MapLibreMap) {
         val camera = map.cameraPosition
         val center = checkNotNull(camera.target)
         val limit = if (isProvinceOverview(camera.zoom, overview.zoom)) {
             checkNotNull(overview.target)
         } else {
-            Pangasinan.focus(ClinicPoint(center.latitude, center.longitude)).position()
+            val focus = ClinicPoint(center.latitude, center.longitude)
+            Pangasinan.focus(focus).position()
         }
-        // Allow for projection round-off when landing on a coastline.
+        // Ignore tiny rounding differences
         if (abs(center.latitude - limit.latitude) > 0.000001 ||
             abs(center.longitude - limit.longitude) > 0.000001) {
             map.moveCamera(CameraUpdateFactory.newLatLng(limit))
@@ -170,6 +203,7 @@ internal class MapLibreClinicMap(
         drawPins(map)
     }
 
+    // Update visible clinics
     private fun render(map: MapLibreMap, pins: List<Center>, selectedId: String?) {
         val next = pins.associateBy { it.id }
         if (next == clinics && selectedId == selected) return
@@ -178,20 +212,24 @@ internal class MapLibreClinicMap(
         drawPins(map)
     }
 
+    // Draw clinic pins
     private fun drawPins(map: MapLibreMap) {
         val projection = map.projection
-        val points = clinics.mapValues { checkNotNull(it.value.point) }
-        val groups = groupPins(points, target, surface.width, surface.height) {
-            val pixel = projection.toScreenLocation(it.position())
+        val points = clinics.mapValues { entry -> checkNotNull(entry.value.point) }
+        val groups = groupPins(points, target, surface.width, surface.height) { point ->
+            val pixel = projection.toScreenLocation(point.position())
             pixel.x.roundToInt() to pixel.y.roundToInt()
         }
         overlay.setWillNotDraw(!isProvinceOverview(map.cameraPosition.zoom, overview.zoom))
         overlay.invalidate()
         overlay.removeAllViews()
-        groups.forEach { view.clinicMap.addPin(overlay, it, clinics, selected) }
+        for (group in groups) {
+            view.clinicMap.addPin(overlay, group, clinics, selected)
+        }
         overlay.visibility = View.VISIBLE
     }
 
+    // Release map resources
     override fun close() {
         closed = true
         scope.cancel()

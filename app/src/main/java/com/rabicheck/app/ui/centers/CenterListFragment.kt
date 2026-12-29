@@ -48,6 +48,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
     internal var streetMaps = osmStreetMaps
 
+    // Prepare clinic directory
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentCenterListBinding.bind(view)
         binding.root.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
@@ -87,12 +88,22 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 model.state.collect { state ->
                     if (back.isEnabled != state.mapMode) {
                         back.isEnabled = state.mapMode
-                        val inner = if (state.mapMode) gutter else 0
-                        list.updatePadding(left = gutter - inner, right = gutter - inner)
-                        header.root.updatePadding(left = inner, right = inner,
-                            bottom = ((if (state.mapMode) 8 else 14) * resources.displayMetrics.density).roundToInt())
-                        sections.removeAdapter(if (state.mapMode) results else mapSection)
-                        sections.addAdapter(if (state.mapMode) mapSection else results)
+                        val headerPadding = if (state.mapMode) gutter else 0
+                        val listPadding = gutter - headerPadding
+                        list.updatePadding(left = listPadding, right = listPadding)
+                        val bottomDp = if (state.mapMode) 8 else 14
+                        header.root.updatePadding(
+                            left = headerPadding,
+                            right = headerPadding,
+                            bottom = (bottomDp * resources.displayMetrics.density).roundToInt(),
+                        )
+                        if (state.mapMode) {
+                            sections.removeAdapter(results)
+                            sections.addAdapter(mapSection)
+                        } else {
+                            sections.removeAdapter(mapSection)
+                            sections.addAdapter(results)
+                        }
                         list.scrollToPosition(0)
                     }
                     header.render(state)
@@ -104,6 +115,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
+    // Set up filters
     private fun ViewCenterHeaderBinding.bindFilters() {
         ViewCompat.setAccessibilityHeading(centerHeading, true)
         val config = resources.configuration
@@ -155,11 +167,13 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             if (model.state.value.mapMode) confirmMapSearch()
             else {
                 centerQuery.requestFocus()
-                WindowCompat.getInsetsController(requireActivity().window, centerQuery).show(WindowInsetsCompat.Type.ime())
+                val keyboard = WindowCompat.getInsetsController(requireActivity().window, centerQuery)
+                keyboard.show(WindowInsetsCompat.Type.ime())
             }
         }
     }
 
+    // Confirm map search
     private fun confirmMapSearch() {
         MaterialAlertDialogBuilder(requireContext())
             .setMessage(R.string.center_map_info)
@@ -168,11 +182,14 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             .show()
     }
 
+    // Hide search keyboard
     private fun ViewCenterHeaderBinding.closeKeyboard() {
-        WindowCompat.getInsetsController(requireActivity().window, centerQuery).hide(WindowInsetsCompat.Type.ime())
+        val keyboard = WindowCompat.getInsetsController(requireActivity().window, centerQuery)
+        keyboard.hide(WindowInsetsCompat.Type.ime())
         centerQuery.clearFocus()
     }
 
+    // Show active filters
     private fun ViewCenterHeaderBinding.render(state: CenterListState) {
         centerListMode.isSelected = !state.mapMode
         centerMap.isSelected = state.mapMode
@@ -189,11 +206,12 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         staleNotice.isVisible = !state.mapMode && state.stale && state.rows.isNotEmpty()
     }
 
+    // Connect map controls
     private fun ViewCenterMapBinding.bindMap(list: RecyclerView, header: View) {
         clinicMap.limitHeight = { preferred, target ->
             val available = list.height - list.paddingTop - list.paddingBottom
             if (available > 0) {
-                // Reserve one touch row for the OSM credit below the live map.
+                // Reserve map credit space
                 streetMapHeight(preferred, available, header.height + target, target)
             } else preferred
         }
@@ -204,23 +222,18 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                model.state.map { it.mapMode }.distinctUntilChanged().collectLatest { active ->
+                val mapMode = model.state.map { state -> state.mapMode }
+                mapMode.distinctUntilChanged().collectLatest { active ->
                     if (!active) return@collectLatest
                     retry.collectLatest {
-                        runMapSession(streetMaps.network(root.context), {
-                            streetMaps.create(this@bindMap, model.state)
-                        }) { live ->
-                            // Keep the measured height when the SDK takes over.
-                            clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
-                            list.clipToPadding = live
-                            streetMap.interactive = live
-                            osmCredit.isVisible = live
-                        }
+                        startStreetMap(list)
                     }
                 }
             }
         }
         mapClear.setOnClickListener { model.clear() }
+
+        // Select clinic pin
         fun choose(id: String) {
             model.selectPin(id)
             root.doOnPreDraw {
@@ -235,19 +248,36 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             if (choices.size == 1) {
                 choose(choices.single().id)
             } else {
-                val counts = choices.groupingBy { it.name }.eachCount()
-                val labels = choices.map {
-                    if (counts[it.name] == 1) it.name else getString(R.string.center_area, it.address, it.name)
+                val counts = choices.groupingBy { clinic -> clinic.name }.eachCount()
+                val labels = choices.map { clinic ->
+                    if (counts[clinic.name] == 1) {
+                        clinic.name
+                    } else {
+                        getString(R.string.center_area, clinic.address, clinic.name)
+                    }
                 }
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.map_group)
-                    .setItems(labels.toTypedArray()) { _, i -> choose(choices[i].id) }
+                    .setItems(labels.toTypedArray()) { _, index -> choose(choices[index].id) }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
             }
         }
     }
 
+    // Start street map
+    private suspend fun ViewCenterMapBinding.startStreetMap(list: RecyclerView) {
+        val connection = streetMaps.network(root.context)
+        runMapSession(connection, create = { streetMaps.create(this, model.state) }) { live ->
+            // Keep map height
+            clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
+            list.clipToPadding = live
+            streetMap.interactive = live
+            osmCredit.isVisible = live
+        }
+    }
+
+    // Update clinic map
     private fun ViewCenterMapBinding.render(state: CenterListState) {
         val pins = state.pins
         val selected = pins.find { it.id == state.selectedId }
@@ -262,8 +292,13 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             pins.isEmpty() -> R.string.map_no_points to R.string.map_no_points_body
             else -> R.string.map_tap to R.string.map_note
         }
-        mapTitle.text = selected?.name ?: getString(message.first)
-        mapBody.text = selected?.address ?: getString(message.second)
+        if (selected == null) {
+            mapTitle.text = getString(message.first)
+            mapBody.text = getString(message.second)
+        } else {
+            mapTitle.text = selected.name
+            mapBody.text = selected.address
+        }
         mapMissing.isVisible = pins.isNotEmpty() && pins.size < state.rows.size
         mapList.isVisible = selected != null || pins.isEmpty()
         mapClear.isVisible = state.query.isNotEmpty() || state.town != null || state.openOnly || state.type != null
@@ -271,6 +306,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         mapRefresh.setText(if (state.failed) R.string.town_retry else R.string.posts_refresh)
     }
 
+    // Show directory status
     private fun ViewCenterStateBinding.render(state: CenterListState) {
         val empty = state.rows.isEmpty()
         stateIcon.isVisible = empty && !state.loading
@@ -278,19 +314,21 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         stateProgress.isVisible = state.loading
         stateTitle.isVisible = empty
         stateBody.isVisible = (empty && !state.loading) || state.stale
-        stateTitle.setText(when {
+        val title = when {
             state.loading -> R.string.center_loading
             state.stale -> R.string.center_stale
             state.failed -> R.string.center_unavailable
             state.noMatches -> R.string.center_no_matches
             else -> R.string.center_empty
-        })
-        stateBody.setText(when {
+        }
+        stateTitle.setText(title)
+        val detail = when {
             state.stale -> R.string.center_stale_body
             state.failed -> R.string.center_offline_body
             state.noMatches -> R.string.center_no_matches_body
             else -> R.string.center_empty_body
-        })
+        }
+        stateBody.setText(detail)
         centerRetry.isVisible = !state.loading
         centerRetry.setText(if (state.failed) R.string.town_retry else R.string.posts_refresh)
     }

@@ -26,31 +26,36 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+// Open selected topic
 internal fun Fragment.openGuideTopic(topic: String, id: String? = null) {
-    openScreen(R.id.guide_topic, Bundle().apply {
-        putString("topic", topic)
-        putString("guideId", id)
-    })
+    val options = Bundle()
+    options.putString("topic", topic)
+    options.putString("guideId", id)
+    openScreen(R.id.guide_topic, options)
 }
 
 class GuideTopicFragment : Fragment(R.layout.fragment_guide_topic) {
     private val model by activityViewModels<PostsViewModel>()
     private var preview = false
 
+    // Restore preview choice
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         preview = BuildConfig.DEBUG && savedInstanceState?.getBoolean("preview") == true
     }
 
+    // Save preview choice
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("preview", preview)
     }
 
+    // Prepare topic reader
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentGuideTopicBinding.bind(view)
-        val topic = requireNotNull(requireArguments().getString("topic"))
-        val guideId = requireArguments().getString("guideId")
+        val options = requireArguments()
+        val topic = requireNotNull(options.getString("topic"))
+        val guideId = options.getString("guideId")
         val attempts = MutableStateFlow(0)
         with(binding) {
             root.applyOnboardingInsets()
@@ -74,8 +79,10 @@ class GuideTopicFragment : Fragment(R.layout.fragment_guide_topic) {
                     if (preview) {
                         binding.showPreview(topic, ::openRabiesSource)
                     } else {
-                        model.reader(postsLanguage(), topic, guideId).collect { state ->
-                            binding.renderTopic(topic, guideId == null, state, ::openLink)
+                        val reader = model.reader(postsLanguage(), topic, guideId)
+                        val standalone = guideId == null
+                        reader.collect { state ->
+                            binding.renderTopic(topic, standalone, state, ::openLink)
                         }
                     }
                 }

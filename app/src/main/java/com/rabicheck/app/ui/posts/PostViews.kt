@@ -15,8 +15,11 @@ import com.rabicheck.app.data.model.HealthSource
 import com.rabicheck.app.databinding.ViewPostSourceBinding
 import com.rabicheck.app.databinding.ViewPostTopicBinding
 
-internal fun Fragment.postsLanguage(): String =
-    if (resources.configuration.locales[0].language in listOf("fil", "tl")) "fil" else "en"
+// Choose post language
+internal fun Fragment.postsLanguage(): String {
+    val language = resources.configuration.locales[0].language
+    return if (language == "fil" || language == "tl") "fil" else "en"
+}
 
 private enum class Topic(
     @StringRes val label: Int,
@@ -36,8 +39,10 @@ private enum class Topic(
         R.color.rabi_soft, R.color.rabi_brown),
 }
 
+// Display post topic
 internal fun ViewPostTopicBinding.bindTopic(post: HealthPost, label: TextView, action: TextView? = null) {
-    val topic = Topic.entries.firstOrNull { it.name == post.topic } ?: Topic.OTHER
+    val matchingTopic = Topic.entries.firstOrNull { option -> option.name == post.topic }
+    val topic = matchingTopic ?: Topic.OTHER
     label.setText(topic.label)
     action?.setText(topic.action)
     root.isVisible = true
@@ -49,6 +54,7 @@ internal fun ViewPostTopicBinding.bindTopic(post: HealthPost, label: TextView, a
     icon.imageTintList = ColorStateList.valueOf(root.context.getColor(topic.tint))
 }
 
+// Show source links
 internal fun LinearLayout.showSources(sources: List<HealthSource>, openLink: (String) -> Unit) {
     val inflater = LayoutInflater.from(context)
     removeAllViews()

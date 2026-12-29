@@ -13,6 +13,7 @@ import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentFirstAidBinding
 
 class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
+    // Prepare first aid
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentFirstAidBinding.bind(view)
         binding.root.applyOnboardingInsets()
@@ -24,6 +25,7 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
     }
 }
 
+// Search for bite clinics
 internal fun Fragment.openBiteCenterMap() {
     openLink(
         "https://www.google.com/maps/search/?api=1" +
@@ -31,13 +33,16 @@ internal fun Fragment.openBiteCenterMap() {
     )
 }
 
+// Open rabies information
 internal fun Fragment.openRabiesSource() {
     openLink("https://www.who.int/news-room/fact-sheets/detail/rabies")
 }
 
+// Open external link
 internal fun Fragment.openLink(url: String) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
     }

@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
+import com.rabicheck.app.data.model.GuideItem
 import com.rabicheck.app.data.model.HealthPost
 import com.rabicheck.app.databinding.DialogPostGuideBinding
 import com.rabicheck.app.ui.onboarding.openLink
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 class PostGuideDialog : DialogFragment() {
     private val model by activityViewModels<PostsViewModel>()
 
+    // Show linked guide
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val binding = DialogPostGuideBinding.inflate(layoutInflater)
         val args = requireArguments()
@@ -48,23 +50,12 @@ class PostGuideDialog : DialogFragment() {
                         }
                         binding.title.isVisible = true
                         binding.title.text = guide.title
-                        binding.body.text = buildSpannedString {
-                            guide.items.forEachIndexed { index, item ->
-                                if (index > 0) append("\n\n")
-                                val label = when (item.kind) {
-                                    "myth" -> R.string.posts_myth
-                                    "fact" -> R.string.posts_fact
-                                    "do" -> R.string.posts_do
-                                    "avoid" -> R.string.posts_avoid
-                                    else -> null
-                                }
-                                if (label != null) bold { append(getString(label)).append('\n') }
-                                append(item.instruction)
-                            }
-                        }
+                        binding.body.text = formatGuide(guide.items)
                         binding.sources.showSources(guide.sources, ::openLink)
-                        guide.expires?.let { expiry ->
-                            delay(Duration.between(Instant.now(), expiry).toMillis())
+                        val expiry = guide.expires
+                        if (expiry != null) {
+                            val remaining = Duration.between(Instant.now(), expiry)
+                            delay(remaining.toMillis())
                             binding.showMessage(R.string.posts_missing_guide)
                         }
                     } catch (_: IOException) {
@@ -80,6 +71,28 @@ class PostGuideDialog : DialogFragment() {
             .create()
     }
 
+    // Format guide instructions
+    private fun formatGuide(items: List<GuideItem>) = buildSpannedString {
+        for ((index, item) in items.withIndex()) {
+            if (index > 0) append("\n\n")
+            val label = when (item.kind) {
+                "myth" -> R.string.posts_myth
+                "fact" -> R.string.posts_fact
+                "do" -> R.string.posts_do
+                "avoid" -> R.string.posts_avoid
+                else -> null
+            }
+            if (label != null) {
+                bold {
+                    append(getString(label))
+                    append('\n')
+                }
+            }
+            append(item.instruction)
+        }
+    }
+
+    // Display guide status
     private fun DialogPostGuideBinding.showMessage(message: Int) {
         title.isVisible = false
         retry.isVisible = false
@@ -88,11 +101,14 @@ class PostGuideDialog : DialogFragment() {
     }
 
     companion object {
-        internal fun create(post: HealthPost) = PostGuideDialog().apply {
-            arguments = Bundle().apply {
-                putString("topic", post.topic)
-                putString("guide", post.guideId)
-            }
+        // Prepare guide dialog
+        internal fun create(post: HealthPost): PostGuideDialog {
+            val dialog = PostGuideDialog()
+            val options = Bundle()
+            options.putString("topic", post.topic)
+            options.putString("guide", post.guideId)
+            dialog.arguments = options
+            return dialog
         }
     }
 }

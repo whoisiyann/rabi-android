@@ -35,17 +35,21 @@ import kotlinx.coroutines.launch
 class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
     private val model by viewModels<QuickActionsViewModel>()
 
+    // Choose dialog theme
     override fun getTheme() = R.style.Theme_Rabi_QuickOverlay
 
+    // Size dialog window
     override fun onStart() {
         super.onStart()
-        requireDialog().window?.let { window ->
+        val window = requireDialog().window
+        if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
         ViewCompat.requestApplyInsets(requireView())
     }
 
+    // Connect quick actions
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogQuickActionsBinding.bind(view)
         if (savedInstanceState == null && arguments?.getBoolean("openEmergency") == true) {
@@ -58,7 +62,8 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
             menuPanel.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
             ViewCompat.setAccessibilityHeading(helpTitle, true)
             ViewCompat.setOnApplyWindowInsetsListener(helpPanel) { panel, insets ->
-                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                val edges = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                val bars = insets.getInsets(edges)
                 val vertical = maxOf(bars.top, bars.bottom)
                 panel.updatePadding(bars.left, vertical, bars.right, vertical)
                 insets
@@ -75,27 +80,33 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.panel.collectLatest { panel ->
                     binding.showPanel(panel)
-                    if (panel == QuickPanel.COUNTDOWN) {
-                        val spokenTime = MeasureFormat.getInstance(
-                            resources.configuration.locales[0], MeasureFormat.FormatWidth.WIDE,
-                        )
-                        model.countdownSeconds(SystemClock::elapsedRealtime).collect { remaining ->
-                            val minutes = remaining / 60
-                            val seconds = remaining % 60
-                            binding.countdown.text = getString(R.string.wash_time, minutes, seconds)
-                            binding.countdown.contentDescription = spokenTime.formatMeasures(
-                                Measure(minutes, MeasureUnit.MINUTE), Measure(seconds, MeasureUnit.SECOND),
-                            )
-                        }
-                    }
+                    if (panel == QuickPanel.COUNTDOWN) binding.showCountdown()
                 }
             }
         }
     }
 
+    // Show remaining wash time
+    private suspend fun DialogQuickActionsBinding.showCountdown() {
+        val locale = resources.configuration.locales[0]
+        val spokenTime = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.WIDE)
+        val timer = model.countdownSeconds(SystemClock::elapsedRealtime)
+        timer.collect { remaining ->
+            val minutes = remaining / 60
+            val seconds = remaining % 60
+            countdown.text = getString(R.string.wash_time, minutes, seconds)
+            countdown.contentDescription = spokenTime.formatMeasures(
+                Measure(minutes, MeasureUnit.MINUTE),
+                Measure(seconds, MeasureUnit.SECOND),
+            )
+        }
+    }
+
+    // Show selected panel
     private fun DialogQuickActionsBinding.showPanel(panel: QuickPanel) {
         val menu = panel == QuickPanel.MENU
-        root.setBackgroundColor(requireContext().getColor(if (menu) R.color.quick_scrim else R.color.help_scrim))
+        val background = if (menu) R.color.quick_scrim else R.color.help_scrim
+        root.setBackgroundColor(requireContext().getColor(background))
         menuPanel.isVisible = menu
         helpPanel.isVisible = !menu
         countdown.isVisible = panel == QuickPanel.COUNTDOWN
@@ -122,6 +133,7 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         }
     }
 
+    // Show help details
     private fun DialogQuickActionsBinding.showHelp(
         icon: Icon,
         @StringRes title: Int,
@@ -136,6 +148,7 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         helpCard.scrollTo(0, 0)
     }
 
+    // Prepare action button
     private fun ViewQuickActionBinding.bind(
         @StringRes label: Int,
         @StringRes detail: Int,
@@ -153,6 +166,7 @@ class QuickActionsDialog : DialogFragment(R.layout.dialog_quick_actions) {
         WASH(R.drawable.ic_rabi_droplet, R.color.rabi_ice, R.color.rabi_blue),
         PHONE(R.drawable.ic_rabi_phone, R.color.rabi_butter, R.color.rabi_ochre);
 
+        // Apply icon colors
         fun applyTo(view: ImageView) {
             view.setImageResource(image)
             view.backgroundTintList = ColorStateList.valueOf(view.context.getColor(fill))

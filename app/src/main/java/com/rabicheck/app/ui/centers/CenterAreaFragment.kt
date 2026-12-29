@@ -34,7 +34,11 @@ class CenterAreaFragment : Fragment(R.layout.fragment_center_area) {
     private val area by viewModels<LocationViewModel> {
         val lookup = DeviceTownLookup(requireContext().applicationContext, townRepository())
         viewModelFactory {
-            initializer { LocationViewModel(lookup::find).apply { chooseTown(centers.state.value.town) } }
+            initializer {
+                val selection = LocationViewModel(lookup::find)
+                selection.chooseTown(centers.state.value.town)
+                selection
+            }
         }
     }
 
@@ -42,13 +46,16 @@ class CenterAreaFragment : Fragment(R.layout.fragment_center_area) {
         if (allowed) area.locate() else area.reset(denied = true)
     }
 
+    // Check location permission
     private fun hasAccess() = ContextCompat.checkSelfPermission(
         requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION,
     ) == PackageManager.PERMISSION_GRANTED
 
+    // Prepare area selection
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // Android may restore this destination before Centers starts after process death.
-        centers.syncHome(TownPreferences(requireContext()).selected)
+        // Restore home town first
+        val savedTown = TownPreferences(requireContext()).selected
+        centers.syncHome(savedTown)
         val binding = FragmentCenterAreaBinding.bind(view)
         binding.root.applyOnboardingInsets()
         ViewCompat.setAccessibilityHeading(binding.areaTitle, true)
@@ -76,7 +83,9 @@ class CenterAreaFragment : Fragment(R.layout.fragment_center_area) {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { area.uiState.collect { binding.render(it) } }
+                launch {
+                    area.uiState.collect { state -> binding.render(state) }
+                }
                 area.selectedTown.collect { town ->
                     binding.areaTown.text = town?.name ?: getString(R.string.location_region)
                 }
@@ -84,15 +93,20 @@ class CenterAreaFragment : Fragment(R.layout.fragment_center_area) {
         }
     }
 
+    // Stop location search
     override fun onStop() {
         if (area.uiState.value == LocationState.Finding) area.reset()
         super.onStop()
     }
 
+    // Show location status
     private fun FragmentCenterAreaBinding.render(state: LocationState) {
         areaLocate.isEnabled = state != LocationState.Finding
         val (title, detail) = when (state) {
-            LocationState.Idle -> (if (hasAccess()) R.string.area_locate else R.string.area_off) to R.string.area_help
+            LocationState.Idle -> {
+                val label = if (hasAccess()) R.string.area_locate else R.string.area_off
+                label to R.string.area_help
+            }
             LocationState.Finding -> R.string.location_finding to R.string.area_help
             LocationState.Denied -> R.string.area_off to R.string.location_denied
             LocationState.Unavailable -> R.string.area_unavailable to R.string.location_failed

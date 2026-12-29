@@ -19,6 +19,7 @@ import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openScreen
 
 class GuideFragment : Fragment(R.layout.fragment_guide) {
+    // Prepare guide screen
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentGuideBinding.bind(view)
         with(binding) {
@@ -38,6 +39,7 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
         }
     }
 
+    // Connect guide topics
     private fun FragmentGuideBinding.bindTopics() {
         dos.bind(
             R.string.guide_dos, R.string.guide_dos_detail,
@@ -57,6 +59,7 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
         observation.root.setOnClickListener { unavailable() }
     }
 
+    // Show unavailable notice
     private fun FragmentGuideBinding.unavailable() {
         Snackbar.make(root, R.string.guide_unavailable, Snackbar.LENGTH_LONG)
             .setAnchorView(bottomNavigation.root)
@@ -64,6 +67,7 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
             .show()
     }
 
+    // Display guide option
     private fun ViewGuideRowBinding.bind(
         @StringRes label: Int,
         @StringRes caption: Int,
@@ -74,9 +78,11 @@ class GuideFragment : Fragment(R.layout.fragment_guide) {
     ) {
         title.setText(label)
         detail.setText(caption)
-        badge.backgroundTintList = ColorStateList.valueOf(root.context.getColor(fill))
+        val badgeColor = root.context.getColor(fill)
+        badge.backgroundTintList = ColorStateList.valueOf(badgeColor)
         icon.setImageResource(image)
-        icon.imageTintList = ColorStateList.valueOf(root.context.getColor(tint))
+        val iconColor = root.context.getColor(tint)
+        icon.imageTintList = ColorStateList.valueOf(iconColor)
         root.setOnClickListener { onClick() }
     }
 }

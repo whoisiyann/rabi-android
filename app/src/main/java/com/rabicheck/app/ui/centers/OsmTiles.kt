@@ -4,16 +4,19 @@ import com.rabicheck.app.data.model.Pangasinan
 
 internal const val OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright"
 
-// The exterior is a solid polygon with a hole for each land mass. MapLibre projects
-// the outline and the mask with the street tiles, including during a gesture.
+// Hide areas outside Pangasinan
+// Move outline with map
 private val exterior by lazy {
     val holes = Pangasinan.rings.joinToString { ring ->
-        ring.asReversed().joinToString(prefix = "[", postfix = "]") { "[${it.longitude},${it.latitude}]" }
+        val reversed = ring.asReversed()
+        reversed.joinToString(prefix = "[", postfix = "]") { point ->
+            "[${point.longitude},${point.latitude}]"
+        }
     }
     """{"type":"Polygon","coordinates":[[[80,-20],[160,-20],[160,55],[80,55],[80,-20]],$holes]}"""
 }
 
-// A local style avoids additional service dependencies. Only the displayed raster tiles are remote.
+// Style map tiles locally
 internal fun osmStyle(dark: Boolean): String {
     val water = if (dark) "#203F54" else "#CDE8F4"
     val edge = if (dark) "#E7C7A8" else "#885635"
@@ -48,13 +51,17 @@ internal fun osmStyle(dark: Boolean): String {
     """.trimIndent()
 }
 
-// A blank style can report a fully rendered frame before the first tile arrives.
+// Wait for first tile
 internal class TileReadiness {
     private var received = false
     private var shown = false
 
-    fun tileReady() { received = true }
+    // Mark tile received
+    fun tileReady() {
+        received = true
+    }
 
+    // Check map readiness
     fun frame(fullyRendered: Boolean): Boolean {
         if (!fullyRendered || !received || shown) return false
         shown = true

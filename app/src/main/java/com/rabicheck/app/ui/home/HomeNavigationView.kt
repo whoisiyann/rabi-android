@@ -28,6 +28,7 @@ import com.rabicheck.app.R
 import com.rabicheck.app.databinding.ViewHomeNavigationBinding
 import com.rabicheck.app.ui.onboarding.openScreen
 
+// Connect navigation buttons
 internal fun Fragment.bindHomeNavigation(
     navigation: ViewHomeNavigationBinding,
     content: ViewGroup,
@@ -37,13 +38,19 @@ internal fun Fragment.bindHomeNavigation(
     homeTab.isSelected = destination == R.id.home
     guideTab.isSelected = destination == R.id.guide || destination == R.id.health_posts
     centersTab.isSelected = destination == R.id.centers
-    centersTab.setOnClickListener {
-        if (it.isSelected) (content as? RecyclerView)?.scrollToPosition(0)
-        else openScreen(R.id.centers)
+    centersTab.setOnClickListener { tab ->
+        if (tab.isSelected) {
+            if (content is RecyclerView) content.scrollToPosition(0)
+        } else {
+            openScreen(R.id.centers)
+        }
     }
-    homeTab.setOnClickListener {
-        if (it.isSelected) (content as? NestedScrollView)?.smoothScrollTo(0, 0)
-        else findNavController().popBackStack(R.id.home, false)
+    homeTab.setOnClickListener { tab ->
+        if (tab.isSelected) {
+            if (content is NestedScrollView) content.smoothScrollTo(0, 0)
+        } else {
+            findNavController().popBackStack(R.id.home, false)
+        }
     }
     guideTab.setOnClickListener {
         when (destination) {
@@ -61,21 +68,24 @@ internal fun Fragment.bindHomeNavigation(
     quickActions.setOnClickListener { openScreen(R.id.quick_menu) }
 }
 
+// Return to guide
 internal fun Fragment.returnToGuide() {
     val nav = findNavController()
     if (!isResumed || nav.currentDestination?.id != R.id.health_posts) return
     if (nav.previousBackStackEntry?.destination?.id == R.id.guide) {
         nav.popBackStack()
     } else {
-        nav.navigate(R.id.guide, null, androidx.navigation.navOptions {
+        val options = navOptions {
             popUpTo(R.id.health_posts) { inclusive = true }
-        })
+        }
+        nav.navigate(R.id.guide, null, options)
     }
 }
 
 class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayout(context, attrs) {
     private var backdrop: Backdrop? = null
 
+    // Position navigation bar
     fun attachTo(content: ViewGroup) {
         forEach { it.outlineProvider = GlassOutline }
         val inset = content.paddingBottom
@@ -87,19 +97,22 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
         }
     }
 
-    // The gradient background has no usable shadow outline.
+    // Replace missing shadow outline
     private object GlassOutline : ViewOutlineProvider() {
+        // Round button shadows
         override fun getOutline(view: View, outline: Outline) {
             outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
             outline.alpha = 0.5f
         }
     }
 
+    // Update navigation layout
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) backdrop?.updateMask()
     }
 
+    // Draw navigation bar
     override fun dispatchDraw(canvas: Canvas) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated) {
             backdrop?.draw(canvas)
@@ -116,6 +129,7 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
             setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
         }
 
+        // Update background shape
         fun updateMask() {
             layer.setPosition(0, 0, width, height)
             mask.rewind()
@@ -128,6 +142,7 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
             }
         }
 
+        // Draw blurred background
         fun draw(canvas: Canvas) {
             val recording = layer.beginRecording()
             recording.drawColor(backgroundColor)
@@ -135,8 +150,8 @@ class HomeNavigationView(context: Context, attrs: AttributeSet) : ConstraintLayo
                 (content.left - left).toFloat(),
                 (content.top - top - content.scrollY).toFloat(),
             )
-            if (content is NestedScrollView) content.getChildAt(0).draw(recording)
-            else content.draw(recording)
+            val source = if (content is NestedScrollView) content.getChildAt(0) else content
+            source.draw(recording)
             layer.endRecording()
             canvas.withSave {
                 clipPath(mask)
