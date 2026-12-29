@@ -101,5 +101,15 @@
             style="@style/Widget.Rabi.PostAction"
             android:layout_marginTop="12dp"
             android:text="@string/posts_refresh" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="@string/map_overview_credit"
+            android:textSize="12sp"
+            app:lineHeight="17sp" />
     </LinearLayout>
 </LinearLayout>

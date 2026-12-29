@@ -1,4 +1,12 @@
 <resources>
+    <style name="Widget.Rabi.TextButton.CenterSecondary">
+        <item name="android:minHeight">50dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/rabi_brown</item>
+        <item name="cornerRadius">17dp</item>
+        <item name="backgroundTint">@color/rabi_soft</item>
+    </style>
+
     <style name="Widget.Rabi.CenterFilter" parent="Widget.Rabi.PostAction">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>

@@ -2,6 +2,7 @@ package com.rabicheck.app
 
 import android.app.Activity
 import android.app.Instrumentation
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -82,7 +83,8 @@ class CenterListTest {
         mapOf(DayOfWeek.MONDAY to listOf(480 until 960)), null)
     private var clinics = listOf(clinic, clinic.copy(id = "2", name = "Example Rural Health Unit",
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
-    private var offline = false
+    private var serverError = false
+    private var disconnected = false
 
     @Test fun clinicSearchLeavesRoomForDismissalAndTheTownHint() = withHome {
         onView(withId(R.id.centers_tab)).perform(click())
@@ -96,7 +98,12 @@ class CenterListTest {
         onView(withId(R.id.center_query)).check(matches(withText("rural")))
         onView(withId(R.id.center_query)).perform(click())
         onView(withId(R.id.query)).check(matches(withText("rural")))
-        // Tap the exposed backdrop, 8dp above the sheet.
+        tapOutsideSheet()
+        onView(withId(R.id.center_query)).check(matches(withText("rural")))
+    }
+
+    // Exposed sheet backdrop
+    private fun tapOutsideSheet() {
         val tapOutside = GeneralClickAction(Tap.SINGLE, { sheet ->
             val position = IntArray(2)
             sheet.getLocationOnScreen(position)
@@ -104,7 +111,6 @@ class CenterListTest {
             floatArrayOf(position[0] + sheet.width / 2f, y)
         }, Press.FINGER, InputDevice.SOURCE_TOUCHSCREEN, MotionEvent.BUTTON_PRIMARY)
         onView(withId(R.id.sheet)).perform(tapOutside)
-        onView(withId(R.id.center_query)).check(matches(withText("rural")))
     }
 
     @Test fun clinicSearchFiltersByTownAndKeepsQueryAfterRecreation() = withHome { scenario ->
@@ -114,7 +120,7 @@ class CenterListTest {
         scenario.recreate()
         onView(withId(R.id.query)).check(matches(withText("sou")))
         capture("search-results")
-        // Android consumes the first Back when the keyboard is open.
+        // Keyboard consumes Back
         pressBack()
         var sheetOpen = false
         onView(withId(R.id.sheet)).check { sheet, _ -> sheetOpen = sheet != null }
@@ -144,11 +150,11 @@ class CenterListTest {
     @Test fun clinicSearchRetriesStaleHoursWithoutClearingOpenNow() = withHome { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_open)).perform(click())
-        scenario.onActivity { offline = true }
+        scenario.onActivity { serverError = true }
         scenario.recreate()
         onView(withId(R.id.center_query)).perform(click())
         onView(withId(R.id.search_status)).check(matches(withText(R.string.center_stale)))
-        scenario.onActivity { offline = false }
+        scenario.onActivity { serverError = false }
         onView(withId(R.id.search_action)).check(matches(withText(R.string.town_retry)))
             .perform(scrollTo(), click())
         onView(withId(R.id.show_results)).perform(click())
@@ -156,8 +162,8 @@ class CenterListTest {
         onView(withText("Example Clinic")).check(matches(isDisplayed()))
     }
 
-    @Test fun clinicSearchShowsOfflineThenEmptyAfterRetry() {
-        offline = true
+    @Test fun clinicSearchShowsServerErrorThenEmptyAfterRetry() {
+        serverError = true
         withHome { scenario ->
             onView(withId(R.id.centers_tab)).perform(click())
             onView(withId(R.id.center_query)).perform(click())
@@ -165,7 +171,7 @@ class CenterListTest {
             onView(withId(R.id.search_status)).check(matches(withText(R.string.center_unavailable)))
             scenario.onActivity {
                 clinics = emptyList()
-                offline = false
+                serverError = false
             }
             onView(withId(R.id.search_action)).perform(scrollTo(), click())
             onView(withId(R.id.search_status)).check(matches(withText(R.string.center_empty)))
@@ -208,7 +214,7 @@ class CenterListTest {
         assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
     }
 
-    // Rebuild the back stack as Android can after process death, before Centers has started.
+    // Process death restoration
     private fun restoreSearchArea(scenario: ActivityScenario<MainActivity>) {
         scenario.onActivity { activity ->
             val nav = (activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment).navController
@@ -272,7 +278,7 @@ class CenterListTest {
     }
 
     @Test fun offlineTownsAllowProvinceExit() = withHome(town) { scenario ->
-        offline = true
+        serverError = true
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_region)).perform(click())
         onView(withId(R.id.area_picker)).perform(click())
@@ -378,7 +384,7 @@ class CenterListTest {
             onView(withId(R.id.map_body)).check(matches(withText("Block A")))
             capture("osm")
             onView(withId(R.id.map_recenter)).perform(click())
-            // MapLibre hides the pin overlay until the camera is idle again.
+            // Camera idle pins
             val pin = allOf(withContentDescription(clinic.name), isDisplayed())
             awaitMap(scenario, "Pin did not return after recentering") {
                 hasDescendant(pin).matches(it.findViewById<View>(R.id.street_map))
@@ -410,7 +416,7 @@ class CenterListTest {
             scenario.onActivity {
                 map.addOnCameraIdleListener {
                     val position = map.cameraPosition
-                    // Synthetic empty-directory session. No device location is requested.
+                    // Empty test directory
                     android.util.Log.i("ProvinceTest", "Camera settled at ${position.target}, zoom ${position.zoom}")
                 }
                 initialZoom = map.cameraPosition.zoom
@@ -420,14 +426,14 @@ class CenterListTest {
                 assertTrue(visible.contains(LatLng(Pangasinan.south, Pangasinan.east)))
             }
             onView(withId(R.id.street_map)).perform(doubleClick())
-            // Wait for the idle callback and the overview-to-streets transition before dragging.
+            // Street map readiness
             awaitMap(scenario, "Double tap did not settle on the street layer") {
                 val layer = it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1)
                 layer.isShown && layer.willNotDraw() && map.cameraPosition.zoom > initialZoom + 0.95
             }
             var longitude = 0.0
             scenario.onActivity { longitude = checkNotNull(map.cameraPosition.target).longitude }
-            // Android dispatches the gesture as one timed sequence, even on a slow emulator.
+            // Timed drag gesture
             val bounds = android.graphics.Rect()
             scenario.onActivity {
                 val frame = it.findViewById<View>(R.id.street_map)
@@ -638,9 +644,9 @@ class CenterListTest {
         assertAboveDock(scenario, R.id.map_body)
         scenario.onActivity { activity ->
             val list = activity.findViewById<RecyclerView>(R.id.center_list)
-            // The map and its caption together can be taller than a compact viewport.
+            // Compact map overflow
             list.scrollBy(0, list.height * 2)
-            offline = true
+            serverError = true
         }
         onView(withId(R.id.map_refresh)).check(matches(isCompletelyDisplayed()))
         assertAboveDock(scenario, R.id.map_refresh)
@@ -692,19 +698,58 @@ class CenterListTest {
         onView(withText("Example Rural Health Unit")).check(matches(isDisplayed()))
     }
 
-    @Test fun retryFromOfflineReachesEmptyAndMapCanBeCancelled() {
-        offline = true
+    @Test fun offlineCentersOfferFirstAidAndRetry() {
+        disconnected = true
+        withHome { scenario ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withText(R.string.center_offline_title)).check(matches(isDisplayed()))
+            onView(withId(R.id.center_query)).check(doesNotExist())
+            capture("offline")
+            onView(withId(R.id.center_info)).perform(click())
+            onView(withId(R.id.close)).perform(click())
+            onView(withId(R.id.offline_aid)).perform(scrollTo(), click())
+            onView(withText(R.string.aid_heading)).check(matches(isDisplayed()))
+            pressBack()
+            onView(withId(R.id.offline_retry)).perform(scrollTo(), click())
+            onView(withText(R.string.center_offline_title)).check(matches(isDisplayed()))
+            scenario.onActivity { disconnected = false }
+            onView(withId(R.id.offline_retry)).perform(scrollTo(), click())
+            onView(withId(R.id.center_query)).check(matches(isDisplayed()))
+            onView(withText(R.string.center_offline_title)).check(doesNotExist())
+        }
+    }
+
+    @Test fun directoryOptionsOpenSearchAreaAndReturnToCenters() = withHome(town) {
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_info)).perform(click())
+        onView(withId(R.id.close)).check(matches(isDisplayed()))
+        capture("about")
+        onView(withText(R.string.center_maps)).perform(scrollTo(), click())
+        onView(withText("North")).check(matches(isDisplayed()))
+        capture("services")
+        pressBack()
+        onView(withId(R.id.center_town)).check(matches(withText("North")))
+        onView(withId(R.id.center_info)).perform(click())
+        onView(withId(R.id.location_option)).perform(scrollTo(), click())
+        onView(withText(R.string.town_title)).check(matches(isDisplayed()))
+        pressBack()
+        onView(withId(R.id.center_town)).check(matches(withText("North")))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun retryFromServerErrorReachesEmptyAndMapCanBeCancelled() {
+        serverError = true
         withHome { scenario ->
             onView(withId(R.id.guide_tab)).perform(click())
             onView(withId(R.id.centers_tab)).perform(click())
             onView(withId(R.id.state_title)).check(matches(withText(R.string.center_unavailable)))
-            capture("offline")
+            capture("unavailable")
             onView(withId(R.id.center_map)).perform(click())
             onView(withId(R.id.map_title)).check(matches(withText(R.string.center_unavailable)))
             pressBack()
             scenario.onActivity {
                 clinics = emptyList()
-                offline = false
+                serverError = false
             }
             onView(withId(R.id.center_retry)).perform(click())
             onView(withId(R.id.state_title)).check(matches(withText(R.string.center_empty)))
@@ -724,17 +769,26 @@ class CenterListTest {
         }
     }
 
-    @Test fun mapsWaitsForConfirmationEvenFromTheFooter() = withHome { scenario ->
+    private fun interceptMaps(noHandler: Boolean = false, check: (List<String>) -> Unit) {
         val links = mutableListOf<String>()
         val browser = object : Instrumentation.ActivityMonitor() {
             override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
                 if (intent.action != Intent.ACTION_VIEW) return null
+                if (noHandler) throw ActivityNotFoundException()
                 links.add(intent.dataString.orEmpty())
                 return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
             }
         }
         instrumentation.addMonitor(browser)
         try {
+            check(links)
+        } finally {
+            instrumentation.removeMonitor(browser)
+        }
+    }
+
+    @Test fun mapsWaitsForConfirmationEvenFromTheFooter() = withHome { scenario ->
+        interceptMaps { links ->
             onView(withId(R.id.centers_tab)).perform(click())
             scenario.onActivity {
                 val list = it.findViewById<RecyclerView>(R.id.center_list)
@@ -742,12 +796,44 @@ class CenterListTest {
             }
             onView(withId(R.id.center_maps)).perform(click())
             assertTrue(links.isEmpty())
-            onView(withId(android.R.id.button1)).perform(click())
+            onView(withId(R.id.abtc_option)).perform(scrollTo(), click())
             assertEquals(listOf(
                 "https://www.google.com/maps/search/?api=1&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
             ), links)
-        } finally {
-            instrumentation.removeMonitor(browser)
+        }
+    }
+
+    @Test fun mapsOnlySharesChosenServiceAndAreaAfterRecreation() = withHome(Town("a", "North & East")) { scenario ->
+        interceptMaps { links ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            searchClinics("private query")
+            onView(withId(R.id.center_info)).perform(click())
+            tapOutsideSheet()
+            onView(withId(R.id.center_info)).perform(click())
+            onView(withId(R.id.maps_option)).perform(scrollTo(), click())
+            onView(withId(R.id.cancel)).perform(click())
+            onView(withId(R.id.center_info)).perform(click())
+            onView(withId(R.id.maps_option)).perform(scrollTo(), click())
+            scenario.recreate()
+            onView(withText("North & East")).check(matches(isDisplayed()))
+            assertTrue(links.isEmpty())
+            onView(withId(R.id.rhu_option)).perform(scrollTo(), click())
+            assertEquals(listOf(
+                "https://www.google.com/maps/search/?api=1&query=Rural+Health+Unit+North+%26+East+Pangasinan+Philippines",
+            ), links)
+            onView(withId(R.id.center_query)).check(matches(withText("private query")))
+        }
+    }
+
+    @Test fun missingBrowserKeepsServiceOptionsAvailable() = withHome {
+        interceptMaps(noHandler = true) {
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withId(R.id.center_map)).perform(click())
+            onView(withId(R.id.map_search)).perform(click())
+            onView(withId(R.id.rhu_option)).perform(scrollTo(), click())
+            onView(withText(R.string.aid_no_handler)).check(matches(isDisplayed()))
+            onView(withId(R.id.cancel)).perform(click())
+            onView(withId(R.id.center_map)).check(matches(isSelected()))
         }
     }
 
@@ -768,7 +854,7 @@ class CenterListTest {
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.center_list)
             list.scrollToPosition(list.adapter!!.itemCount - 1)
-            offline = true
+            disconnected = true
         }
         onView(withId(R.id.center_retry)).perform(click())
         onView(withId(R.id.state_body)).check(matches(allOf(isDisplayed(), withText(R.string.center_stale_body))))
@@ -817,7 +903,7 @@ class CenterListTest {
         val previous = towns.selected
         preferences.completed = false
         towns.selected = saved
-        // Keep ordinary UI tests offline even across Activity recreation. Only liveOsm opts in.
+        // Offline test dependencies
         val monitor = ActivityLifecycleMonitorRegistry.getInstance()
         val callback = ActivityLifecycleCallback { activity, stage ->
             if (activity is MainActivity && stage == Stage.PRE_ON_CREATE) {
@@ -826,7 +912,7 @@ class CenterListTest {
                         override fun onFragmentCreated(fm: FragmentManager, f: Fragment, savedInstanceState: android.os.Bundle?) {
                             if (f is TownPickerDialog) {
                                 val factory = townDirectoryFactory {
-                                    if (offline) throw IOException()
+                                    if (serverError || disconnected) throw IOException()
                                     listOf(town, Town("b", "South"))
                                 }
                                 ViewModelProvider(f, factory)[TownDirectoryViewModel::class.java]
@@ -835,6 +921,7 @@ class CenterListTest {
 
                         override fun onFragmentPreAttached(fm: FragmentManager, f: Fragment, context: android.content.Context) {
                             if (f is CenterListFragment) {
+                                f.isOffline = { disconnected }
                                 f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }
                             }
                         }
@@ -848,7 +935,7 @@ class CenterListTest {
                 scenario.onActivity { activity ->
                     val nav = (activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment).navController
                     val factory = viewModelFactory { initializer {
-                        CenterListViewModel({ if (offline) throw IOException() else clinics }, { now })
+                        CenterListViewModel({ if (serverError || disconnected) throw IOException() else clinics }, { now })
                     } }
                     ViewModelProvider(nav.getViewModelStoreOwner(R.id.onboarding), factory)[CenterListViewModel::class.java]
                     nav.navigate(R.id.home, null, navOptions { popUpTo(R.id.intro) { inclusive = true } })

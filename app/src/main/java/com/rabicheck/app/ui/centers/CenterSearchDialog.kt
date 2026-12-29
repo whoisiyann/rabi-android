@@ -31,10 +31,11 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogCenterSearchBinding.bind(view)
-        ViewCompat.setAccessibilityHeading(binding.title, true)
-        // The sheet consumes inside taps. The root handles the exposed space.
+        binding.sheetHeading.title.setText(R.string.search_centers)
+        ViewCompat.setAccessibilityHeading(binding.sheetHeading.title, true)
+        // Outside tap dismissal
         binding.root.setOnClickListener { dismiss() }
-        binding.close.setOnClickListener { dismiss() }
+        binding.sheetHeading.close.setOnClickListener { dismiss() }
         binding.showResults.setOnClickListener { dismiss() }
         binding.bindQuery()
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
@@ -60,21 +61,21 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
         requireView().doOnLayout { ViewCompat.requestApplyInsets(it) }
     }
 
-    // Keep Show results above the keyboard, even when the panel needs to scroll.
+    // Keyboard safe actions
     private fun DialogCenterSearchBinding.applyInsets(insets: WindowInsetsCompat) {
         val edges = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         val bars = insets.getInsets(edges)
         val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
         val maxWidth = resources.getDimensionPixelSize(R.dimen.onboarding_max_width)
         val side = maxOf(bars.left, bars.right, (root.width - maxWidth) / 2)
-        // The reference sheet leaves 74dp of its 874dp screen exposed.
+        // Figma backdrop ratio
         val gap = root.height * 74 / 874
         root.updatePadding(left = side, top = maxOf(gap, bars.top), right = side, bottom = keyboard)
         val minimum = resources.getDimensionPixelSize(R.dimen.picker_bottom)
         sheet.updatePadding(bottom = if (keyboard > 0) 0 else maxOf(bars.bottom, minimum))
     }
 
-    // The list and map already share the filtered directory.
+    // Shared directory query
     private fun DialogCenterSearchBinding.bindQuery() {
         val config = resources.configuration
         if (config.screenWidthDp < 360 || config.fontScale > 1.3f) {
@@ -116,7 +117,7 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
         }
 
         searchAction.isVisible = !state.loading && (state.failed || state.rows.isEmpty())
-        // Failed refreshes can hide every result under Open now.
+        // Stale hours retry
         if (state.noMatches && !state.failed) {
             searchAction.setText(R.string.search_clear_filters)
             searchAction.setOnClickListener {
@@ -135,7 +136,7 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
         searchDetail.setText(detail)
     }
 
-    // Preview the first few matches. Show results returns to the full list.
+    // Clinic match preview
     private fun DialogCenterSearchBinding.showMatches(state: CenterListState) {
         val count = state.rows.size
         searchStatus.text = resources.getQuantityString(R.plurals.search_matches, count, count)

@@ -18,9 +18,24 @@
     <string name="center_list_label">List</string>
     <string name="center_map">Map</string>
     <string name="center_maps">Search on Google Maps</string>
-    <string name="center_map_info">Open Google Maps to look for bite centers in Pangasinan. Your filters won’t carry over.</string>
+    <string name="center_maps_heading" translatable="false">GOOGLE MAPS</string>
+    <string name="center_map_info">Choose a service to search in Google Maps.</string>
+    <string name="center_maps_detail">More clinics in your selected town</string>
+    <string name="center_maps_cancel">Cancel</string>
+    <string name="center_abtc_name" translatable="false">Animal Bite Treatment Center</string>
+    <string name="center_abtc_detail">Assessment and rabies treatment</string>
+    <string name="center_rhu_name" translatable="false">Rural Health Unit</string>
+    <string name="center_rhu_detail">Local advice and referrals</string>
     <string name="center_info">About the directory</string>
-    <string name="center_info_body">This list includes verified animal bite treatment centers (ABTCs) and rural health units (RHUs) in Pangasinan. Hours follow Philippine time. Call the clinic to confirm its hours and vaccine supply.\n\nProvince outline adapted from NAMRIA, PSA and OCHA Philippines via geoBoundaries (2020, CC BY 3.0 IGO). Overview roads from Natural Earth.</string>
+    <string name="center_info_heading">ABOUT CENTERS</string>
+    <string name="center_info_title">Clinic information</string>
+    <string name="center_info_body">Confirm the address, hours and vaccine supply with the clinic. Listings may change.</string>
+    <string name="center_location_options">Location options</string>
+    <string name="center_location_detail">Choose a city or town</string>
+    <string name="center_offline_title">No internet connection</string>
+    <string name="center_offline_message">Reconnect to load the list and map. You can still read the first-aid steps here.</string>
+    <string name="center_offline_aid">Open first aid</string>
+    <string name="map_overview_credit">Province outline adapted from NAMRIA, PSA and OCHA Philippines via geoBoundaries (2020, CC BY 3.0 IGO). Overview roads from Natural Earth.</string>
     <string name="center_loading">Loading clinics…</string>
     <string name="center_clear">Clear all filters</string>
     <string name="center_unavailable">Can’t load clinics</string>

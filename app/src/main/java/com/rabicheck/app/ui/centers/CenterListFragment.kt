@@ -1,11 +1,14 @@
 package com.rabicheck.app.ui.centers
 
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.addCallback
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.getSystemService
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.forEach
@@ -26,10 +29,11 @@ import com.rabicheck.app.data.repository.TownPreferences
 import com.rabicheck.app.databinding.FragmentCenterListBinding
 import com.rabicheck.app.databinding.ViewCenterHeaderBinding
 import com.rabicheck.app.databinding.ViewCenterMapBinding
+import com.rabicheck.app.databinding.ViewCenterOfflineBinding
 import com.rabicheck.app.databinding.ViewCenterStateBinding
+import com.rabicheck.app.databinding.ViewCenterTitleBinding
 import com.rabicheck.app.ui.home.bindHomeNavigation
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
-import com.rabicheck.app.ui.onboarding.openBiteCenterMap
 import com.rabicheck.app.ui.onboarding.openScreen
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
@@ -43,6 +47,11 @@ import kotlin.math.roundToInt
 class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
     internal var streetMaps = osmStreetMaps
+    internal var isOffline = {
+        val manager = requireContext().getSystemService<ConnectivityManager>()
+        val network = manager?.getNetworkCapabilities(manager.activeNetwork)
+        network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+    }
 
     // Prepare clinic directory
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -53,6 +62,8 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val header = ViewCenterHeaderBinding.inflate(layoutInflater, list, false)
         val footer = ViewCenterStateBinding.inflate(layoutInflater, list, false)
         val map = ViewCenterMapBinding.inflate(layoutInflater, list, false)
+        val offline = ViewCenterOfflineBinding.inflate(layoutInflater, list, false)
+        val offlineSection = DirectorySection(offline.root)
         val rows = CenterAdapter(model::select)
         list.itemAnimator = null
         val results = ConcatAdapter(rows, DirectorySection(footer.root))
@@ -69,9 +80,13 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             model.showMap(false)
             if (index >= 0) list.post { list.scrollToPosition(index + 1) }
         }
+        header.directoryTitle.bindTitle()
         header.bindFilters()
+        offline.directoryTitle.bindTitle()
+        offline.offlineRetry.setOnClickListener { model.refresh() }
+        offline.offlineAid.setOnClickListener { openScreen(R.id.aid) }
         footer.centerRetry.setOnClickListener { model.refresh() }
-        footer.centerMaps.setOnClickListener { confirmMapSearch() }
+        footer.centerMaps.setOnClickListener { showOptions(maps = true) }
         footer.centerClear.setOnClickListener {
             model.clear()
             list.scrollToPosition(0)
@@ -82,6 +97,9 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 model.open(preferences.selected)
                 launch { model.watchTime() }
                 model.state.collect { state ->
+                    val unavailable = state.failed && !state.stale && !state.loading && !state.mapMode
+                    val adapter = if (unavailable && isOffline()) offlineSection else sections
+                    if (list.adapter !== adapter) list.adapter = adapter
                     if (back.isEnabled != state.mapMode) {
                         back.isEnabled = state.mapMode
                         val headerPadding = if (state.mapMode) gutter else 0
@@ -111,9 +129,15 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
-    // Set up filters
-    private fun ViewCenterHeaderBinding.bindFilters() {
+    // Shared directory heading
+    private fun ViewCenterTitleBinding.bindTitle() {
         ViewCompat.setAccessibilityHeading(centerHeading, true)
+        centerRegion.setOnClickListener { openScreen(R.id.center_area_options) }
+        centerInfo.setOnClickListener { showOptions(maps = false) }
+    }
+
+    // Directory filter controls
+    private fun ViewCenterHeaderBinding.bindFilters() {
         val config = resources.configuration
         if (config.screenWidthDp < 360 || config.fontScale > 1.15f) {
             filterGroups.orientation = LinearLayout.VERTICAL
@@ -128,30 +152,21 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val size = (16 * resources.displayMetrics.density).roundToInt()
         chevron?.setBounds(0, 0, size, size)
         centerTown.setCompoundDrawablesRelative(null, null, chevron, null)
-        val chooseArea = View.OnClickListener { openScreen(R.id.center_area_options) }
-        centerTown.setOnClickListener(chooseArea)
-        centerRegion.setOnClickListener(chooseArea)
+        centerTown.setOnClickListener { openScreen(R.id.center_area_options) }
         centerQuery.setOnClickListener { openClinicSearch() }
         centerErase.setOnClickListener { model.search("") }
         centerAbtc.setOnClickListener { model.toggleType(CenterType.ABTC) }
         centerRhu.setOnClickListener { model.toggleType(CenterType.RHU) }
         centerOpen.setOnClickListener { model.toggleOpen() }
         centerListMode.setOnClickListener { model.showMap(false) }
-        centerInfo.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.center_info)
-                .setMessage(R.string.center_info_body)
-                .setPositiveButton(R.string.queue_close, null)
-                .show()
-        }
         centerMap.setOnClickListener { model.showMap(true) }
-        mapSearch.setOnClickListener { confirmMapSearch() }
+        mapSearch.setOnClickListener { showOptions(maps = true) }
         searchRow.setOnClickListener {
-            if (model.state.value.mapMode) confirmMapSearch() else openClinicSearch()
+            if (model.state.value.mapMode) showOptions(maps = true) else openClinicSearch()
         }
     }
 
-    // Keep one sheet open even on a double tap.
+    // Single search sheet
     private fun openClinicSearch() {
         val tag = "clinicSearch"
         if (childFragmentManager.findFragmentByTag(tag) == null) {
@@ -159,13 +174,13 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
-    // Confirm map search
-    private fun confirmMapSearch() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setMessage(R.string.center_map_info)
-            .setPositiveButton(R.string.center_maps) { _, _ -> openBiteCenterMap() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    // Single options sheet
+    private fun showOptions(maps: Boolean) {
+        val tag = "centerOptions"
+        if (childFragmentManager.findFragmentByTag(tag) == null) {
+            val dialog = CenterOptionsDialog.create(model.state.value.town?.name, maps)
+            dialog.showNow(childFragmentManager, tag)
+        }
     }
 
     // Show active filters

@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.FragmentFirstAidBinding
+import java.net.URLEncoder
 
 class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
     // Prepare first aid
@@ -25,12 +26,16 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
     }
 }
 
-// Search for bite clinics
+// Bite clinic search
 internal fun Fragment.openBiteCenterMap() {
-    openLink(
-        "https://www.google.com/maps/search/?api=1" +
-            "&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
-    )
+    if (!tryOpenCenterMap(getString(R.string.center_abtc_name), null)) showLinkError()
+}
+
+// Service and area
+internal fun Fragment.tryOpenCenterMap(service: String, town: String?): Boolean {
+    val query = listOfNotNull(service, town, "Pangasinan", "Philippines").joinToString(" ")
+    val encoded = URLEncoder.encode(query, "UTF-8")
+    return tryOpenLink("https://www.google.com/maps/search/?api=1&query=$encoded")
 }
 
 // Open rabies information
@@ -40,10 +45,18 @@ internal fun Fragment.openRabiesSource() {
 
 // Open external link
 internal fun Fragment.openLink(url: String) {
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-        startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
-    }
+    if (!tryOpenLink(url)) showLinkError()
+}
+
+private fun Fragment.tryOpenLink(url: String): Boolean = try {
+    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
+
+private fun Fragment.showLinkError() {
+    Toast.makeText(requireContext(), R.string.aid_no_handler, Toast.LENGTH_SHORT).show()
 }

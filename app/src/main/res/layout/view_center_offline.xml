@@ -1,0 +1,76 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <include
+            android:id="@+id/directory_title"
+            layout="@layout/view_center_title" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            style="@style/Widget.Rabi.IconTile"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginTop="16dp"
+            android:padding="15dp"
+            android:backgroundTint="@color/rabi_soft"
+            app:srcCompat="@drawable/ic_rabi_wifi_off"
+            app:tint="@color/rabi_brown" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/center_offline_title"
+            android:textSize="24sp"
+            app:lineHeight="30sp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/Widget.Rabi.OnboardingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="25dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="@string/center_offline_message"
+            app:lineHeight="22sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/offline_retry"
+            style="@style/Widget.Rabi.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/town_retry" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/offline_aid"
+            style="@style/Widget.Rabi.TextButton.CenterSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:layout_marginBottom="36dp"
+            android:text="@string/center_offline_aid" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</ScrollView>

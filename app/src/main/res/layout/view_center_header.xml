@@ -5,41 +5,9 @@
     android:orientation="vertical"
     android:paddingBottom="14dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:baselineAligned="false">
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_heading"
-            style="@style/Widget.Rabi.OnboardingText.Title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/center_title" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/center_region"
-            style="@style/Widget.Rabi.PostAction"
-            android:layout_width="wrap_content"
-            android:paddingStart="6dp"
-            android:paddingEnd="2dp"
-            android:textSize="13sp"
-            android:contentDescription="@string/area_title"
-            android:text="@string/location_region" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/center_info"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="15dp"
-            android:scaleType="fitCenter"
-            android:contentDescription="@string/center_info"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:srcCompat="@drawable/ic_rabi_info"
-            app:tint="@color/rabi_brown" />
-    </LinearLayout>
+    <include
+        android:id="@+id/directory_title"
+        layout="@layout/view_center_title" />
 
     <LinearLayout
         android:id="@+id/search_row"
