@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <View
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/sheet"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal|bottom"
+        android:orientation="vertical"
+        android:clickable="true"
+        android:background="@drawable/bg_town_sheet"
+        android:paddingHorizontal="20dp">
+
+        <ScrollView
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="12dp"
+                android:paddingBottom="8dp">
+
+                <View
+                    android:layout_width="42dp"
+                    android:layout_height="5dp"
+                    android:layout_gravity="center_horizontal"
+                    android:background="@drawable/bg_soft"
+                    android:backgroundTint="@color/rabi_line" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:gravity="center_vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/title"
+                        style="@style/Widget.Rabi.OnboardingText.Strong"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/rabi_brown"
+                        android:textSize="13sp"
+                        app:lineHeight="19sp"
+                        android:text="@string/search_centers" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/close"
+                        style="@style/Widget.Rabi.NavIcon"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/queue_close"
+                        app:srcCompat="@drawable/ic_rabi_close_rounded" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/search_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_nav_icon">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        app:srcCompat="@drawable/ic_rabi_search"
+                        app:tint="@color/rabi_sub" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/query"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginHorizontal="5dp"
+                        android:minHeight="48dp"
+                        android:background="@null"
+                        android:textColor="@color/rabi_ink"
+                        android:textColorHint="@color/rabi_sub"
+                        android:textSize="15sp"
+                        android:hint="@string/search_hint"
+                        android:inputType="textCapWords|textNoSuggestions"
+                        android:imeOptions="actionSearch|flagNoExtractUi|flagNoPersonalizedLearning"
+                        android:importantForAutofill="no"
+                        android:saveEnabled="false"
+                        android:singleLine="true" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/clear"
+                        style="@style/Widget.Rabi.TextButton.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="76dp"
+                        android:paddingHorizontal="4dp"
+                        android:textColor="@color/rabi_brown"
+                        android:text="@string/town_clear"
+                        app:cornerRadius="15dp"
+                        app:backgroundTint="@color/rabi_surface" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:minHeight="250dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingVertical="20dp"
+                    android:paddingHorizontal="25dp"
+                    android:background="@drawable/bg_home_surface"
+                    android:backgroundTint="@color/rabi_panel">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/Widget.Rabi.IconTile"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:padding="9.4dp"
+                        android:backgroundTint="@color/rabi_soft"
+                        app:srcCompat="@drawable/ic_rabi_search"
+                        app:tint="@color/rabi_brown" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/search_status"
+                        style="@style/Widget.Rabi.OnboardingText.Strong"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:accessibilityLiveRegion="polite"
+                        android:textSize="19sp"
+                        app:lineHeight="25sp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/search_detail"
+                        style="@style/Widget.Rabi.OnboardingText.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="4dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/search_action"
+                        style="@style/Widget.Rabi.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="6dp"
+                        android:layout_marginTop="12dp"
+                        android:minHeight="50dp"
+                        android:textSize="15sp"
+                        android:textColor="@color/rabi_brown"
+                        app:cornerRadius="17dp"
+                        app:backgroundTint="@color/rabi_soft" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/show_results"
+            style="@style/Widget.Rabi.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:text="@string/search_show_results" />
+    </LinearLayout>
+</FrameLayout>

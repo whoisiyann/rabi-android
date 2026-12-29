@@ -3,19 +3,15 @@ package com.rabicheck.app.ui.centers
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import androidx.activity.addCallback
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -132,21 +128,11 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val size = (16 * resources.displayMetrics.density).roundToInt()
         chevron?.setBounds(0, 0, size, size)
         centerTown.setCompoundDrawablesRelative(null, null, chevron, null)
-        val chooseArea = View.OnClickListener {
-            closeKeyboard()
-            openScreen(R.id.center_area_options)
-        }
+        val chooseArea = View.OnClickListener { openScreen(R.id.center_area_options) }
         centerTown.setOnClickListener(chooseArea)
         centerRegion.setOnClickListener(chooseArea)
-        centerQuery.doAfterTextChanged { model.search(it.toString()) }
-        centerQuery.setOnFocusChangeListener { _, focused ->
-            centerQuery.setHint(if (focused) R.string.center_search else R.string.location_region)
-        }
-        centerQuery.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_SEARCH) closeKeyboard()
-            action == EditorInfo.IME_ACTION_SEARCH
-        }
-        centerErase.setOnClickListener { centerQuery.text?.clear() }
+        centerQuery.setOnClickListener { openClinicSearch() }
+        centerErase.setOnClickListener { model.search("") }
         centerAbtc.setOnClickListener { model.toggleType(CenterType.ABTC) }
         centerRhu.setOnClickListener { model.toggleType(CenterType.RHU) }
         centerOpen.setOnClickListener { model.toggleOpen() }
@@ -158,18 +144,18 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 .setPositiveButton(R.string.queue_close, null)
                 .show()
         }
-        centerMap.setOnClickListener {
-            closeKeyboard()
-            model.showMap(true)
-        }
+        centerMap.setOnClickListener { model.showMap(true) }
         mapSearch.setOnClickListener { confirmMapSearch() }
         searchRow.setOnClickListener {
-            if (model.state.value.mapMode) confirmMapSearch()
-            else {
-                centerQuery.requestFocus()
-                val keyboard = WindowCompat.getInsetsController(requireActivity().window, centerQuery)
-                keyboard.show(WindowInsetsCompat.Type.ime())
-            }
+            if (model.state.value.mapMode) confirmMapSearch() else openClinicSearch()
+        }
+    }
+
+    // Keep one sheet open even on a double tap.
+    private fun openClinicSearch() {
+        val tag = "clinicSearch"
+        if (childFragmentManager.findFragmentByTag(tag) == null) {
+            CenterSearchDialog().showNow(childFragmentManager, tag)
         }
     }
 
@@ -182,13 +168,6 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             .show()
     }
 
-    // Hide search keyboard
-    private fun ViewCenterHeaderBinding.closeKeyboard() {
-        val keyboard = WindowCompat.getInsetsController(requireActivity().window, centerQuery)
-        keyboard.hide(WindowInsetsCompat.Type.ime())
-        centerQuery.clearFocus()
-    }
-
     // Show active filters
     private fun ViewCenterHeaderBinding.render(state: CenterListState) {
         centerListMode.isSelected = !state.mapMode
@@ -196,7 +175,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         centerQuery.isVisible = !state.mapMode
         mapSearch.isVisible = state.mapMode
         filterGroups.isVisible = !state.mapMode
-        if (centerQuery.text.toString() != state.query) centerQuery.setText(state.query)
+        centerQuery.text = state.query
         centerErase.isVisible = !state.mapMode && state.query.isNotEmpty()
         centerTown.text = state.town?.name ?: getString(R.string.center_all)
         centerTown.isSelected = state.town != null

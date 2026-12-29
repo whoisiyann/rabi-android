@@ -4,6 +4,16 @@
     <string name="center_title">Bite centers</string>
     <string name="center_all">All towns</string>
     <string name="center_search">Search by clinic or town</string>
+    <string name="search_centers">SEARCH CENTERS</string>
+    <string name="search_hint">Town or clinic</string>
+    <string name="search_no_matches">No matching clinics</string>
+    <string name="search_try_again">Try a different name or clear the filters.</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_show_results">Show results</string>
+    <plurals name="search_matches">
+        <item quantity="one">%1$d matching clinic</item>
+        <item quantity="other">%1$d matching clinics</item>
+    </plurals>
     <string name="center_open">Open now</string>
     <string name="center_list_label">List</string>
     <string name="center_map">Map</string>

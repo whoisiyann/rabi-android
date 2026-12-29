@@ -78,7 +78,7 @@ This builds the debug app, runs local unit tests, compiles release Kotlin and ch
 1. **Start the app.** After the splash screen, tap anywhere on the Meet Rabi screen to continue. Pick English or Filipino. Tap **Take a quick tour** or **Skip tour**. **First aid now** is available during setup.
 2. **Choose your area.** On **Location & disclaimer**, tap **Allow location**, choose a city or town manually, or tap **Continue** without choosing. On **You’re all set!**, tap **Go to Home**. Future launches go from the splash screen to Home.
 3. **Change your saved town.** Tap the town on Home. Open search and type the first letters of a name to search. Choose **All of Pangasinan** before opening search to clear the saved town.
-4. **Find a clinic.** Tap **Centers**. Type part of a clinic or town name. Filter by **Open now**, **ABTC** (animal bite treatment center) or **RHU** (rural health unit). Tap **View clinic** for the address and verification date.
+4. **Find a clinic.** Tap **Centers** and open the search field in **List**. Type part of a clinic or town name. The sheet previews up to three matches. Tap **Show results** or the keyboard’s Search key for the full list. Closing the sheet keeps your search. **Clear** removes the text. **Clear filters** also resets the area, clinic type and **Open now**. Try **ABTC** (animal bite treatment center) or **RHU** (rural health unit), then tap **View clinic** for the address and verification date.
 5. **Try another area.** Tap the town filter or the region heading. Choose a town or use the location button. **Apply selected area** changes the Centers filter. **Back** discards the pending choice. **View all Pangasinan centers** clears all Centers filters. Your Home town stays the same.
 6. **Use the map.** Tap **Map**, then a pin or numbered group. Zoom in for streets. Use **List** or Back to return with the same filters. The regional overview works offline. An external Google Maps search from Centers asks for confirmation.
 7. **Read a guide.** Open **Guide** and choose **Do’s and don’ts**, **Myths vs facts** or **Health Office posts**. The Health Office card on Home also opens the feed. A post opens its own linked guide.
@@ -150,7 +150,7 @@ A Fragment shows the screen and receives taps. A ViewModel keeps the latest scre
 | Town picker | `TownDirectoryViewModel` | `RemoteTownRepository` | `SupabaseTownSource` |
 | Home | `HomeViewModel`, `PostsViewModel` | `TownPreferences`, `PostsRepository` | Device clock, saved town and `SupabasePostsSource` |
 | Health Office posts and guide readers | `PostsViewModel` | `PostsRepository` | `SupabasePostsSource` |
-| Centers list and map | `CenterListViewModel` | `CenterRepository`, `TownPreferences` | `SupabaseCenterSource`, saved town, bundled map and online tiles |
+| Centers list, clinic search and map | `CenterListViewModel` | `CenterRepository`, `TownPreferences` | `SupabaseCenterSource`, saved town, bundled map and online tiles |
 | Search area | `CenterListViewModel`, `LocationViewModel` | `TownPreferences`, `RemoteTownRepository` | Saved town, current filter, location and town directory |
 | Quick actions and timer | `QuickActionsViewModel` | — | Saved panel, deadline and elapsed time |
 | Ask Rabi | `AskDraftViewModel` | — | Draft in memory and local prompts |

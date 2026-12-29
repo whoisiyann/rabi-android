@@ -2,6 +2,16 @@
     <string name="center_title">Mga klinika</string>
     <string name="center_all">Lahat</string>
     <string name="center_search">Hanapin ang klinika o bayan</string>
+    <string name="search_centers">MAGHANAP NG KLINIKA</string>
+    <string name="search_hint">Bayan o klinika</string>
+    <string name="search_no_matches">Walang tugma</string>
+    <string name="search_try_again">Ibang pangalan ang hanapin o alisin ang mga filter.</string>
+    <string name="search_clear_filters">Alisin ang mga filter</string>
+    <string name="search_show_results">Ipakita ang resulta</string>
+    <plurals name="search_matches">
+        <item quantity="one">%1$d na klinika ang tugma</item>
+        <item quantity="other">%1$d na klinika ang tugma</item>
+    </plurals>
     <string name="center_open">Bukas</string>
     <string name="center_list_label">Listahan</string>
     <string name="center_map">Mapa</string>

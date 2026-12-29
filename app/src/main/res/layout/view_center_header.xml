@@ -43,6 +43,7 @@
 
     <LinearLayout
         android:id="@+id/search_row"
+        android:importantForAccessibility="no"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -58,22 +59,21 @@
             app:srcCompat="@drawable/ic_rabi_search"
             app:tint="@color/rabi_sub" />
 
-        <androidx.appcompat.widget.AppCompatEditText
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/center_query"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:minHeight="50dp"
-            android:background="@null"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:focusable="true"
+            android:ellipsize="end"
             android:paddingHorizontal="12dp"
             android:textColor="@color/rabi_ink"
             android:textColorHint="@color/rabi_sub"
             android:textSize="15sp"
-            android:hint="@string/location_region"
-            android:inputType="textCapWords|textNoSuggestions"
-            android:imeOptions="actionSearch|flagNoPersonalizedLearning"
-            android:importantForAutofill="no"
-            android:saveEnabled="false"
+            android:hint="@string/center_search"
             android:maxLines="1" />
 
         <androidx.appcompat.widget.AppCompatImageButton

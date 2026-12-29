@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.View
+import android.widget.EditText
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
@@ -21,7 +22,9 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.doubleClick
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.action.ViewActions.pressImeActionButton
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
@@ -53,6 +56,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
+import org.hamcrest.Matchers.not
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -75,6 +79,80 @@ class CenterListTest {
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
     private var offline = false
 
+    @Test fun clinicSearchLeavesRoomForDismissalAndTheTownHint() = withHome {
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).check { view, _ ->
+            val field = view as EditText
+            val width = field.width - field.compoundPaddingLeft - field.compoundPaddingRight
+            assertTrue("Search hint is clipped", field.paint.measureText(field.hint.toString()) <= width)
+        }
+        onView(withId(R.id.sheet)).check { sheet, _ ->
+            val bars = sheet.rootWindowInsets
+            @Suppress("DEPRECATION")
+            assertTrue("No space to tap outside the sheet", sheet.top > bars.systemWindowInsetTop)
+        }
+        onView(withId(R.id.query)).perform(replaceText("rural"), pressImeActionButton())
+        onView(withId(R.id.center_query)).check(matches(withText("rural")))
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).check(matches(withText("rural")))
+    }
+
+    @Test fun clinicSearchFiltersByTownAndKeepsQueryAfterRecreation() = withHome { scenario ->
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).check(matches(hasFocus())).perform(replaceText("sou"))
+        scenario.recreate()
+        onView(withId(R.id.query)).check(matches(withText("sou")))
+        capture("search-results")
+        onView(withId(R.id.query)).perform(closeSoftKeyboard())
+        pressBack()
+        onView(withId(R.id.center_query)).check(matches(withText("sou")))
+        onView(withText("Example Rural Health Unit")).check(matches(isDisplayed()))
+        onView(withText("Example Clinic")).check(doesNotExist())
+    }
+
+    @Test fun clinicSearchClearKeepsFiltersAndClearFiltersKeepsHome() = withHome(town) {
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_rhu)).perform(click())
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).perform(replaceText("South"))
+        onView(withId(R.id.clear)).perform(click())
+        onView(withId(R.id.query)).check(matches(withText("")))
+        onView(withId(R.id.search_status)).check(matches(withText(R.string.search_no_matches)))
+        onView(withId(R.id.show_results)).check(matches(isCompletelyDisplayed()))
+        capture("search-none")
+        onView(withId(R.id.search_action)).perform(scrollTo(), click())
+        onView(withId(R.id.show_results)).perform(click())
+        onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
+        onView(withId(R.id.center_rhu)).check(matches(not(isSelected())))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun clinicSearchShowsOfflineThenEmptyAfterRetry() {
+        offline = true
+        withHome { scenario ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withId(R.id.center_query)).perform(click())
+            onView(withId(R.id.query)).perform(replaceText("Example"))
+            onView(withId(R.id.search_status)).check(matches(withText(R.string.center_unavailable)))
+            scenario.onActivity {
+                clinics = emptyList()
+                offline = false
+            }
+            onView(withId(R.id.search_action)).perform(scrollTo(), click())
+            onView(withId(R.id.search_status)).check(matches(withText(R.string.center_empty)))
+            onView(withId(R.id.close)).perform(scrollTo(), click())
+            onView(withId(R.id.center_query)).check(matches(withText("Example")))
+        }
+    }
+
+    private fun searchClinics(query: String) {
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).perform(replaceText(query))
+        onView(withId(R.id.show_results)).perform(click())
+    }
+
     @Test fun searchAreaOpensFromTownAndBackCancels() = withHome(town) {
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_town)).perform(click())
@@ -87,7 +165,7 @@ class CenterListTest {
 
     @Test fun areaDraftSurvivesRecreationAndApplyKeepsHomeAndQuery() = withHome(town) { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        searchClinics("Example")
         onView(withId(R.id.center_town)).perform(click())
         onView(withId(R.id.area_picker)).perform(click())
         onView(withId(R.id.open_search)).perform(click())
@@ -130,7 +208,7 @@ class CenterListTest {
 
     @Test fun applyingProvinceFromPickerKeepsQueryAndType() = withHome(Town("a", "San Carlos City")) { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        searchClinics("Example")
         onView(withId(R.id.center_abtc)).perform(click())
         onView(withId(R.id.center_town)).perform(click())
         onView(withId(R.id.area_town)).check(matches(allOf(withText("San Carlos City"), isCompletelyDisplayed())))
@@ -146,7 +224,7 @@ class CenterListTest {
     @Test fun areaFromMapSupportsCancelAndViewAll() = withHome(town) { scenario ->
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        searchClinics("Example")
         onView(withId(R.id.center_map)).perform(click())
         onView(withContentDescription(clinic.name)).perform(click())
         scenario.onActivity { it.findViewById<RecyclerView>(R.id.center_list).scrollToPosition(0) }
@@ -453,7 +531,7 @@ class CenterListTest {
         onView(withId(R.id.center_rhu)).perform(click())
         onView(withId(R.id.state_title)).check(matches(withText(R.string.center_no_matches)))
         onView(withId(R.id.center_rhu)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("CLIN"), closeSoftKeyboard())
+        searchClinics("CLIN")
         onView(withId(R.id.center_open)).perform(click())
         scenario.recreate()
         onView(withId(R.id.center_query)).check(matches(withText("CLIN")))
@@ -489,7 +567,7 @@ class CenterListTest {
     @Test fun mapPinSharesSelectionAndQueryAcrossRecreation() = withHome { scenario ->
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)), clinics.last())
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("CLIN"), closeSoftKeyboard())
+        searchClinics("CLIN")
         onView(withId(R.id.center_open)).perform(click())
         onView(withId(R.id.center_map)).perform(click())
         onView(withContentDescription(clinic.name)).check { view, _ ->
@@ -576,7 +654,7 @@ class CenterListTest {
     @Test fun noMatchesCanBeClearedOnMapAndMissingPointsStayInList() = withHome { scenario ->
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)), clinics.last())
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_query)).perform(replaceText("No match"), closeSoftKeyboard())
+        searchClinics("No match")
         onView(withId(R.id.center_map)).perform(click())
         onView(withId(R.id.map_title)).check(matches(withText(R.string.center_no_matches)))
         assertAboveDock(scenario, R.id.map_clear)
