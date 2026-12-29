@@ -8,8 +8,6 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import androidx.core.content.getSystemService
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailability
 import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.databinding.ViewCenterMapBinding
 import com.rabicheck.app.viewmodel.centers.CenterListState
@@ -17,20 +15,34 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import okhttp3.OkHttpClient
+import org.maplibre.android.MapLibre
+import org.maplibre.android.module.http.HttpRequestUtil
 
 internal class StreetMapSource(
-    val configured: Boolean,
     val network: (Context) -> Flow<Boolean>,
     val create: (ViewCenterMapBinding, StateFlow<CenterListState>) -> StreetMap?,
 )
 
-internal val googleStreetMaps = StreetMapSource(BuildConfig.HAS_MAPS_KEY, ::connectivity) { view, state ->
-    val context = view.root.context
+// MapLibre manages its disk cache and conditional requests. Only override the app identity.
+private val tileClient by lazy {
+    OkHttpClient.Builder().addInterceptor { chain ->
+        val request = chain.request().newBuilder()
+            .header("User-Agent", "Rabi/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
+            .build()
+        chain.proceed(request)
+    }.build()
+}
+
+internal val osmStreetMaps = StreetMapSource(::connectivity) { view, state ->
     try {
-        val status = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
-        if (status == ConnectionResult.SUCCESS) GoogleClinicMap(view, state) else null
+        MapLibre.getInstance(view.root.context.applicationContext)
+        HttpRequestUtil.setOkHttpClient(tileClient)
+        MapLibreClinicMap(view, state)
     } catch (_: RuntimeException) {
-        // Devices without a usable Play services installation can still show the regional map.
+        null
+    } catch (_: LinkageError) {
+        // The packaged map is independent of the native renderer.
         null
     }
 }

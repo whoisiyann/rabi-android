@@ -57,25 +57,25 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
             val map = MapViewport.fit(points.values, w, h, target)
             viewport = map
             removeAllViews()
-            map.groups(points).forEach { addPin(it) }
+            map.groups(points).forEach { addPin(this, it, clinics, selectedId) }
             base.prepare(map, w, h, this)
             invalidate()
         }
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
     }
 
-    private fun addPin(group: PinGroup) {
-        val choices = group.ids.map { clinics.getValue(it) }
+    fun addPin(layer: FrameLayout, group: PinGroup, centers: Map<String, Center>, selectedId: String?) {
+        val choices = group.ids.map(centers::getValue)
         val selected = selectedId in group.ids
         val pin = markerView(choices, selected)
         pin.setOnClickListener { onChoose(choices) }
-        addView(pin, LayoutParams(target, target, Gravity.TOP or Gravity.START).apply {
+        layer.addView(pin, LayoutParams(target, target, Gravity.TOP or Gravity.START).apply {
             leftMargin = group.x - target / 2
             topMargin = group.y - target / 2
         })
     }
 
-    fun markerView(choices: List<Center>, selected: Boolean): android.view.View {
+    private fun markerView(choices: List<Center>, selected: Boolean): android.view.View {
         val ink = context.getColor(R.color.rabi_surface)
         val pin = if (choices.size == 1) {
             AppCompatImageButton(context).apply {

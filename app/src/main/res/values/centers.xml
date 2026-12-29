@@ -34,7 +34,8 @@
     <string name="center_verified">Verified %1$s</string>
     <string name="map_search">Search nearby on Google Maps</string>
     <string name="map_tap">Tap a pin for details</string>
-    <string name="map_note">Approximate locations only. Verify your destination in Google Maps.</string>
+    <string name="map_note">Approximate locations only. Confirm the address before you go.</string>
+    <string name="osm_credit" translatable="false">© OpenStreetMap contributors</string>
     <string name="map_no_points">No verified pins yet</string>
     <string name="map_no_points_body">Use List to see clinic addresses.</string>
     <string name="map_missing">Some clinics only appear in List.</string>

@@ -32,7 +32,7 @@
     <string name="center_verified">Na-verify noong %1$s</string>
     <string name="map_search">Maghanap sa Google Maps</string>
     <string name="map_tap">Pindutin ang pin para sa detalye</string>
-    <string name="map_note">Tantiya lang ang lokasyon. Tiyakin ang pupuntahan sa Google Maps.</string>
+    <string name="map_note">Tantiya lang ang lokasyon. Tiyakin ang address bago pumunta.</string>
     <string name="map_no_points">Wala pang beripikadong pin</string>
     <string name="map_no_points_body">Tingnan ang mga address sa Listahan.</string>
     <string name="map_missing">May mga klinikang nasa Listahan lang.</string>

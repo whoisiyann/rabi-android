@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
 
 class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
-    internal var streetMaps = googleStreetMaps
+    internal var streetMaps = osmStreetMaps
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentCenterListBinding.bind(view)
@@ -187,7 +187,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private fun ViewCenterMapBinding.bindMap(list: RecyclerView, header: View) {
         clinicMap.limitHeight = { preferred, target ->
             val available = list.height - list.paddingTop - list.paddingBottom
-            if (streetMaps.configured && available > 0) {
+            if (available > 0) {
                 streetMapHeight(preferred, available, header.height, target)
             } else preferred
         }
@@ -201,7 +201,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 model.state.map { it.mapMode }.distinctUntilChanged().collectLatest { active ->
                     if (!active) return@collectLatest
                     retry.collectLatest {
-                        runMapSession(streetMaps.configured, streetMaps.network(root.context), {
+                        runMapSession(streetMaps.network(root.context), {
                             streetMaps.create(this@bindMap, model.state)
                         }) { live ->
                             // Keep the measured height when the SDK takes over.

@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.View
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -16,14 +18,22 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.GeneralLocation
+import androidx.test.espresso.action.GeneralSwipeAction
+import androidx.test.espresso.action.Press
+import androidx.test.espresso.action.Swipe
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.doubleClick
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.android.gms.maps.MapView
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
@@ -35,7 +45,7 @@ import com.rabicheck.app.ui.centers.CenterListFragment
 import com.rabicheck.app.ui.centers.StreetMap
 import com.rabicheck.app.ui.centers.StreetMapSource
 import com.rabicheck.app.ui.centers.clinicMapOptions
-import com.rabicheck.app.ui.centers.googleStreetMaps
+import com.rabicheck.app.ui.centers.osmStreetMaps
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import java.io.IOException
 import java.time.DayOfWeek
@@ -47,6 +57,9 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.MapLibre
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 
 @RunWith(AndroidJUnit4::class)
 class CenterListTest {
@@ -60,67 +73,90 @@ class CenterListTest {
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
     private var offline = false
 
-    @Test fun streetMapConfigurationKeepsGesturesAndDisablesExternalToolbar() {
+    @Test fun streetMapIsKeylessAndDoesNotPrefetch() {
         val context = instrumentation.targetContext
         val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-        val key = info.metaData.getString("com.google.android.geo.API_KEY")
-        assertEquals(BuildConfig.HAS_MAPS_KEY, !key.isNullOrBlank() && key != "disabled")
+        assertNull(info.metaData?.getString("com.google.android.geo.API_KEY"))
         instrumentation.runOnMainSync {
+            MapLibre.getInstance(context)
             val options = clinicMapOptions(context)
-            assertEquals(true, options.scrollGesturesEnabled)
-            assertEquals(true, options.zoomGesturesEnabled)
-            assertEquals(false, options.mapToolbarEnabled)
-            assertNull(options.mapId)
-            val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-            val dark = night == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            assertEquals(dark, options.mapColorScheme == com.google.android.gms.maps.model.MapColorScheme.DARK)
+            assertTrue(options.scrollGesturesEnabled)
+            assertTrue(options.zoomGesturesEnabled)
+            assertEquals(0, options.prefetchZoomDelta)
         }
-        if (args.getString("offlineSdk") == "true") checkOfflineSdkStartup()
     }
 
-    private fun checkOfflineSdkStartup() = withHome { scenario ->
-        val context = instrumentation.targetContext
-        val manager = checkNotNull(context.getSystemService(android.net.ConnectivityManager::class.java))
-        check(manager.activeNetwork == null && !BuildConfig.HAS_MAPS_KEY) {
-            "Run offlineSdk only on an offline, keyless test emulator"
+    @Test fun liveOsmTilesAndSelectionSurviveDisconnect() {
+        assumeTrue(args.getString("liveOsm") == "true")
+        withHome { scenario ->
+            clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
+            val network = MutableStateFlow(true)
+            openStreetMap(scenario, StreetMapSource({ network }, osmStreetMaps.create))
+            onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
+            onView(withId(R.id.map_body)).check(matches(withText("Block A")))
+            capture("osm")
+            scenario.onActivity { network.value = false }
+            onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
+            onView(isAssignableFrom(MapView::class.java)).check(doesNotExist())
+            onView(withContentDescription(clinic.name)).check(matches(allOf(isDisplayed(), isSelected())))
+            capture("regional")
+            pressBack()
+            onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
         }
-        val point = ClinicPoint(16.04, 120.34)
-        clinics = listOf(clinic.copy(point = point))
+    }
+
+    @Test fun liveOsmSupportsZoomAndPanWithoutDirectoryRows() {
+        assumeTrue(args.getString("liveOsm") == "true")
+        withHome { scenario ->
+            clinics = emptyList()
+            openStreetMap(scenario, osmStreetMaps)
+            onView(withId(R.id.map_title)).check(matches(withText(R.string.center_empty)))
+            capture("osm-empty")
+            lateinit var map: MapLibreMap
+            scenario.onActivity { activity ->
+                val frame = activity.findViewById<android.view.ViewGroup>(R.id.street_map)
+                (frame.getChildAt(0) as MapView).getMapAsync { map = it }
+            }
+            var initialZoom = 0.0
+            scenario.onActivity { initialZoom = map.cameraPosition.zoom }
+            onView(withId(R.id.street_map)).perform(doubleClick())
+            awaitMap(scenario, "Double tap did not zoom") { map.cameraPosition.zoom > initialZoom + 0.8 }
+            var longitude = 0.0
+            scenario.onActivity { longitude = checkNotNull(map.cameraPosition.target).longitude }
+            onView(withId(R.id.street_map)).perform(GeneralSwipeAction(
+                Swipe.SLOW, GeneralLocation.CENTER,
+                GeneralLocation.translate(GeneralLocation.CENTER, 0.2f, 0f), Press.FINGER,
+            ))
+            awaitMap(scenario, "Drag did not pan") {
+                checkNotNull(map.cameraPosition.target).longitude < longitude
+            }
+            onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
+        }
+    }
+
+    private fun openStreetMap(scenario: ActivityScenario<MainActivity>, source: StreetMapSource) {
         onView(withId(R.id.centers_tab)).perform(click())
         scenario.onActivity { activity ->
             val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
             val fragment = host.childFragmentManager.primaryNavigationFragment as CenterListFragment
-            // Force only the connectivity gate on an isolated emulator in airplane mode.
-            fragment.streetMaps = StreetMapSource(true, { MutableStateFlow(true) }, googleStreetMaps.create)
+            fragment.streetMaps = source
         }
         onView(withId(R.id.center_map)).perform(click())
-        val ready = java.util.concurrent.CountDownLatch(1)
-        scenario.onActivity { activity ->
-            val frame = activity.findViewById<android.view.ViewGroup>(R.id.street_map)
-            assertTrue("Play services must start a real MapView", frame.getChildAt(0) is MapView)
-            (frame.getChildAt(0) as MapView).getMapAsync { map ->
-                assertFalse(map.uiSettings.isMapToolbarEnabled)
-                assertTrue(map.uiSettings.isZoomGesturesEnabled)
-                assertFalse(map.isMyLocationEnabled)
-                ready.countDown()
-            }
+        awaitMap(scenario, "No fully rendered OSM tiles") {
+            it.findViewById<View>(R.id.clinic_map).visibility == View.INVISIBLE
         }
-        assertTrue("GoogleMap never became ready", ready.await(11, java.util.concurrent.TimeUnit.SECONDS))
-        val deadline = SystemClock.uptimeMillis() + 13_000
+        onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
+    }
+
+    private fun awaitMap(scenario: ActivityScenario<MainActivity>, message: String, ready: (MainActivity) -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < deadline) {
-            var removed = false
-            scenario.onActivity {
-                removed = it.findViewById<android.view.ViewGroup>(R.id.street_map).childCount == 0
-            }
-            if (removed) break
+            var done = false
+            scenario.onActivity { done = ready(it) }
+            if (done) return
             SystemClock.sleep(100)
         }
-        scenario.onActivity {
-            assertEquals(0, it.findViewById<android.view.ViewGroup>(R.id.street_map).childCount)
-        }
-        onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
-        onView(withContentDescription(clinic.name)).perform(click())
-        onView(withId(R.id.map_body)).check(matches(withText("Block A")))
+        fail(message)
     }
 
     @Test fun loadedStreetMapAndFallbackShareClinicSelectionAndBack() = withHome { scenario ->
@@ -132,7 +168,7 @@ class CenterListTest {
         scenario.onActivity { activity ->
             val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
             val fragment = host.childFragmentManager.primaryNavigationFragment as CenterListFragment
-            fragment.streetMaps = StreetMapSource(true, { network }) { view, state ->
+            fragment.streetMaps = StreetMapSource({ network }) { view, state ->
                 object : StreetMap {
                     val pin = View(activity).apply {
                         contentDescription = "Street marker"
@@ -450,6 +486,22 @@ class CenterListTest {
         val previous = towns.selected
         preferences.completed = false
         towns.selected = saved
+        // Keep ordinary UI tests offline even across Activity recreation. Only liveOsm opts in.
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        val callback = ActivityLifecycleCallback { activity, stage ->
+            if (activity is MainActivity && stage == Stage.PRE_ON_CREATE) {
+                activity.supportFragmentManager.registerFragmentLifecycleCallbacks(
+                    object : FragmentManager.FragmentLifecycleCallbacks() {
+                        override fun onFragmentPreAttached(fm: FragmentManager, f: Fragment, context: android.content.Context) {
+                            if (f is CenterListFragment) {
+                                f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }
+                            }
+                        }
+                    }, true,
+                )
+            }
+        }
+        monitor.addLifecycleCallback(callback)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
@@ -463,6 +515,7 @@ class CenterListTest {
                 check(scenario)
             }
         } finally {
+            monitor.removeLifecycleCallback(callback)
             preferences.completed = completed
             towns.selected = previous
         }

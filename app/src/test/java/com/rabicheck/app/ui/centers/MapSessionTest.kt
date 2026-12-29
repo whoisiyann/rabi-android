@@ -26,11 +26,10 @@ class MapSessionTest {
         override fun close() { closed = true }
     }
 
-    @Test fun missingConfigurationOrServicesNeverHidesTheRegionalMap() = runTest {
-        runMapSession(false, online, { error("No key") }) { live = it }
+    @Test fun unavailableRendererNeverHidesTheRegionalMap() = runTest {
         var attempted = false
         backgroundScope.launch {
-            runMapSession(true, online, { attempted = true; null }) { live = it }
+            runMapSession(online, { attempted = true; null }) { live = it }
         }
         runCurrent()
         assertTrue(attempted)
@@ -40,7 +39,7 @@ class MapSessionTest {
     @Test fun onlyLoadedTilesReplaceFallbackAndDisconnectCancelsTheLayer() = runTest {
         online.value = false
         val job = backgroundScope.launch {
-            runMapSession(true, online, { Layer().also(layers::add) }) { live = it }
+            runMapSession(online, { Layer().also(layers::add) }) { live = it }
         }
         runCurrent()
         assertTrue(layers.isEmpty())
@@ -66,7 +65,7 @@ class MapSessionTest {
 
     @Test fun timeoutIgnoresLateTilesAndRendererFailureReturnsToFallback() = runTest {
         backgroundScope.launch {
-            runMapSession(true, online, { Layer().also(layers::add) }) { live = it }
+            runMapSession(online, { Layer().also(layers::add) }) { live = it }
         }
         advanceTimeBy(12_001)
         val expired = layers.single()
