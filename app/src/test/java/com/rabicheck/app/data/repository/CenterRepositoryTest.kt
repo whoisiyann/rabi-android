@@ -31,8 +31,10 @@ class CenterRepositoryTest {
             clinic(row.replaceFirst("{", """{"latitude":$lat,"longitude":$lon,"""))
 
         assertEquals(ClinicPoint(16.04, 120.34), at("16.040000", "120.340000").point)
+        assertEquals(ClinicPoint(16.398, 119.943), at("16.398", "119.943").point)
         assertNull(clinic(row).point)
         for ((lat, lon) in listOf(
+            "16.40" to "120.59", "16.30" to "120.35", "15.55" to "120.96",
             "null" to "120", "16" to "null", "[]" to "120", "16" to "{}",
             "16" to "\"120.34\"", "120" to "16", "0" to "0", "16" to "181",
         )) {

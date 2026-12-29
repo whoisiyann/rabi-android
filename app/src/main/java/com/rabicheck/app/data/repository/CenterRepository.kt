@@ -3,6 +3,7 @@ package com.rabicheck.app.data.repository
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.model.VaccineReport
 import com.rabicheck.app.data.model.VaccineStatus
@@ -75,9 +76,9 @@ private fun CenterDto.toCenter(): Center? {
 // The public view masks unverified pairs. Reject broken or out-of-region points independently of the address.
 private fun CenterDto.publicPoint(): ClinicPoint? {
     fun number(value: JsonElement?) = (value as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull
-    val lat = number(latitude)?.takeIf { it in 15.5..16.55 } ?: return null
-    val lon = number(longitude)?.takeIf { it in 119.65..121.1 } ?: return null
-    return ClinicPoint(lat, lon)
+    val lat = number(latitude) ?: return null
+    val lon = number(longitude) ?: return null
+    return ClinicPoint(lat, lon).takeIf(Pangasinan::contains)
 }
 
 private fun VaccineDto.report(): VaccineReport? {

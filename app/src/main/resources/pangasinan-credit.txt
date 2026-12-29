@@ -1,0 +1,7 @@
+Pangasinan administrative outline, Philippines (2020)
+National Mapping and Resource Information Authority (NAMRIA), Philippine Statistics Authority (PSA), OCHA Philippines
+https://data.humdata.org/dataset/philippines-administrative-levels-0-to-3
+Via geoBoundaries gbOpen PHL ADM2, boundary 2640588, shape 2640588B43628149657030
+https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PHL/ADM2/geoBoundaries-PHL-ADM2.geojson
+Creative Commons Attribution 3.0 IGO, https://creativecommons.org/licenses/by/3.0/igo/
+Adapted for display by Rabi. Extracted Pangasinan, simplified with topology preserved at 0.00012 degrees and rounded to six decimal places. All 125 exterior rings retained. For orientation only.
