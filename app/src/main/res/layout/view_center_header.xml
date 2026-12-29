@@ -19,32 +19,26 @@
             android:layout_weight="1"
             android:text="@string/center_title" />
 
-        <LinearLayout
-            android:id="@+id/center_info"
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/center_region"
+            style="@style/Widget.Rabi.PostAction"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:paddingHorizontal="8dp"
-            android:gravity="center"
-            android:focusable="true"
+            android:paddingStart="6dp"
+            android:paddingEnd="2dp"
+            android:textSize="13sp"
+            android:contentDescription="@string/area_title"
+            android:text="@string/location_region" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/center_info"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="15dp"
+            android:scaleType="fitCenter"
             android:contentDescription="@string/center_info"
-            android:background="?attr/selectableItemBackground">
-
-            <TextView
-                style="@style/Widget.Rabi.TopicLabel"
-                android:layout_width="wrap_content"
-                android:textSize="13sp"
-                android:textColor="@color/rabi_brown"
-                android:text="@string/location_region" />
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginStart="5dp"
-                android:contentDescription="@null"
-                app:srcCompat="@drawable/ic_rabi_info"
-                app:tint="@color/rabi_brown" />
-        </LinearLayout>
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:srcCompat="@drawable/ic_rabi_info"
+            app:tint="@color/rabi_brown" />
     </LinearLayout>
 
     <LinearLayout

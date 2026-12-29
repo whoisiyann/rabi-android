@@ -57,6 +57,11 @@
         tools:layout="@layout/fragment_center_list" />
 
     <fragment
+        android:id="@+id/center_area_options"
+        android:name="com.rabicheck.app.ui.centers.CenterAreaFragment"
+        tools:layout="@layout/fragment_center_area" />
+
+    <fragment
         android:id="@+id/guide"
         android:name="com.rabicheck.app.ui.guide.GuideFragment"
         tools:layout="@layout/fragment_guide">

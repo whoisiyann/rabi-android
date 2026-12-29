@@ -40,4 +40,11 @@
     <string name="map_group">Pumili ng klinika</string>
     <string name="map_group_size">Pumili sa %1$s klinika</string>
     <string name="map_list">Tingnan sa listahan</string>
+    <string name="area_title">Lugar ng paghahanap</string>
+    <string name="area_off">Naka-off ang lokasyon</string>
+    <string name="area_help">Pumili ng bayan para maghanap ng klinika.</string>
+    <string name="area_hint">Maghanap sa Pangasinan.</string>
+    <string name="area_apply">Gamitin ang lugar</string>
+    <string name="area_all">Lahat ng klinika sa Pangasinan</string>
+    <string name="area_locate">Gamitin ang tinatayang lokasyon</string>
 </resources>

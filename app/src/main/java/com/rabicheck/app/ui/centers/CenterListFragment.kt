@@ -34,7 +34,7 @@ import com.rabicheck.app.databinding.ViewCenterStateBinding
 import com.rabicheck.app.ui.home.bindHomeNavigation
 import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openBiteCenterMap
-import com.rabicheck.app.ui.towns.bindTownChoice
+import com.rabicheck.app.ui.onboarding.openScreen
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import kotlinx.coroutines.launch
@@ -120,7 +120,12 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val size = (16 * resources.displayMetrics.density).roundToInt()
         chevron?.setBounds(0, 0, size, size)
         centerTown.setCompoundDrawablesRelative(null, null, chevron, null)
-        bindTownChoice(centerTown, onOpen = { closeKeyboard() }, onChoice = model::chooseTown)
+        val chooseArea = View.OnClickListener {
+            closeKeyboard()
+            openScreen(R.id.center_area_options)
+        }
+        centerTown.setOnClickListener(chooseArea)
+        centerRegion.setOnClickListener(chooseArea)
         centerQuery.doAfterTextChanged { model.search(it.toString()) }
         centerQuery.setOnFocusChangeListener { _, focused ->
             centerQuery.setHint(if (focused) R.string.center_search else R.string.location_region)

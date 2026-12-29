@@ -38,12 +38,15 @@ import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.repository.CenterRepository
 import com.rabicheck.app.data.repository.OnboardingPreferences
 import com.rabicheck.app.data.repository.TownPreferences
+import com.rabicheck.app.di.townDirectoryFactory
 import com.rabicheck.app.ui.centers.CenterListFragment
 import com.rabicheck.app.ui.centers.StreetMap
 import com.rabicheck.app.ui.centers.StreetMapSource
 import com.rabicheck.app.ui.centers.clinicMapOptions
 import com.rabicheck.app.ui.centers.osmStreetMaps
+import com.rabicheck.app.ui.towns.TownPickerDialog
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
+import com.rabicheck.app.viewmodel.towns.TownDirectoryViewModel
 import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
@@ -71,6 +74,75 @@ class CenterListTest {
     private var clinics = listOf(clinic, clinic.copy(id = "2", name = "Example Rural Health Unit",
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
     private var offline = false
+
+    @Test fun searchAreaOpensFromTownAndBackCancels() = withHome(town) {
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.up)).check(matches(isDisplayed()))
+        onView(withText(R.string.town_title)).check(matches(isDisplayed()))
+        capture("area")
+        pressBack()
+        onView(withId(R.id.center_town)).check(matches(withText("North")))
+    }
+
+    @Test fun areaDraftSurvivesRecreationAndApplyKeepsHomeAndQuery() = withHome(town) { scenario ->
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withId(R.id.open_search)).perform(click())
+        onView(withId(R.id.query)).perform(replaceText(" sou"), closeSoftKeyboard())
+        onView(withText("South")).perform(click())
+        scenario.recreate()
+        onView(withId(R.id.area_town)).check(matches(withText("South")))
+        areaAction(scenario, R.id.area_apply)
+        onView(withId(R.id.center_town)).check(matches(withText("South")))
+        onView(withId(R.id.center_query)).check(matches(withText("Example")))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun areaFromMapSupportsCancelAndViewAll() = withHome(town) { scenario ->
+        clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        onView(withId(R.id.center_map)).perform(click())
+        onView(withContentDescription(clinic.name)).perform(click())
+        scenario.onActivity { it.findViewById<RecyclerView>(R.id.center_list).scrollToPosition(0) }
+        onView(withId(R.id.center_region)).perform(click())
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withText("South")).perform(click())
+        onView(withId(R.id.up)).perform(click())
+        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        onView(withContentDescription(clinic.name)).check(matches(isSelected()))
+        onView(withId(R.id.center_region)).perform(click())
+        onView(withId(R.id.area_town)).check(matches(withText("North")))
+        areaAction(scenario, R.id.area_all)
+        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        pressBack()
+        onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
+        onView(withId(R.id.center_query)).check(matches(withText("")))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun offlineTownsAllowProvinceExit() = withHome(town) { scenario ->
+        offline = true
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_region)).perform(click())
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withText(R.string.town_unavailable)).check(matches(isDisplayed()))
+        pressBack()
+        areaAction(scenario, R.id.area_all)
+        onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    private fun areaAction(scenario: ActivityScenario<MainActivity>, id: Int) {
+        scenario.onActivity {
+            val scroll = it.findViewById<androidx.core.widget.NestedScrollView>(R.id.area_scroll)
+            scroll.scrollTo(0, scroll.getChildAt(0).height)
+        }
+        onView(withId(id)).perform(click())
+    }
 
     @Test fun streetMapIsKeylessAndDoesNotPrefetch() {
         val context = instrumentation.targetContext
@@ -561,6 +633,16 @@ class CenterListTest {
             if (activity is MainActivity && stage == Stage.PRE_ON_CREATE) {
                 activity.supportFragmentManager.registerFragmentLifecycleCallbacks(
                     object : FragmentManager.FragmentLifecycleCallbacks() {
+                        override fun onFragmentCreated(fm: FragmentManager, f: Fragment, savedInstanceState: android.os.Bundle?) {
+                            if (f is TownPickerDialog) {
+                                val factory = townDirectoryFactory {
+                                    if (offline) throw IOException()
+                                    listOf(town, Town("b", "South"))
+                                }
+                                ViewModelProvider(f, factory)[TownDirectoryViewModel::class.java]
+                            }
+                        }
+
                         override fun onFragmentPreAttached(fm: FragmentManager, f: Fragment, context: android.content.Context) {
                             if (f is CenterListFragment) {
                                 f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }

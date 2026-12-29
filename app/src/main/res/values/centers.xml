@@ -43,4 +43,11 @@
     <string name="map_group">Choose a clinic</string>
     <string name="map_group_size">Choose from %1$s clinics</string>
     <string name="map_list">View in list</string>
+    <string name="area_title">Search area</string>
+    <string name="area_off">Location is off</string>
+    <string name="area_help">Choose your town to look for nearby centers.</string>
+    <string name="area_hint">Search within Pangasinan.</string>
+    <string name="area_apply">Apply selected area</string>
+    <string name="area_all">View all Pangasinan centers</string>
+    <string name="area_locate">Use approximate location</string>
 </resources>
