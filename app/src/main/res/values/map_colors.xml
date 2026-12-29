@@ -6,4 +6,5 @@
     <color name="map_pin">#885635</color>
     <color name="map_selected">#227460</color>
     <color name="map_sage">#C9DEBF</color>
+    <color name="map_gulf_label">#345F7B</color>
 </resources>

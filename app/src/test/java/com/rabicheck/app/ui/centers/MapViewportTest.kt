@@ -10,6 +10,21 @@ class MapViewportTest {
     private val west = ClinicPoint(16.398, 119.943)
     private val east = ClinicPoint(16.02, 120.74)
 
+    @Test fun overviewUsesCrispRegionalLabelsOnlyAtTheZoomFloor() {
+        assertTrue(isProvinceOverview(7.48, 7.48))
+        assertTrue(isProvinceOverview(7.48000001, 7.48))
+        assertTrue(!isProvinceOverview(7.50, 7.48))
+        assertTrue(!isProvinceOverview(13.0, 7.48))
+    }
+
+    @Test fun focusStaysInsideTheOutlineEvenAtAnEmptyCorner() {
+        val town = ClinicPoint(16.04, 120.34)
+        assertEquals(town, Pangasinan.focus(town))
+        val edge = Pangasinan.focus(ClinicPoint(Pangasinan.north, Pangasinan.east))
+        assertTrue(Pangasinan.contains(edge))
+        assertTrue(edge.longitude > 120.45)
+    }
+
     @Test fun projectedGroupsSeparateOnZoomButCoincidentPinsStaySelectable() {
         val pins = linkedMapOf("a" to west, "b" to west, "c" to east)
         fun groups(gap: Int) = groupPins(pins, 48) { point ->

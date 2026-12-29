@@ -18,6 +18,7 @@ import androidx.core.graphics.PathParser
 import androidx.core.view.forEach
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Pangasinan
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -112,9 +113,12 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         return pin
     }
 
+    // The live map reuses this vector overview until the user zooms into street detail.
+    fun drawOverview(canvas: Canvas) = base.draw(canvas)
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        base.draw(canvas)
+        drawOverview(canvas)
     }
 }
 
@@ -126,12 +130,14 @@ private class RegionalMap(context: Context) {
     private val street = context.getColor(R.color.map_street)
     private val highway = context.getColor(R.color.map_highway)
     private val ink = context.getColor(R.color.rabi_ink)
+    private val gulfInk = context.getColor(R.color.map_gulf_label)
+    private val nameSize = 12 * density * context.resources.configuration.fontScale.coerceAtMost(1.25f)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeJoin = Paint.Join.ROUND
         strokeCap = Paint.Cap.ROUND
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
-        textSize = 12 * density * context.resources.configuration.fontScale.coerceAtMost(1.4f)
+        textSize = nameSize
     }
     private val outline = context.getColor(R.color.map_pin)
     private val sage = context.getColor(R.color.map_sage)
@@ -151,8 +157,20 @@ private class RegionalMap(context: Context) {
     }
     private val layers = List(source.size) { Path() }
     private val labels = mutableListOf<Pair<String, RectF>>()
+    private lateinit var landFill: android.graphics.LinearGradient
+
+    private fun labelStyle(name: String) {
+        val gulf = name == "LINGAYEN GULF"
+        paint.textSize = if (gulf) nameSize * 0.76f else nameSize
+        paint.letterSpacing = if (gulf) 0.15f else 0f
+    }
 
     fun prepare(map: MapViewport, w: Int, h: Int, markers: FrameLayout) {
+        landFill = android.graphics.LinearGradient(
+            0f, h * 0.2f, w.toFloat(), h * 0.8f,
+            intArrayOf(sage, land, land, sage), floatArrayOf(0f, 0.31f, 0.62f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
         val transform = android.graphics.Matrix().apply {
             setScale((map.x(121.0) - map.x(120.0)) / 1000f, (map.y(15.0) - map.y(16.0)) / 1000f)
             postTranslate(map.x(120.0).toFloat(), map.y(16.0).toFloat())
@@ -167,13 +185,16 @@ private class RegionalMap(context: Context) {
         }
         labels.clear()
         fun label(text: String, lon: Double, lat: Double) {
+            labelStyle(text)
             val x = map.x(lon)
             val y = map.y(lat)
             val half = paint.measureText(text) / 2 + 4 * density
-            for (shift in listOf(0, 42, -42)) {
+            for (shift in listOf(0, 11, -11)) {
                 val mid = y + shift * density
                 val box = RectF(x - half, mid - paint.textSize, x + half, mid + paint.textSize)
                 if (box.left < 0 || box.top < 0 || box.right > w || box.bottom > h) continue
+                if (text != "LINGAYEN GULF" && shift != 0 &&
+                    !Pangasinan.contains(ClinicPoint(map.latitude(mid), lon))) continue
                 if (occupied.none { RectF.intersects(it, box) }) {
                     occupied += box
                     labels += text to box
@@ -197,10 +218,7 @@ private class RegionalMap(context: Context) {
     fun draw(canvas: Canvas) {
         canvas.drawColor(water)
         paint.style = Paint.Style.FILL
-        paint.shader = android.graphics.LinearGradient(
-            0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(),
-            intArrayOf(sage, land, land, sage), null, android.graphics.Shader.TileMode.CLAMP,
-        )
+        paint.shader = landFill
         canvas.drawPath(layers[0], paint)
         paint.shader = null
         canvas.save()
@@ -215,17 +233,21 @@ private class RegionalMap(context: Context) {
         paint.strokeWidth = 1.8f * density
         canvas.drawPath(layers[2], paint)
         canvas.restore()
+        paint.color = land
+        paint.strokeWidth = 2.6f * density
+        canvas.drawPath(layers[0], paint)
         paint.color = outline
         paint.strokeWidth = 1.2f * density
         canvas.drawPath(layers[0], paint)
         for ((text, box) in labels) {
+            labelStyle(text)
             val y = box.centerY() - (paint.ascent() + paint.descent()) / 2
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 3 * density
             paint.color = if (text == "LINGAYEN GULF") water else land
             canvas.drawText(text, box.centerX(), y, paint)
             paint.style = Paint.Style.FILL
-            paint.color = ink
+            paint.color = if (text == "LINGAYEN GULF") gulfInk else ink
             canvas.drawText(text, box.centerX(), y, paint)
         }
     }

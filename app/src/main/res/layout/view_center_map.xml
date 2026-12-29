@@ -14,6 +14,17 @@
             android:layout_height="match_parent"
             android:importantForAccessibility="noHideDescendants">
 
+            <ImageButton
+                android:id="@+id/map_recenter"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_map_control"
+                android:contentDescription="@string/map_recenter"
+                android:elevation="3dp"
+                android:src="@drawable/ic_province_fit" />
+
             <TextView
                 android:id="@+id/osm_credit"
                 android:layout_width="wrap_content"

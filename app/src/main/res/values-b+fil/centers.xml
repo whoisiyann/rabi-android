@@ -8,7 +8,7 @@
     <string name="center_maps">Hanapin sa Google Maps</string>
     <string name="center_map_info">Buksan ang Google Maps para maghanap ng klinika sa Pangasinan. Hindi kasama ang mga filter mo.</string>
     <string name="center_info">Tungkol sa listahan</string>
-    <string name="center_info_body">Kasama rito ang mga beripikadong animal bite treatment center (ABTC) at rural health unit (RHU) sa Pangasinan. Oras ng Pilipinas ang gamit. Tumawag sa klinika para makumpirma ang oras at suplay ng bakuna.</string>
+    <string name="center_info_body">Kasama rito ang mga beripikadong animal bite treatment center (ABTC) at rural health unit (RHU) sa Pangasinan. Oras ng Pilipinas ang gamit. Tumawag sa klinika para makumpirma ang oras at suplay ng bakuna.\n\nHangganan ng lalawigan mula sa NAMRIA, PSA at OCHA Philippines sa pamamagitan ng geoBoundaries (2020, CC BY 3.0 IGO), pinasimple para sa mapa. Mga pangunahing daan mula sa Natural Earth.</string>
     <string name="center_loading">Kinukuha ang listahan ng mga klinika…</string>
     <string name="center_clear">Alisin ang mga filter</string>
     <string name="center_unavailable">Hindi makuha ang listahan</string>
@@ -31,6 +31,7 @@
     <string name="center_report">Ulat sa bakuna · %1$s\nTumawag para makumpirma ang suplay.</string>
     <string name="center_verified">Na-verify noong %1$s</string>
     <string name="map_search">Maghanap sa Google Maps</string>
+    <string name="map_recenter">Ipakita ang buong Pangasinan</string>
     <string name="map_tap">Pindutin ang pin para sa detalye</string>
     <string name="map_note">Tantiya lang ang lokasyon. Tiyakin ang address bago pumunta.</string>
     <string name="map_no_points">Wala pang beripikadong pin</string>

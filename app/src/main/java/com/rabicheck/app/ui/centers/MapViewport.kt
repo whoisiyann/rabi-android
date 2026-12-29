@@ -5,6 +5,8 @@ import com.rabicheck.app.data.model.Pangasinan
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal fun isProvinceOverview(zoom: Double, minimum: Double) = zoom <= minimum + 0.001
+
 internal data class PinGroup(val x: Int, val y: Int, val ids: MutableList<String>)
 
 // Reserve at least one touch target outside the map for dragging the parent list.
@@ -41,6 +43,8 @@ internal class MapViewport private constructor(
 ) {
     fun x(longitude: Double) = (width / 2.0 + (longitude - center.longitude) * scale * ASPECT).roundToInt()
     fun y(latitude: Double) = (height / 2.0 - (latitude - center.latitude) * scale).roundToInt()
+
+    fun latitude(y: Float) = center.latitude - (y - height / 2.0) / scale
 
     fun groups(pins: Map<String, ClinicPoint>) = groupPins(pins, target) {
         x(it.longitude) to y(it.latitude)

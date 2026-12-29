@@ -10,7 +10,7 @@
     <string name="center_maps">Search on Google Maps</string>
     <string name="center_map_info">Open Google Maps to look for bite centers in Pangasinan. Your filters won’t carry over.</string>
     <string name="center_info">About the directory</string>
-    <string name="center_info_body">This list includes verified animal bite treatment centers (ABTCs) and rural health units (RHUs) in Pangasinan. Hours follow Philippine time. Call the clinic to confirm its hours and vaccine supply.</string>
+    <string name="center_info_body">This list includes verified animal bite treatment centers (ABTCs) and rural health units (RHUs) in Pangasinan. Hours follow Philippine time. Call the clinic to confirm its hours and vaccine supply.\n\nProvince outline adapted from NAMRIA, PSA and OCHA Philippines via geoBoundaries (2020, CC BY 3.0 IGO). Overview roads from Natural Earth.</string>
     <string name="center_loading">Loading clinics…</string>
     <string name="center_clear">Clear all filters</string>
     <string name="center_unavailable">Can’t load clinics</string>
@@ -33,6 +33,7 @@
     <string name="center_report">Vaccine update · %1$s\nCall to confirm supply.</string>
     <string name="center_verified">Verified %1$s</string>
     <string name="map_search">Search nearby on Google Maps</string>
+    <string name="map_recenter">Show all of Pangasinan</string>
     <string name="map_tap">Tap a pin for details</string>
     <string name="map_note">Approximate locations only. Confirm the address before you go.</string>
     <string name="osm_credit" translatable="false">© OpenStreetMap contributors</string>

@@ -24,6 +24,36 @@ internal object Pangasinan {
     val north = rings.maxOf { ring -> ring.maxOf { it.latitude } }
     val south = rings.minOf { ring -> ring.minOf { it.latitude } }
 
+    // Keep a zoomed camera out of empty corners of the rectangular pan bounds.
+    fun focus(point: ClinicPoint): ClinicPoint {
+        if (contains(point)) return point
+        var best = Double.POSITIVE_INFINITY
+        var nearest = point
+        // Scale longitude to the local width of a degree at 16°N.
+        val aspect = 0.961
+        for (ring in rings) {
+            for (i in 1 until ring.size) {
+                val a = ring[i - 1]
+                val b = ring[i]
+                val dx = (b.longitude - a.longitude) * aspect
+                val dy = b.latitude - a.latitude
+                val x = (point.longitude - a.longitude) * aspect
+                val y = point.latitude - a.latitude
+                val lengthSquared = dx * dx + dy * dy
+                if (lengthSquared == 0.0) continue
+                val t = ((x * dx + y * dy) / lengthSquared).coerceIn(0.0, 1.0)
+                val ex = x - t * dx
+                val ey = y - t * dy
+                val distance = ex * ex + ey * ey
+                if (distance < best) {
+                    best = distance
+                    nearest = ClinicPoint(a.latitude + t * dy, a.longitude + t * dx / aspect)
+                }
+            }
+        }
+        return nearest
+    }
+
     fun contains(point: ClinicPoint): Boolean {
         val x = point.longitude
         val y = point.latitude
@@ -34,11 +64,12 @@ internal object Pangasinan {
             for (i in 1 until ring.size) {
                 val a = ring[i - 1]
                 val b = ring[i]
+                if (a.latitude == y && a.longitude == x) return true
                 if (a.latitude == y && b.latitude == y &&
                     x in minOf(a.longitude, b.longitude)..maxOf(a.longitude, b.longitude)) return true
                 if ((a.latitude > y) == (b.latitude > y)) continue
                 val cut = a.longitude + (b.longitude - a.longitude) * (y - a.latitude) / (b.latitude - a.latitude)
-                if (cut == x) return true
+                if (kotlin.math.abs(cut - x) < 1e-10) return true
                 if (cut > x) inside = !inside
             }
             inside

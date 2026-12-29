@@ -18,10 +18,6 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.GeneralLocation
-import androidx.test.espresso.action.GeneralSwipeAction
-import androidx.test.espresso.action.Press
-import androidx.test.espresso.action.Swipe
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.doubleClick
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
@@ -37,6 +33,7 @@ import androidx.test.runner.lifecycle.Stage
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.repository.CenterRepository
 import com.rabicheck.app.data.repository.OnboardingPreferences
@@ -58,6 +55,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 
@@ -95,6 +94,8 @@ class CenterListTest {
             onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
             onView(withId(R.id.map_body)).check(matches(withText("Block A")))
             capture("osm")
+            onView(withId(R.id.map_recenter)).perform(click())
+            onView(allOf(withContentDescription(clinic.name), isDisplayed())).check(matches(isSelected()))
             scenario.onActivity { network.value = false }
             onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
             onView(isAssignableFrom(MapView::class.java)).check(doesNotExist())
@@ -118,17 +119,59 @@ class CenterListTest {
                 (frame.getChildAt(0) as MapView).getMapAsync { map = it }
             }
             var initialZoom = 0.0
-            scenario.onActivity { initialZoom = map.cameraPosition.zoom }
+            scenario.onActivity {
+                map.addOnCameraIdleListener {
+                    val position = map.cameraPosition
+                    // Synthetic empty-directory session. No device location is requested.
+                    android.util.Log.i("ProvinceTest", "Camera settled at ${position.target}, zoom ${position.zoom}")
+                }
+                initialZoom = map.cameraPosition.zoom
+                assertEquals(initialZoom, map.minZoomLevel, 0.01)
+                val visible = map.projection.visibleRegion.latLngBounds
+                assertTrue(visible.contains(LatLng(Pangasinan.north, Pangasinan.west)))
+                assertTrue(visible.contains(LatLng(Pangasinan.south, Pangasinan.east)))
+            }
             onView(withId(R.id.street_map)).perform(doubleClick())
-            awaitMap(scenario, "Double tap did not zoom") { map.cameraPosition.zoom > initialZoom + 0.8 }
+            // Wait for the idle callback and the overview-to-streets transition before dragging.
+            awaitMap(scenario, "Double tap did not settle on the street layer") {
+                val layer = it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1)
+                layer.isShown && layer.willNotDraw() && map.cameraPosition.zoom > initialZoom + 0.95
+            }
             var longitude = 0.0
             scenario.onActivity { longitude = checkNotNull(map.cameraPosition.target).longitude }
-            onView(withId(R.id.street_map)).perform(GeneralSwipeAction(
-                Swipe.SLOW, GeneralLocation.CENTER,
-                GeneralLocation.translate(GeneralLocation.CENTER, 0.2f, 0f), Press.FINGER,
-            ))
-            awaitMap(scenario, "Drag did not pan") {
-                checkNotNull(map.cameraPosition.target).longitude < longitude
+            // Android dispatches the gesture as one timed sequence, even on a slow emulator.
+            val bounds = android.graphics.Rect()
+            scenario.onActivity {
+                val frame = it.findViewById<View>(R.id.street_map)
+                check(frame.hasWindowFocus() && frame.getGlobalVisibleRect(bounds))
+            }
+            val start = bounds.centerX() + bounds.width() / 5
+            val end = bounds.centerX() - bounds.width() / 5
+            val y = bounds.centerY()
+            val gesture = instrumentation.uiAutomation.executeShellCommand("input swipe $start $y $end $y 470")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
+            awaitMap(scenario, "Eastward pan did not move the camera") {
+                val layer = it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1)
+                layer.isShown && checkNotNull(map.cameraPosition.target).longitude > longitude + 0.01
+            }
+            capture("osm-pan")
+            onView(withId(R.id.map_recenter)).perform(click())
+            awaitMap(scenario, "Overview not restored") { kotlin.math.abs(map.cameraPosition.zoom - initialZoom) < 0.01 }
+            awaitMap(scenario, "Regional labels should return at overview zoom") {
+                !it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1).willNotDraw()
+            }
+            scenario.onActivity {
+                val center = checkNotNull(map.cameraPosition.target)
+                assertEquals(120.335, center.longitude, 0.01)
+                assertEquals(16.03, center.latitude, 0.01)
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(40.0, 20.0), 0.0))
+            }
+            awaitMap(scenario, "Could escape the province") {
+                val camera = map.cameraPosition
+                val center = checkNotNull(camera.target)
+                camera.zoom >= initialZoom - 0.01 &&
+                    kotlin.math.abs(center.longitude - 120.335) < 0.01 &&
+                    kotlin.math.abs(center.latitude - 16.03) < 0.01
             }
             onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
         }
