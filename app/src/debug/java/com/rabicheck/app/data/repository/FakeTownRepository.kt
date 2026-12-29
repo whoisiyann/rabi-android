@@ -8,6 +8,7 @@ class FakeTownRepository(
 ) : TownRepository {
     enum class Scenario { READY, EMPTY, OFFLINE }
 
+    // Simulate town results
     override suspend fun getTowns(): List<Town> = when (scenario) {
         Scenario.READY -> listOf(
             Town("test-north", "Demo North"),

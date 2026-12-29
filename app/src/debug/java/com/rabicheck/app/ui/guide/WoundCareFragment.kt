@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 class WoundCareFragment : Fragment(R.layout.fragment_wound_care) {
     private val model by viewModels<WoundCareViewModel>()
 
+    // Prepare wound care guide
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentWoundCareBinding.bind(view)
         val answers = with(binding.report) {
@@ -49,49 +50,71 @@ class WoundCareFragment : Fragment(R.layout.fragment_wound_care) {
             report.banner.advice.setText(R.string.wound_end)
             ViewCompat.setAccessibilityHeading(instructions.heading, true)
             ViewCompat.setAccessibilityHeading(report.question, true)
-            answers.forEach { (button, value) ->
-                button.setOnClickListener { model.report(value) }
+            for ((button, duration) in answers) {
+                button.setOnClickListener { model.report(duration) }
             }
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { goBack() }
 
-        var displayed = model.uiState.value.step
-        binding.showStep(displayed)
+        // Show selected wash time
+        fun showAnswer(reported: WashDuration?) {
+            val summary = if (reported == null) {
+                R.string.wound_summary
+            } else {
+                R.string.wound_preview_answer
+            }
+            binding.report.summaryHint.setText(summary)
+            for ((button, duration) in answers) {
+                button.isSelected = duration == reported
+                val icon = if (button.isSelected) {
+                    R.drawable.ic_rabi_check_circle
+                } else {
+                    R.drawable.ic_rabi_chevron_right
+                }
+                button.setIconResource(icon)
+            }
+        }
+
+        var displayedStep = model.uiState.value.step
+        binding.showStep(displayedStep)
+        // Watch steps while visible
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.uiState.collect { state ->
-                    if (state.step != displayed) {
-                        displayed = state.step
-                        binding.showStep(displayed)
-                        with(binding.content) {
-                            scrollTo(0, 0)
-                            alpha = 0f
-                            animate().alpha(1f).setInterpolator(DecelerateInterpolator()).setDuration(180).start()
-                        }
+                    if (state.step != displayedStep) {
+                        displayedStep = state.step
+                        binding.showStep(displayedStep)
+                        binding.content.revealStep()
                     }
                     if (state.step == CareStep.REPORT) {
-                        binding.report.summaryHint.setText(
-                            if (state.reported == null) R.string.wound_summary else R.string.wound_preview_answer,
-                        )
-                        answers.forEach { (button, value) ->
-                            button.isSelected = value == state.reported
-                            button.setIconResource(
-                                if (button.isSelected) R.drawable.ic_rabi_check_circle else R.drawable.ic_rabi_chevron_right,
-                            )
-                        }
+                        showAnswer(state.reported)
                     }
                 }
             }
         }
     }
 
+    // Reveal care step
+    private fun View.revealStep() {
+        scrollTo(0, 0)
+        alpha = 0f
+        animate()
+            .alpha(1f)
+            .setInterpolator(DecelerateInterpolator())
+            .setDuration(180)
+            .start()
+    }
+
+    // Go back one step
     private fun goBack() {
         if (!model.back()) findNavController().popBackStack()
     }
 
+    // Show current step
     private fun FragmentWoundCareBinding.showStep(step: CareStep) {
         val isReport = step == CareStep.REPORT
-        toolbarTitle.setText(if (isReport) R.string.wound_next_steps else R.string.wound_title)
+        val title = if (isReport) R.string.wound_next_steps else R.string.wound_title
+        toolbarTitle.setText(title)
         instructions.root.isVisible = !isReport
         report.root.isVisible = isReport
         next.isVisible = !isReport
@@ -103,7 +126,8 @@ class WoundCareFragment : Fragment(R.layout.fragment_wound_care) {
         }
 
         val washing = step == CareStep.WASH
-        next.setText(if (step == CareStep.DRESSING) R.string.wound_finish else R.string.wound_next)
+        val nextLabel = if (step == CareStep.DRESSING) R.string.wound_finish else R.string.wound_next
+        next.setText(nextLabel)
         with(instructions) {
             this.step.text = getString(R.string.wound_step, step.ordinal + 1)
             second.setProgressColor(!washing)
@@ -128,11 +152,13 @@ class WoundCareFragment : Fragment(R.layout.fragment_wound_care) {
         }
     }
 
+    // Update progress color
     private fun View.setProgressColor(active: Boolean) {
         val color = if (active) R.color.rabi_base else R.color.rabi_track
         backgroundTintList = ColorStateList.valueOf(context.getColor(color))
     }
 
+    // Show care instructions
     private fun ViewWoundStepBinding.showCopy(
         @StringRes title: Int,
         @StringRes text: Int,

@@ -18,22 +18,27 @@ class WoundCareViewModel(private val saved: SavedStateHandle) : ViewModel() {
     private val state = MutableStateFlow(WoundCareState(saved["step"] ?: CareStep.WASH))
     val uiState = state.asStateFlow()
 
+    // Advance one step
     fun next() {
         move(1)
     }
 
+    // Return one step
     fun back(): Boolean = move(-1)
 
+    // Change guide step
     private fun move(offset: Int): Boolean {
-        val step = CareStep.entries.getOrNull(state.value.step.ordinal + offset) ?: return false
+        val targetIndex = state.value.step.ordinal + offset
+        val step = CareStep.entries.getOrNull(targetIndex) ?: return false
         saved["step"] = step
         state.value = state.value.copy(step = step)
         return true
     }
 
-    // The answer stays in this guide session. Timer progress never supplies it.
+    // Use manual answers only
     fun report(duration: WashDuration) {
         if (state.value.step == CareStep.REPORT) {
+            // Current session only
             state.value = state.value.copy(reported = duration)
         }
     }

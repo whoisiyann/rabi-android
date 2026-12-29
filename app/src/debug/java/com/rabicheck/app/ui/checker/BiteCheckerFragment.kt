@@ -29,6 +29,7 @@ import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openBiteCenterMap
 import com.rabicheck.app.ui.onboarding.openRabiesSource
 import com.rabicheck.app.ui.onboarding.openScreen
+import com.rabicheck.app.viewmodel.checker.CheckerState
 import com.rabicheck.app.viewmodel.checker.CheckerViewModel
 import com.rabicheck.app.viewmodel.checker.Step
 import kotlinx.coroutines.launch
@@ -36,50 +37,57 @@ import kotlinx.coroutines.launch
 private const val CHECKER = "biteChecker"
 private const val HELP = "checkerHelp"
 
-// Keep the launching screen attached, including its scroll position and loaded content.
+// Open bite checker
 internal fun Fragment.openBiteChecker() {
-    if (isResumed && !childFragmentManager.isStateSaved && childFragmentManager.findFragmentByTag(CHECKER) == null) {
-        BiteCheckerFragment().showNow(childFragmentManager, CHECKER)
-    }
+    if (!isResumed) return
+    val dialogs = childFragmentManager
+    if (dialogs.isStateSaved) return
+    if (dialogs.findFragmentByTag(CHECKER) != null) return
+
+    // Keep previous screen intact
+    BiteCheckerFragment().showNow(dialogs, CHECKER)
 }
 
 class BiteCheckerFragment : DialogFragment(R.layout.fragment_bite_checker) {
     private val model by viewModels<CheckerViewModel>()
 
+    // Choose checker theme
     override fun getTheme() = R.style.Theme_Rabi_QuickOverlay
 
+    // Prepare checker window
     override fun onStart() {
         super.onStart()
         val window = requireNotNull(requireDialog().window)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         val host = requireActivity().window
-        val bars = WindowCompat.getInsetsController(host, host.decorView)
-        WindowCompat.getInsetsController(window, requireView()).apply {
-            isAppearanceLightStatusBars = bars.isAppearanceLightStatusBars
-            isAppearanceLightNavigationBars = bars.isAppearanceLightNavigationBars
-        }
+        val hostBars = WindowCompat.getInsetsController(host, host.decorView)
+        val dialogBars = WindowCompat.getInsetsController(window, requireView())
+        dialogBars.isAppearanceLightStatusBars = hostBars.isAppearanceLightStatusBars
+        dialogBars.isAppearanceLightNavigationBars = hostBars.isAppearanceLightNavigationBars
         ViewCompat.requestApplyInsets(requireView())
     }
 
+    // Connect checker controls
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentBiteCheckerBinding.bind(view)
-        val sheet = binding.bindSheet(animateIn = savedInstanceState == null, onHidden = ::dismissAllowingStateLoss)
+        val sheet = binding.bindSheet(
+            animateIn = savedInstanceState == null,
+            onHidden = ::dismissAllowingStateLoss,
+        )
+
+        // Go back or close
         fun back() {
-            if (!model.back()) sheet.state = BottomSheetBehavior.STATE_HIDDEN
+            if (!model.back()) {
+                sheet.state = BottomSheetBehavior.STATE_HIDDEN
+            }
         }
+
         requireComponentDialog().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { back() }
         with(binding.questions) {
             checkerBack.setOnClickListener { back() }
             checkerEmergency.setOnClickListener { emergency() }
-            checkerAid.setOnClickListener {
-                when (model.state.value.step) {
-                    Step.BROKEN, Step.SURFACE -> openSkinAid()
-                    else -> if (childFragmentManager.findFragmentByTag(HELP) == null) {
-                        CheckerHelpDialog().showNow(childFragmentManager, HELP)
-                    }
-                }
-            }
+            checkerAid.setOnClickListener { showFirstAid() }
         }
         binding.resultPanel.applyOnboardingInsets()
         with(binding.result) {
@@ -94,28 +102,48 @@ class BiteCheckerFragment : DialogFragment(R.layout.fragment_bite_checker) {
             resultEmergency.setOnClickListener { emergency() }
             checkAgain.setOnClickListener { model.restart() }
         }
+        // Watch answers while visible
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.state.collect { state ->
-                    val asking = state.choices.isNotEmpty()
-                    binding.checkerOutside.isVisible = asking
-                    binding.questionPanel.isVisible = asking
-                    binding.resultPanel.isVisible = !asking
-                    if (asking) {
-                        binding.questions.render(state, model::choose)
-                        binding.questionScroll.scrollTo(0, 0)
-                    } else {
-                        binding.result.render(state)
-                        binding.result.root.scrollTo(0, 0)
-                    }
-                }
+                model.state.collect { state -> binding.showStep(state) }
             }
         }
     }
 
-    private fun emergency() = openScreen(R.id.quick_menu, Bundle().apply { putBoolean("openEmergency", true) })
+    // Show question or result
+    private fun FragmentBiteCheckerBinding.showStep(state: CheckerState) {
+        val asking = state.choices.isNotEmpty()
+        checkerOutside.isVisible = asking
+        questionPanel.isVisible = asking
+        resultPanel.isVisible = !asking
+        if (asking) {
+            questions.render(state, model::choose)
+            questionScroll.scrollTo(0, 0)
+        } else {
+            result.render(state)
+            result.root.scrollTo(0, 0)
+        }
+    }
+
+    // Show first aid
+    private fun showFirstAid() {
+        val step = model.state.value.step
+        if (step == Step.BROKEN || step == Step.SURFACE) {
+            openSkinAid()
+        } else if (childFragmentManager.findFragmentByTag(HELP) == null) {
+            CheckerHelpDialog().showNow(childFragmentManager, HELP)
+        }
+    }
+
+    // Open emergency help
+    private fun emergency() {
+        val options = Bundle()
+        options.putBoolean("openEmergency", true)
+        openScreen(R.id.quick_menu, options)
+    }
 }
 
+// Prepare question panel
 private fun FragmentBiteCheckerBinding.bindSheet(animateIn: Boolean, onHidden: () -> Unit): BottomSheetBehavior<*> {
     val sheet = BottomSheetBehavior.from(checkerSheet)
     sheet.maxWidth = root.resources.getDimensionPixelSize(R.dimen.onboarding_max_width)
@@ -129,25 +157,29 @@ private fun FragmentBiteCheckerBinding.bindSheet(animateIn: Boolean, onHidden: (
         sheet.state = BottomSheetBehavior.STATE_EXPANDED
     }
     sheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+        // Fade panel background
         override fun onSlide(bottomSheet: View, slideOffset: Float) {
-            // Material's slideOffset is relative to the collapsed peek height, which varies by device.
+            // Use visible height
             val visibleHeight = questionPanel.height - bottomSheet.top
-            checkerOutside.alpha = (visibleHeight.toFloat() / bottomSheet.height).coerceIn(0f, 1f)
+            val visibleFraction = visibleHeight.toFloat() / bottomSheet.height
+            checkerOutside.alpha = visibleFraction.coerceIn(0f, 1f)
         }
 
+        // Handle panel changes
         override fun onStateChanged(bottomSheet: View, newState: Int) {
             if (newState == BottomSheetBehavior.STATE_EXPANDED) checkerOutside.alpha = 1f
             if (newState == BottomSheetBehavior.STATE_HIDDEN) onHidden()
         }
     })
     ViewCompat.setOnApplyWindowInsetsListener(questionPanel) { panel, insets ->
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val edges = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val bars = insets.getInsets(edges)
         panel.updateLayoutParams<FrameLayout.LayoutParams> {
             topMargin = bars.top
             leftMargin = bars.left
             rightMargin = bars.right
         }
-        // Keep the scroll viewport above system navigation while the surface slides under it.
+        // Keep questions above navigation
         checkerSheet.updatePadding(bottom = bars.bottom)
         val minimum = root.resources.getDimensionPixelSize(R.dimen.checker_navigation_gap)
         questions.root.updatePadding(bottom = (minimum - bars.bottom).coerceAtLeast(0))
@@ -157,10 +189,16 @@ private fun FragmentBiteCheckerBinding.bindSheet(animateIn: Boolean, onHidden: (
     return sheet
 }
 
-private fun Fragment.openSkinAid() = openScreen(R.id.aid, Bundle().apply { putBoolean("showTimer", true) })
+// Open skin wound help
+private fun Fragment.openSkinAid() {
+    val options = Bundle()
+    options.putBoolean("showTimer", true)
+    openScreen(R.id.aid, options)
+}
 
-// Before the exposure site is clear, separate the rinse guidance from skin-wound instructions.
+// Separate rinsing from washing
 class CheckerHelpDialog : DialogFragment(R.layout.dialog_checker_help) {
+    // Connect help buttons
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogCheckerHelpBinding.bind(view)
         view.clipToOutline = true
@@ -172,13 +210,16 @@ class CheckerHelpDialog : DialogFragment(R.layout.dialog_checker_help) {
         binding.close.setOnClickListener { dismiss() }
     }
 
+    // Size help dialog
     override fun onStart() {
         super.onStart()
         val margin = resources.getDimensionPixelSize(R.dimen.answer_margin)
         val width = resources.displayMetrics.widthPixels - 2 * margin
-        requireDialog().window?.apply {
-            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-            setLayout(minOf(width, resources.getDimensionPixelSize(R.dimen.answer_width)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        val window = requireDialog().window
+        if (window != null) {
+            window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            val maxWidth = resources.getDimensionPixelSize(R.dimen.answer_width)
+            window.setLayout(minOf(width, maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
     }
 }
