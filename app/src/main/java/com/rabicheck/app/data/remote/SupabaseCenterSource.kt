@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+// Details about one clinic
 @Serializable
 internal data class CenterDto(
     val id: String,
@@ -36,10 +37,15 @@ internal data class VaccineDto(
 )
 
 internal object SupabaseCenterSource {
+    // Get one page of clinics
     suspend fun page(offset: Int): JsonObject = withContext(Dispatchers.IO) {
         try {
-            val parameters = buildJsonObject { put("p_cursor", offset) }
-            publicClient.postgrest.rpc("list_centers", parameters).decodeAs<JsonObject>()
+            val parameters = buildJsonObject {
+                put("p_cursor", offset)
+            }
+
+            val response = publicClient.postgrest.rpc("list_centers", parameters)
+            response.decodeAs<JsonObject>()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
