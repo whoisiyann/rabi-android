@@ -7,8 +7,16 @@ import com.rabicheck.app.data.repository.RemoteTownRepository
 import com.rabicheck.app.data.repository.TownRepository
 import com.rabicheck.app.viewmodel.towns.TownDirectoryViewModel
 
-internal fun townRepository(): TownRepository = RemoteTownRepository(SupabaseTownSource::fetch)
+// Create town repository
+internal fun townRepository(): TownRepository {
+    return RemoteTownRepository(fetch = SupabaseTownSource::fetch)
+}
 
-fun townDirectoryFactory(repository: TownRepository = townRepository()) = viewModelFactory {
-    initializer { TownDirectoryViewModel(repository) }
+// Create town directory factory
+fun townDirectoryFactory(
+    repository: TownRepository = townRepository(),
+) = viewModelFactory {
+    initializer {
+        TownDirectoryViewModel(repository)
+    }
 }
