@@ -7,13 +7,19 @@ import java.io.IOException
 class RemoteTownRepository(
     private val fetch: suspend () -> List<TownDto>,
 ) : TownRepository {
+    // Check town list
     override suspend fun getTowns(): List<Town> {
-        val ids = mutableSetOf<String>()
-        return fetch().map { dto ->
-            if (dto.id.isBlank() || dto.displayName.isBlank() || !ids.add(dto.id)) {
+        val seenIds = mutableSetOf<String>()
+        val towns = mutableListOf<Town>()
+        val rows = fetch()
+        for (row in rows) {
+            if (row.id.isBlank() || row.displayName.isBlank() || row.id in seenIds) {
                 throw IOException("Invalid town directory")
             }
-            Town(dto.id, dto.displayName.trim())
+            seenIds.add(row.id)
+            val name = row.displayName.trim()
+            towns.add(Town(row.id, name))
         }
+        return towns
     }
 }

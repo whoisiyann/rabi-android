@@ -28,85 +28,153 @@ import kotlinx.serialization.json.intOrNull
 
 private val json = Json { ignoreUnknownKeys = true }
 private val days = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-private val time = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
+private val timePattern = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
 
 internal class CenterRepository(
     private val fetch: suspend (Int) -> JsonObject = SupabaseCenterSource::page,
 ) {
+    // Get all clinics
     suspend fun load(): List<Center> {
         val centers = linkedMapOf<String, Center>()
         var offset = 0
         while (true) {
             val page = fetch(offset)
-            val rows = page["items"] as? JsonArray ?: throw IOException("Invalid directory")
+            val rows = page["items"]
+            if (rows !is JsonArray) {
+                throw IOException("Invalid directory")
+            }
+
             for (item in rows) {
-                val center = item.decode<CenterDto>()?.toCenter() ?: continue
+                val details = item.decode<CenterDto>() ?: continue
+                val center = details.toCenter() ?: continue
                 centers[center.id] = center
             }
+
             val cursor = page["nextCursor"]
             if (cursor == JsonNull) {
-                if (centers.isEmpty() && (offset != 0 || rows.isNotEmpty())) {
+                val receivedRows = offset != 0 || rows.isNotEmpty()
+                if (centers.isEmpty() && receivedRows) {
                     throw IOException("Unreadable directory")
                 }
                 return centers.values.toList()
             }
-            offset = (cursor as? JsonPrimitive)?.intOrNull?.takeIf { it > offset && it == offset + rows.size }
-                ?: throw IOException("Invalid directory cursor")
+
+            val nextOffset = (cursor as? JsonPrimitive)?.intOrNull
+            if (nextOffset == null || nextOffset <= offset || nextOffset != offset + rows.size) {
+                throw IOException("Invalid directory cursor")
+            }
+            offset = nextOffset
         }
     }
 }
 
+// Read clinic data
 private inline fun <reified T> JsonElement.decode(): T? = try {
     json.decodeFromJsonElement<T>(this)
 } catch (_: SerializationException) {
     null
 }
 
+// Check clinic details
 private fun CenterDto.toCenter(): Center? {
-    if (isSample || listOf(id, name, townId, town, address).any(String::isBlank)) return null
-    val kind = CenterType.entries.find { it.name == type } ?: return null
-    val verified = verifiedAt.instant() ?: return null
-    val schedule = days.mapIndexedNotNull { index, day ->
-        (hours?.get(day) as? JsonArray)?.intervals()?.let { DayOfWeek.of(index + 1) to it }
-    }.toMap()
-    return Center(id, name, kind, Town(townId, town), address, verified, schedule,
-        vaccine?.decode<VaccineDto>()?.report(), publicPoint())
+    if (isSample || id.isBlank() || name.isBlank()) return null
+    if (townId.isBlank() || town.isBlank() || address.isBlank()) return null
+
+    val centerType = CenterType.entries.find { option -> option.name == type } ?: return null
+    val verifiedTime = verifiedAt.instant() ?: return null
+    val schedule = weeklyHours()
+    val vaccineDetails = vaccine?.decode<VaccineDto>()
+
+    return Center(
+        id = id,
+        name = name,
+        type = centerType,
+        town = Town(townId, town),
+        address = address,
+        verifiedAt = verifiedTime,
+        hours = schedule,
+        vaccine = vaccineDetails?.report(),
+        point = publicPoint(),
+    )
 }
 
-// The public view masks unverified pairs. Reject broken or out-of-region points independently of the address.
+// Get weekly hours
+private fun CenterDto.weeklyHours(): Map<DayOfWeek, List<IntRange>> {
+    val openingHours = hours ?: return emptyMap()
+    val schedule = mutableMapOf<DayOfWeek, List<IntRange>>()
+    for ((index, day) in days.withIndex()) {
+        val slots = openingHours[day]
+        if (slots !is JsonArray) continue
+
+        val intervals = slots.intervals() ?: continue
+        val dayOfWeek = DayOfWeek.of(index + 1)
+        schedule[dayOfWeek] = intervals
+    }
+    return schedule
+}
+
+// Check clinic location
 private fun CenterDto.publicPoint(): ClinicPoint? {
-    fun number(value: JsonElement?) = (value as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull
-    val lat = number(latitude) ?: return null
-    val lon = number(longitude) ?: return null
-    return ClinicPoint(lat, lon).takeIf(Pangasinan::contains)
+    // Database hides unverified locations
+    // Keep addresses without pins
+    val clinicLatitude = readCoordinate(latitude) ?: return null
+    val clinicLongitude = readCoordinate(longitude) ?: return null
+    val point = ClinicPoint(clinicLatitude, clinicLongitude)
+    // Pangasinan pins only
+    if (!Pangasinan.contains(point)) return null
+    return point
 }
 
+// Read map coordinates
+private fun readCoordinate(value: JsonElement?): Double? {
+    if (value !is JsonPrimitive || value.isString) return null
+    return value.doubleOrNull
+}
+
+// Check vaccine report
 private fun VaccineDto.report(): VaccineReport? {
     if (isStale) return null
-    val value = VaccineStatus.entries.find { it.name == status } ?: return null
-    return VaccineReport(value, reportedAt.instant() ?: return null, expiresAt.instant() ?: return null)
+    val vaccineStatus = VaccineStatus.entries.find { option -> option.name == status } ?: return null
+    val reportTime = reportedAt.instant() ?: return null
+    val expiryTime = expiresAt.instant() ?: return null
+    return VaccineReport(vaccineStatus, reportTime, expiryTime)
 }
 
+// Read date and time
 private fun String.instant(): Instant? = try {
     OffsetDateTime.parse(this).toInstant()
 } catch (_: DateTimeParseException) {
     null
 }
 
+// Check clinic hours
 private fun JsonArray.intervals(): List<IntRange>? {
-    var lastEnd = 0
-    return map { slot ->
+    val intervals = mutableListOf<IntRange>()
+    var previousEnd = 0
+    for (slot in this) {
         if (slot !is JsonArray || slot.size != 2) return null
         val start = slot[0].minutes() ?: return null
-        val end = if (slot[1] == JsonPrimitive("24:00")) 1440 else slot[1].minutes() ?: return null
-        if (start < lastEnd || end <= start) return null
-        lastEnd = end
-        start until end
+        val closingTime = slot[1]
+        val end = if (closingTime == JsonPrimitive("24:00")) {
+            24 * 60
+        } else {
+            closingTime.minutes()
+        }
+        if (end == null || start < previousEnd || end <= start) return null
+
+        intervals.add(start until end)
+        previousEnd = end
     }
+    return intervals
 }
 
+// Minutes since midnight
 private fun JsonElement.minutes(): Int? {
-    val text = (this as? JsonPrimitive)?.content ?: return null
-    if (!time.matches(text)) return null
-    return text.take(2).toInt() * 60 + text.takeLast(2).toInt()
+    if (this !is JsonPrimitive) return null
+    val text = content
+    if (!timePattern.matches(text)) return null
+
+    val hours = text.take(2).toInt()
+    val minutes = text.takeLast(2).toInt()
+    return hours * 60 + minutes
 }
