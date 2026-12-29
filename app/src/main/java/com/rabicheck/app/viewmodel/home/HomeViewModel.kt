@@ -15,10 +15,12 @@ class HomeViewModel(private val clock: Clock = Clock.systemDefaultZone()) : View
     private val state = MutableStateFlow(currentGreeting())
     val uiState = state.asStateFlow()
 
+    // Refresh home greeting
     fun refresh() {
         state.value = currentGreeting()
     }
 
+    // Choose greeting by time
     private fun currentGreeting(): HomeUiState {
         val now = LocalDateTime.now(clock)
         val greeting = when (now.hour) {

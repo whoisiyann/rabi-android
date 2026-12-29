@@ -32,7 +32,18 @@ internal data class CenterListState(
     val rows: List<CenterRow> = emptyList(),
 ) {
     val pins: List<Center>
-        get() = if (stale) emptyList() else rows.mapNotNull { row -> row.center.takeIf { it.point != null } }
+        // Get visible map pins
+        get() {
+            if (stale) return emptyList()
+
+            val visiblePins = mutableListOf<Center>()
+            for (row in rows) {
+                if (row.center.point != null) {
+                    visiblePins.add(row.center)
+                }
+            }
+            return visiblePins
+        }
 }
 
 internal class CenterListViewModel(
@@ -45,11 +56,13 @@ internal class CenterListViewModel(
     private var savedTown: Town? = null
     private var request: Job? = null
 
+    // Open clinic directory
     fun open(home: Town?) {
         syncHome(home)
         refresh()
     }
 
+    // Apply saved town changes
     fun syncHome(home: Town?) {
         if (home != savedTown) {
             savedTown = home
@@ -57,6 +70,7 @@ internal class CenterListViewModel(
         }
     }
 
+    // Reload clinic list
     fun refresh() {
         if (request?.isActive == true) return
         render(current.value.copy(loading = true))
@@ -70,46 +84,115 @@ internal class CenterListViewModel(
         }
     }
 
-    fun search(text: String) = render(current.value.copy(query = text))
-    fun chooseTown(town: Town?) = render(current.value.copy(town = town))
-    fun toggleType(type: CenterType) = render(current.value.copy(type = type.takeUnless { it == current.value.type }))
-    fun toggleOpen() = render(current.value.copy(openOnly = !current.value.openOnly))
-    fun select(id: String) = render(current.value.copy(selectedId = id.takeUnless { it == current.value.selectedId }))
-    fun showMap(show: Boolean) { current.value = current.value.copy(mapMode = show) }
-    fun selectPin(id: String) {
-        if (current.value.pins.any { it.id == id }) render(current.value.copy(selectedId = id))
+    // Search clinics and towns
+    fun search(text: String) {
+        render(current.value.copy(query = text))
     }
-    fun clear() = render(current.value.copy(query = "", town = null, type = null, openOnly = false))
+
+    // Filter by town
+    fun chooseTown(town: Town?) {
+        render(current.value.copy(town = town))
+    }
+
+    // Toggle clinic type
+    fun toggleType(type: CenterType) {
+        val filters = current.value
+        val selectedType = if (type == filters.type) null else type
+        render(filters.copy(type = selectedType))
+    }
+
+    // Toggle open clinic filter
+    fun toggleOpen() {
+        val filters = current.value
+        render(filters.copy(openOnly = !filters.openOnly))
+    }
+
+    // Toggle clinic details
+    fun select(id: String) {
+        val listState = current.value
+        val selectedId = if (id == listState.selectedId) null else id
+        render(listState.copy(selectedId = selectedId))
+    }
+
+    // Switch map view
+    fun showMap(show: Boolean) {
+        current.value = current.value.copy(mapMode = show)
+    }
+
+    // Select visible pin
+    fun selectPin(id: String) {
+        val visible = current.value.pins.any { center -> center.id == id }
+        if (visible) {
+            render(current.value.copy(selectedId = id))
+        }
+    }
+
+    // Clear clinic filters
+    fun clear() {
+        val cleared = current.value.copy(
+            query = "",
+            town = null,
+            type = null,
+            openOnly = false,
+        )
+        render(cleared)
+    }
+
+    // Refresh clinic status
     fun tick() = render(current.value)
 
-    // Opening hours change on minute boundaries. Reports can expire between them.
+    // Schedule clinic updates
     suspend fun watchTime(): Unit = state.collectLatest { snapshot ->
         while (true) {
-            val millis = now().toEpochMilli()
-            val nextMinute = 60_000 - millis % 60_000
-            val expiry = snapshot.rows.mapNotNull { it.status.report?.expiresAt }.minOrNull()
-            val remaining = expiry?.toEpochMilli()?.minus(millis) ?: nextMinute
-            delay(minOf(nextMinute, remaining.coerceAtLeast(1)))
+            val waitMs = nextUpdateDelay(snapshot.rows)
+            delay(waitMs)
             tick()
         }
     }
 
+    // Calculate next update
+    private fun nextUpdateDelay(rows: List<CenterRow>): Long {
+        val nowMs = now().toEpochMilli()
+        // Check hours every minute
+        val untilNextMinute = 60_000 - nowMs % 60_000
+
+        // Reports may expire sooner
+        val expirations = rows.mapNotNull { row -> row.status.report?.expiresAt }
+        val nextExpiry = expirations.minOrNull() ?: return untilNextMinute
+        val untilExpiry = nextExpiry.toEpochMilli() - nowMs
+        return minOf(untilNextMinute, untilExpiry.coerceAtLeast(1))
+    }
+
+    // Update filtered clinics
     private fun render(input: CenterListState) {
         val time = now()
         val query = input.query.trim()
-        val rows = directory.mapNotNull { center ->
-            if (input.town != null && center.town.id != input.town.id) return@mapNotNull null
-            if (input.type != null && center.type != input.type) return@mapNotNull null
-            if (!center.name.contains(query, true) && !center.town.name.contains(query, true)) return@mapNotNull null
+        val rows = mutableListOf<CenterRow>()
+        var visibleSelection: String? = null
+        for (center in directory) {
+            if (input.town != null && center.town.id != input.town.id) continue
+            if (input.type != null && center.type != input.type) continue
+            if (!matchesSearch(center, query)) continue
+
             val status = if (input.failed) CenterStatus() else center.statusAt(time)
-            if (input.openOnly && status.open != true) return@mapNotNull null
-            CenterRow(center, status, center.id == input.selectedId)
+            if (input.openOnly && status.open != true) continue
+
+            val expanded = center.id == input.selectedId
+            if (expanded) visibleSelection = center.id
+            rows.add(CenterRow(center, status, expanded))
         }
+
         current.value = input.copy(
             rows = rows,
-            selectedId = rows.find { it.expanded }?.center?.id,
+            selectedId = visibleSelection,
             stale = input.failed && directory.isNotEmpty(),
             noMatches = rows.isEmpty() && directory.isNotEmpty(),
         )
+    }
+
+    // Match clinic or town
+    private fun matchesSearch(center: Center, query: String): Boolean {
+        if (center.name.contains(query, ignoreCase = true)) return true
+        return center.town.name.contains(query, ignoreCase = true)
     }
 }

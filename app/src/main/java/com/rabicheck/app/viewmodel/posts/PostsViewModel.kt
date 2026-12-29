@@ -7,6 +7,7 @@ import com.rabicheck.app.data.model.HealthPost
 import com.rabicheck.app.data.repository.PostsRepository
 import java.io.IOException
 import java.time.Duration
+import java.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -42,8 +43,13 @@ internal class PostsViewModel(private val repository: PostsRepository = PostsRep
     private var locale = ""
     private var loadedPages = 0
 
+    // Reload published posts
     fun refresh(language: String, restore: Boolean = false) {
-        val pages = if (restore && language == locale) loadedPages.coerceAtLeast(1) else 1
+        val pages = if (restore && language == locale) {
+            loadedPages.coerceAtLeast(1)
+        } else {
+            1
+        }
         locale = language
         request?.cancel()
         expiry?.cancel()
@@ -51,78 +57,117 @@ internal class PostsViewModel(private val repository: PostsRepository = PostsRep
         load(0, pages)
     }
 
+    // Load more posts
     fun more() {
         val current = state.value
-        if (!current.loading) current.next?.let(::load)
+        if (current.loading) return
+        val nextOffset = current.next ?: return
+        load(nextOffset)
     }
 
+    // Load requested pages
     private fun load(offset: Int, pages: Int = 1) {
-        mutableState.update { it.copy(loading = true, failed = false) }
+        mutableState.update { current -> current.copy(loading = true, failed = false) }
         request = viewModelScope.launch {
             try {
-                var cursor: Int? = offset
-                val fresh = mutableListOf<HealthPost>()
-                var count = 0
-                while (cursor != null && count < pages) {
-                    val page = repository.page(locale, cursor)
+                var nextOffset: Int? = offset
+                val newPosts = mutableListOf<HealthPost>()
+                var pageCount = 0
+                while (nextOffset != null && pageCount < pages) {
+                    val page = repository.page(locale, nextOffset)
                     ensureActive()
-                    fresh.addAll(page.posts)
-                    cursor = page.next
-                    count++
+                    newPosts.addAll(page.posts)
+                    nextOffset = page.next
+                    pageCount++
                 }
-                loadedPages = if (offset == 0) count else loadedPages + count
-                mutableState.update {
-                    PostsState((it.posts + fresh).distinctBy(HealthPost::id), cursor)
+
+                loadedPages = if (offset == 0) pageCount else loadedPages + pageCount
+                mutableState.update { current ->
+                    val combined = current.posts + newPosts
+                    val uniquePosts = combined.distinctBy { post -> post.id }
+                    PostsState(posts = uniquePosts, next = nextOffset)
                 }
                 watchExpiry()
             } catch (_: IOException) {
                 ensureActive()
-                mutableState.update { it.copy(loading = false, failed = true) }
+                mutableState.update { current -> current.copy(loading = false, failed = true) }
             }
         }
     }
 
+    // Watch post expiration
     private fun watchExpiry() {
         expiry?.cancel()
         expiry = viewModelScope.launch {
             while (true) {
-                val due = state.value.posts.mapNotNull { it.expires }.minOrNull() ?: break
-                delay(Duration.between(repository.now(), due).toMillis().coerceAtLeast(1))
+                val expirations = state.value.posts.mapNotNull { post -> post.expires }
+                val nextExpiry = expirations.minOrNull() ?: break
+                val waitMs = Duration.between(repository.now(), nextExpiry).toMillis()
+                delay(waitMs.coerceAtLeast(1))
+
                 val now = repository.now()
-                mutableState.update { state ->
-                    val current = state.posts.filter { it.expires == null || it.expires > now }
-                    // The RPC removes expired rows too, shifting the following page left.
-                    val removed = state.posts.size - current.size
-                    state.copy(posts = current, next = state.next?.minus(removed)?.coerceAtLeast(0))
+                mutableState.update { current ->
+                    removeExpiredPosts(current, now)
                 }
             }
         }
     }
 
-    suspend fun guide(language: String, topic: String, id: String) = repository.guide(language, topic, id)
+    // Remove expired posts
+    private fun removeExpiredPosts(current: PostsState, now: Instant): PostsState {
+        val remaining = current.posts.filter { post ->
+            post.expires == null || post.expires > now
+        }
 
-    // Recheck withdrawals while visible. The Fragment cancels the flow when it stops.
+        // Expired posts shift pages
+        val removed = current.posts.size - remaining.size
+        val nextOffset = if (current.next == null) {
+            null
+        } else {
+            (current.next - removed).coerceAtLeast(0)
+        }
+        return current.copy(posts = remaining, next = nextOffset)
+    }
+
+    // Get linked guide
+    suspend fun guide(language: String, topic: String, id: String) =
+        repository.guide(language, topic, id)
+
+    // Check for withdrawn guides
     fun reader(language: String, topic: String, id: String?) = flow<ReaderState> {
         emit(ReaderState.Loading)
-        var expiryBudget: Long? = null
+        var refreshTimeoutMs: Long? = null
+        // Stop when hidden
         while (true) {
             val release = try {
-                val budget = expiryBudget
-                if (budget == null) repository.guide(language, topic, id)
-                else withTimeoutOrNull(budget) { repository.guide(language, topic, id) }
+                if (refreshTimeoutMs == null) {
+                    repository.guide(language, topic, id)
+                } else {
+                    withTimeoutOrNull(refreshTimeoutMs) {
+                        repository.guide(language, topic, id)
+                    }
+                }
             } catch (_: IOException) {
                 emit(ReaderState.Offline)
                 return@flow
-            } ?: break
+            }
+            if (release == null) break
             emit(ReaderState.Ready(release))
-            val remaining = release.expires?.let { Duration.between(repository.now(), it).toMillis() }
-            if (remaining != null && remaining <= GUIDE_REFRESH_MS) {
-                delay(remaining)
+
+            val remainingMs = timeUntilExpiry(release)
+            if (remainingMs != null && remainingMs <= GUIDE_REFRESH_MS) {
+                delay(remainingMs)
                 break
             }
             delay(GUIDE_REFRESH_MS)
-            expiryBudget = release.expires?.let { Duration.between(repository.now(), it).toMillis() }
+            refreshTimeoutMs = timeUntilExpiry(release)
         }
         emit(ReaderState.Missing)
     }.distinctUntilChanged()
+
+    // Time before guide expires
+    private fun timeUntilExpiry(guide: HealthGuide): Long? {
+        val expires = guide.expires ?: return null
+        return Duration.between(repository.now(), expires).toMillis()
+    }
 }

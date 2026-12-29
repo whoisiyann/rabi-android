@@ -26,18 +26,24 @@ internal class LocationViewModel(private val findTown: suspend () -> Town?) : Vi
     val selectedTown = draft.asStateFlow()
     private var request: Job? = null
 
+    // Select town manually
     fun chooseTown(town: Town?) {
         reset()
         draft.value = town
     }
 
+    // Find current town
     fun locate() {
         if (request?.isActive == true) return
         state.value = LocationState.Finding
         request = viewModelScope.launch {
             val outcome = try {
-                val result = withTimeoutOrNull(20_000) { findTown() }
-                result?.let { LocationState.Located(it) } ?: LocationState.Unavailable
+                val town = withTimeoutOrNull(20_000) { findTown() }
+                if (town == null) {
+                    LocationState.Unavailable
+                } else {
+                    LocationState.Located(town)
+                }
             } catch (_: IOException) {
                 LocationState.Unavailable
             } catch (_: SecurityException) {
@@ -46,11 +52,14 @@ internal class LocationViewModel(private val findTown: suspend () -> Town?) : Vi
                 LocationState.Unavailable
             }
             ensureActive()
-            if (outcome is LocationState.Located) draft.value = outcome.town
+            if (outcome is LocationState.Located) {
+                draft.value = outcome.town
+            }
             state.value = outcome
         }
     }
 
+    // Reset location search
     fun reset(denied: Boolean = false) {
         request?.cancel()
         request = null

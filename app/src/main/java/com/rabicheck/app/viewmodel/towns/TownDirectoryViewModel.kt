@@ -23,11 +23,13 @@ class TownDirectoryViewModel(private val repository: TownRepository) : ViewModel
         load()
     }
 
+    // Update town search
     fun onQueryChanged(value: String) {
         query = value
         if (directory.isNotEmpty()) showMatches()
     }
 
+    // Retry loading towns
     fun retry() {
         when (uiState.value) {
             TownDirectoryUiState.Empty, TownDirectoryUiState.Unavailable -> load()
@@ -35,11 +37,13 @@ class TownDirectoryViewModel(private val repository: TownRepository) : ViewModel
         }
     }
 
+    // Load town list
     private fun load() {
         _uiState.value = TownDirectoryUiState.Loading
         viewModelScope.launch {
             try {
-                directory = repository.getTowns().toList()
+                val towns = repository.getTowns()
+                directory = towns.toList()
                 if (directory.isEmpty()) {
                     _uiState.value = TownDirectoryUiState.Empty
                 } else {
@@ -51,9 +55,12 @@ class TownDirectoryViewModel(private val repository: TownRepository) : ViewModel
         }
     }
 
+    // Show matching towns
     private fun showMatches() {
         val prefix = query.trim()
-        val matches = directory.filter { it.name.matchesDirectoryPrefix(prefix) }
+        val matches = directory.filter { town ->
+            town.name.matchesDirectoryPrefix(prefix)
+        }
         _uiState.value = TownDirectoryUiState.Ready(query, matches)
     }
 }
