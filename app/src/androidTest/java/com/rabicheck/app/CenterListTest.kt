@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
 import androidx.fragment.app.Fragment
@@ -19,6 +21,9 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.GeneralClickAction
+import androidx.test.espresso.action.Press
+import androidx.test.espresso.action.Tap
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.doubleClick
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
@@ -87,15 +92,19 @@ class CenterListTest {
             val width = field.width - field.compoundPaddingLeft - field.compoundPaddingRight
             assertTrue("Search hint is clipped", field.paint.measureText(field.hint.toString()) <= width)
         }
-        onView(withId(R.id.sheet)).check { sheet, _ ->
-            val bars = sheet.rootWindowInsets
-            @Suppress("DEPRECATION")
-            assertTrue("No space to tap outside the sheet", sheet.top > bars.systemWindowInsetTop)
-        }
         onView(withId(R.id.query)).perform(replaceText("rural"), pressImeActionButton())
         onView(withId(R.id.center_query)).check(matches(withText("rural")))
         onView(withId(R.id.center_query)).perform(click())
         onView(withId(R.id.query)).check(matches(withText("rural")))
+        // Tap the exposed backdrop, 8dp above the sheet.
+        val tapOutside = GeneralClickAction(Tap.SINGLE, { sheet ->
+            val position = IntArray(2)
+            sheet.getLocationOnScreen(position)
+            val y = position[1] - 8 * sheet.resources.displayMetrics.density
+            floatArrayOf(position[0] + sheet.width / 2f, y)
+        }, Press.FINGER, InputDevice.SOURCE_TOUCHSCREEN, MotionEvent.BUTTON_PRIMARY)
+        onView(withId(R.id.sheet)).perform(tapOutside)
+        onView(withId(R.id.center_query)).check(matches(withText("rural")))
     }
 
     @Test fun clinicSearchFiltersByTownAndKeepsQueryAfterRecreation() = withHome { scenario ->
@@ -105,8 +114,11 @@ class CenterListTest {
         scenario.recreate()
         onView(withId(R.id.query)).check(matches(withText("sou")))
         capture("search-results")
-        onView(withId(R.id.query)).perform(closeSoftKeyboard())
+        // Android consumes the first Back when the keyboard is open.
         pressBack()
+        var sheetOpen = false
+        onView(withId(R.id.sheet)).check { sheet, _ -> sheetOpen = sheet != null }
+        if (sheetOpen) pressBack()
         onView(withId(R.id.center_query)).check(matches(withText("sou")))
         onView(withText("Example Rural Health Unit")).check(matches(isDisplayed()))
         onView(withText("Example Clinic")).check(doesNotExist())
@@ -127,6 +139,21 @@ class CenterListTest {
         onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
         onView(withId(R.id.center_rhu)).check(matches(not(isSelected())))
         assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun clinicSearchRetriesStaleHoursWithoutClearingOpenNow() = withHome { scenario ->
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_open)).perform(click())
+        scenario.onActivity { offline = true }
+        scenario.recreate()
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.search_status)).check(matches(withText(R.string.center_stale)))
+        scenario.onActivity { offline = false }
+        onView(withId(R.id.search_action)).check(matches(withText(R.string.town_retry)))
+            .perform(scrollTo(), click())
+        onView(withId(R.id.show_results)).perform(click())
+        onView(withId(R.id.center_open)).check(matches(isSelected()))
+        onView(withText("Example Clinic")).check(matches(isDisplayed()))
     }
 
     @Test fun clinicSearchShowsOfflineThenEmptyAfterRetry() {

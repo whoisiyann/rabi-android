@@ -32,7 +32,8 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogCenterSearchBinding.bind(view)
         ViewCompat.setAccessibilityHeading(binding.title, true)
-        binding.backdrop.setOnClickListener { dismiss() }
+        // The sheet consumes inside taps. The root handles the exposed space.
+        binding.root.setOnClickListener { dismiss() }
         binding.close.setOnClickListener { dismiss() }
         binding.showResults.setOnClickListener { dismiss() }
         binding.bindQuery()
@@ -115,7 +116,8 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
         }
 
         searchAction.isVisible = !state.loading && (state.failed || state.rows.isEmpty())
-        if (state.noMatches) {
+        // Failed refreshes can hide every result under Open now.
+        if (state.noMatches && !state.failed) {
             searchAction.setText(R.string.search_clear_filters)
             searchAction.setOnClickListener {
                 model.clear()
