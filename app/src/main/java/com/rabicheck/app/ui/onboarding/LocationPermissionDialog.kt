@@ -16,6 +16,11 @@ class LocationPermissionDialog : DialogFragment(R.layout.dialog_location_permiss
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogLocationPermissionBinding.bind(view)
+        if (arguments?.getBoolean(SEARCH_AREA) == true) {
+            binding.permissionTitle.setText(R.string.area_permission_title)
+            binding.permissionDescription.setText(R.string.area_permission)
+            binding.grant.setText(R.string.area_allow)
+        }
         binding.grant.setOnClickListener { answer(true) }
         binding.deny.setOnClickListener { answer(false) }
         binding.backdrop.setOnClickListener { dismiss() }
@@ -43,5 +48,10 @@ class LocationPermissionDialog : DialogFragment(R.layout.dialog_location_permiss
 
     companion object {
         const val REQUEST = "locationPermission"
+        private const val SEARCH_AREA = "searchArea"
+
+        fun forSearchArea() = LocationPermissionDialog().apply {
+            arguments = Bundle().apply { putBoolean(SEARCH_AREA, true) }
+        }
     }
 }

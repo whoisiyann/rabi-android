@@ -47,4 +47,9 @@
     <string name="area_apply">Gamitin ang lugar</string>
     <string name="area_all">Lahat ng klinika sa Pangasinan</string>
     <string name="area_locate">Gamitin ang tinatayang lokasyon</string>
+    <string name="area_permission_title">Gamitin ang tinatayang lokasyon?</string>
+    <string name="area_permission">Tutukuyin ng Rabi ang bayan mo. Puwede ka ring pumili.</string>
+    <string name="area_allow">Payagan</string>
+    <string name="area_unavailable">Hindi matukoy ang lokasyon</string>
+    <string name="area_found">Nahanap ang bayan</string>
 </resources>

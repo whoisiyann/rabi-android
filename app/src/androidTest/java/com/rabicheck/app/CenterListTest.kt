@@ -91,7 +91,9 @@ class CenterListTest {
         onView(withId(R.id.center_town)).perform(click())
         onView(withId(R.id.area_picker)).perform(click())
         onView(withId(R.id.open_search)).perform(click())
-        onView(withId(R.id.query)).perform(replaceText(" sou"), closeSoftKeyboard())
+        onView(withId(R.id.query)).perform(replaceText(" sou"))
+        capture("area-search")
+        onView(withId(R.id.query)).perform(closeSoftKeyboard())
         onView(withText("South")).perform(click())
         scenario.recreate()
         onView(withId(R.id.area_town)).check(matches(withText("South")))
@@ -144,6 +146,44 @@ class CenterListTest {
         onView(withId(id)).perform(click())
     }
 
+    @Test fun locationDeclineStillAllowsManualArea() = withHome { scenario ->
+        assumeTrue(instrumentation.targetContext.checkSelfPermission(
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) != PackageManager.PERMISSION_GRANTED)
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_region)).perform(click())
+        capture("area-default")
+        onView(withId(R.id.area_locate)).perform(click())
+        onView(withText(R.string.area_permission)).check(matches(isDisplayed()))
+        capture("area-permission")
+        onView(withId(R.id.grant)).check(matches(isCompletelyDisplayed()))
+        onView(withId(R.id.deny)).check(matches(isCompletelyDisplayed())).perform(click())
+        onView(withText(R.string.location_denied)).check(matches(isDisplayed()))
+        capture("area-denied")
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withText("North")).perform(click())
+        areaAction(scenario, R.id.area_apply)
+        onView(withId(R.id.center_town)).check(matches(withText("North")))
+        assertNull(TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun disabledDeviceLocationKeepsDraftAndManualPicker() {
+        assumeTrue(args.getString("disabledLocation") == "true")
+        withHome(town) { scenario ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withId(R.id.center_town)).perform(click())
+            onView(withId(R.id.area_locate)).perform(click())
+            onView(withText(R.string.location_failed)).check(matches(isDisplayed()))
+            onView(withId(R.id.area_town)).check(matches(withText("North")))
+            capture("area-unavailable")
+            onView(withId(R.id.area_picker)).perform(click())
+            onView(withText("South")).perform(click())
+            areaAction(scenario, R.id.area_apply)
+            onView(withId(R.id.center_town)).check(matches(withText("South")))
+            assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+        }
+    }
+
     @Test fun streetMapIsKeylessAndDoesNotPrefetch() {
         val context = instrumentation.targetContext
         val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
@@ -193,7 +233,12 @@ class CenterListTest {
             onView(withId(R.id.map_body)).check(matches(withText("Block A")))
             capture("osm")
             onView(withId(R.id.map_recenter)).perform(click())
-            onView(allOf(withContentDescription(clinic.name), isDisplayed())).check(matches(isSelected()))
+            // MapLibre hides the pin overlay until the camera is idle again.
+            val pin = allOf(withContentDescription(clinic.name), isDisplayed())
+            awaitMap(scenario, "Pin did not return after recentering") {
+                hasDescendant(pin).matches(it.findViewById<View>(R.id.street_map))
+            }
+            onView(pin).check(matches(isSelected()))
             scenario.onActivity { network.value = false }
             onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
             onView(isAssignableFrom(MapView::class.java)).check(doesNotExist())

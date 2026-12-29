@@ -50,4 +50,9 @@
     <string name="area_apply">Apply selected area</string>
     <string name="area_all">View all Pangasinan centers</string>
     <string name="area_locate">Use approximate location</string>
+    <string name="area_permission_title">Use approximate location?</string>
+    <string name="area_permission">Rabi can suggest your town in Pangasinan. You can also choose it yourself.</string>
+    <string name="area_allow">Allow</string>
+    <string name="area_unavailable">Location unavailable</string>
+    <string name="area_found">Town found</string>
 </resources>
