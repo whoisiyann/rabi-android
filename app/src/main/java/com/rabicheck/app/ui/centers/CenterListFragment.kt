@@ -64,7 +64,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val map = ViewCenterMapBinding.inflate(layoutInflater, list, false)
         val offline = ViewCenterOfflineBinding.inflate(layoutInflater, list, false)
         val offlineSection = DirectorySection(offline.root)
-        val rows = CenterAdapter(model::select)
+        val rows = CenterAdapter(::openClinic)
         list.itemAnimator = null
         val results = ConcatAdapter(rows, DirectorySection(footer.root))
         val mapSection = DirectorySection(map.root)
@@ -127,6 +127,12 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                 }
             }
         }
+    }
+
+    // Clinic details navigation
+    private fun openClinic(id: String) {
+        val args = Bundle().apply { putString("clinicId", id) }
+        openScreen(R.id.clinic_details, args)
     }
 
     // Shared directory heading
@@ -226,6 +232,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             }
         }
         mapClear.setOnClickListener { model.clear() }
+        mapDetails.setOnClickListener { model.state.value.selectedId?.let(::openClinic) }
 
         // Select clinic pin
         fun choose(id: String) {
@@ -295,6 +302,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
         mapMissing.isVisible = pins.isNotEmpty() && pins.size < state.rows.size
         mapList.isVisible = selected != null || pins.isEmpty()
+        mapDetails.isVisible = selected != null
         mapClear.isVisible = state.query.isNotEmpty() || state.town != null || state.openOnly || state.type != null
         mapRefresh.isVisible = !state.loading
         mapRefresh.setText(if (state.failed) R.string.town_retry else R.string.posts_refresh)

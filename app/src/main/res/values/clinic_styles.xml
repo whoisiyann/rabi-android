@@ -1,0 +1,42 @@
+<resources>
+    <style name="Widget.Rabi.ClinicCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:background">@drawable/bg_home_surface</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="Widget.Rabi.ClinicTitle" parent="Widget.Rabi.OnboardingText.Strong">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">17sp</item>
+        <item name="lineHeight">23sp</item>
+    </style>
+
+    <style name="Widget.Rabi.ClinicBadge" parent="Widget.Rabi.OnboardingText.Strong">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">26dp</item>
+        <item name="android:paddingHorizontal">7dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:background">@drawable/bg_icon_tile</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">18sp</item>
+    </style>
+
+    <style name="Widget.Rabi.ClinicAction" parent="Widget.Rabi.TextButton.CenterSecondary">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">8dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+</resources>

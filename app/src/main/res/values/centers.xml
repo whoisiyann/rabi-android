@@ -48,7 +48,6 @@
     <string name="center_stale">Previously loaded clinics</string>
     <string name="center_stale_body">The list couldn’t refresh. Addresses may have changed. Hours and supply are unconfirmed.</string>
     <string name="center_view">View clinic</string>
-    <string name="center_hide">Hide details</string>
     <string name="center_area">%1$s · %2$s</string>
     <string name="center_closed">Closed now</string>
     <string name="center_hours_unknown">Hours unknown</string>

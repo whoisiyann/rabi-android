@@ -87,6 +87,12 @@
             android:visibility="gone" />
 
         <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_details"
+            style="@style/Widget.Rabi.CenterAction"
+            android:text="@string/center_view"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
             android:id="@+id/map_list"
             style="@style/Widget.Rabi.CenterAction"
             android:text="@string/map_list" />

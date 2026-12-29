@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="33dp"
+    android:gravity="center_vertical"
+    android:paddingVertical="4dp"
+    android:baselineAligned="false">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/days"
+        style="@style/Widget.Rabi.OnboardingText.Caption"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/times"
+        style="@style/Widget.Rabi.OnboardingText.Caption"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end"
+        android:textStyle="bold"
+        android:textColor="@color/rabi_ink" />
+</LinearLayout>

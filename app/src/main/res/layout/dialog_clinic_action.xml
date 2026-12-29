@@ -1,0 +1,99 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no">
+
+    <!-- Sheet touch boundary -->
+    <LinearLayout
+        android:id="@+id/sheet"
+        tools:ignore="UselessParent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_town_sheet"
+        android:orientation="vertical"
+        android:clickable="true"
+        android:paddingHorizontal="20dp">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingVertical="12dp">
+
+                <include
+                    android:id="@+id/sheet_heading"
+                    layout="@layout/view_center_sheet_heading" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/action_icon"
+                    style="@style/Widget.Rabi.IconTile"
+                    android:layout_width="55dp"
+                    android:layout_height="55dp"
+                    android:layout_marginTop="15dp"
+                    android:padding="13dp"
+                    android:backgroundTint="@color/rabi_soft"
+                    app:tint="@color/rabi_brown" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/action_title"
+                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:textSize="20sp"
+                    app:lineHeight="26sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/action_value"
+                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:textColor="@color/rabi_brown" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/action_help"
+                    style="@style/Widget.Rabi.TopicDetail"
+                    android:gravity="center"
+                    android:layout_marginTop="16dp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/action_error"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/action_confirm"
+            style="@style/Widget.Rabi.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cancel"
+            style="@style/Widget.Rabi.TextButton.Small"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:textColor="@color/rabi_brown"
+            android:text="@string/center_maps_cancel" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="14dp" />
+    </LinearLayout>
+</FrameLayout>

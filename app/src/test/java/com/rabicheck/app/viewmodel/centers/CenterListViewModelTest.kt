@@ -172,6 +172,51 @@ class CenterListViewModelTest {
         assertNull(ui.rows.single().status.report)
     }
 
+    @Test fun detailsKeepIdentityAfterClosingAndDropWithdrawnClinics() = runTest {
+        model.open(null)
+        model.toggleOpen()
+        model.search("Clinic A")
+        model.openDetails(first.id)
+        testScheduler.runCurrent()
+        assertEquals(first.id, ui.details?.center?.id)
+
+        now = now.plusSeconds(7200)
+        model.tick()
+        assertTrue(ui.rows.isEmpty())
+        assertEquals(false, ui.details?.status?.open)
+        assertEquals("Clinic A", ui.query)
+        assertTrue(ui.openOnly)
+
+        data = data.drop(1)
+        model.refresh()
+        testScheduler.runCurrent()
+        assertNull(ui.details)
+    }
+
+    @Test fun restoredDetailsRecheckContactAndHideStaleInformation() = runTest {
+        val report = VaccineReport(VaccineStatus.AVAILABLE, now.minusSeconds(10), now.plusSeconds(30))
+        data = listOf(first.copy(phone = "0750000000", eligible = true, vaccine = report))
+        model.openDetails(first.id)
+        testScheduler.runCurrent()
+        assertEquals("0750000000", ui.details?.phone)
+        assertTrue(ui.details!!.showSummary)
+
+        offline = true
+        model.refresh()
+        testScheduler.runCurrent()
+        assertEquals(first.address, ui.details?.center?.address)
+        assertNull(ui.details?.phone)
+        assertFalse(ui.details!!.showSummary)
+        assertNull(ui.details?.status?.report)
+        assertNull(ui.details?.status?.open)
+
+        offline = false
+        data = listOf(first.copy(phone = "0750000001"))
+        model.refresh()
+        testScheduler.runCurrent()
+        assertEquals("0750000001", ui.details?.phone)
+    }
+
     @Test fun offlineRetainsAddressesWithoutStatusAndRetryDropsWithdrawnClinics() = runTest {
         offline = true
         model.open(null)

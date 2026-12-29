@@ -21,6 +21,8 @@ internal data class Center(
     val hours: Map<DayOfWeek, List<IntRange>>,
     val vaccine: VaccineReport?,
     val point: ClinicPoint? = null,
+    val phone: String? = null,
+    val eligible: Boolean = false,
 ) {
     // Check clinic status
     fun statusAt(now: Instant): CenterStatus {

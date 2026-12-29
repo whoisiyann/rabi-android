@@ -6,6 +6,7 @@ import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterStatus
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.Town
+import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.data.repository.CenterRepository
 import java.io.IOException
 import java.time.Instant
@@ -17,6 +18,12 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal data class CenterRow(val center: Center, val status: CenterStatus, val expanded: Boolean)
+
+internal data class ClinicDetails(val center: Center, val status: CenterStatus, val stale: Boolean) {
+    val phone = if (stale) null else center.phone
+    val showSummary = !stale && center.type == CenterType.ABTC && center.eligible &&
+        status.open != false && status.report?.status == VaccineStatus.AVAILABLE
+}
 
 internal data class CenterListState(
     val town: Town? = null,
@@ -30,6 +37,7 @@ internal data class CenterListState(
     val stale: Boolean = false,
     val noMatches: Boolean = false,
     val rows: List<CenterRow> = emptyList(),
+    val details: ClinicDetails? = null,
 ) {
     val pins: List<Center>
         // Get visible map pins
@@ -54,11 +62,20 @@ internal class CenterListViewModel(
     val state = current.asStateFlow()
     private var directory = emptyList<Center>()
     private var savedTown: Town? = null
+    private var detailId: String? = null
     private var request: Job? = null
 
     // Open clinic directory
     fun open(home: Town?) {
+        detailId = null
         syncHome(home)
+        refresh()
+    }
+
+    // Restore selected clinic
+    fun openDetails(id: String) {
+        detailId = id
+        select(id)
         refresh()
     }
 
@@ -101,17 +118,15 @@ internal class CenterListViewModel(
         render(filters.copy(type = selectedType))
     }
 
-    // Toggle open clinic filter
+    // Toggle hours filter
     fun toggleOpen() {
         val filters = current.value
         render(filters.copy(openOnly = !filters.openOnly))
     }
 
-    // Toggle clinic details
+    // Select visible clinic
     fun select(id: String) {
-        val listState = current.value
-        val selectedId = if (id == listState.selectedId) null else id
-        render(listState.copy(selectedId = selectedId))
+        render(current.value.copy(selectedId = id))
     }
 
     // Switch map view
@@ -122,9 +137,7 @@ internal class CenterListViewModel(
     // Select visible pin
     fun selectPin(id: String) {
         val visible = current.value.pins.any { center -> center.id == id }
-        if (visible) {
-            render(current.value.copy(selectedId = id))
-        }
+        if (visible) select(id)
     }
 
     // Clear clinic filters
@@ -144,20 +157,21 @@ internal class CenterListViewModel(
     // Schedule clinic updates
     suspend fun watchTime(): Unit = state.collectLatest { snapshot ->
         while (true) {
-            val waitMs = nextUpdateDelay(snapshot.rows)
+            val waitMs = nextUpdateDelay(snapshot)
             delay(waitMs)
             tick()
         }
     }
 
     // Calculate next update
-    private fun nextUpdateDelay(rows: List<CenterRow>): Long {
+    private fun nextUpdateDelay(snapshot: CenterListState): Long {
         val nowMs = now().toEpochMilli()
         // Check hours every minute
         val untilNextMinute = 60_000 - nowMs % 60_000
 
         // Reports may expire sooner
-        val expirations = rows.mapNotNull { row -> row.status.report?.expiresAt }
+        val expirations = snapshot.rows.mapNotNull { it.status.report?.expiresAt } +
+            listOfNotNull(snapshot.details?.status?.report?.expiresAt)
         val nextExpiry = expirations.minOrNull() ?: return untilNextMinute
         val untilExpiry = nextExpiry.toEpochMilli() - nowMs
         return minOf(untilNextMinute, untilExpiry.coerceAtLeast(1))
@@ -169,7 +183,13 @@ internal class CenterListViewModel(
         val query = input.query.trim()
         val rows = mutableListOf<CenterRow>()
         var visibleSelection: String? = null
+        var details: ClinicDetails? = null
         for (center in directory) {
+            // Details survive filter changes
+            if (center.id == detailId) {
+                val status = if (input.failed) CenterStatus() else center.statusAt(time)
+                details = ClinicDetails(center, status, input.failed)
+            }
             if (input.town != null && center.town.id != input.town.id) continue
             if (input.type != null && center.type != input.type) continue
             if (!matchesSearch(center, query)) continue
@@ -184,6 +204,7 @@ internal class CenterListViewModel(
 
         current.value = input.copy(
             rows = rows,
+            details = details,
             selectedId = visibleSelection,
             stale = input.failed && directory.isNotEmpty(),
             noMatches = rows.isEmpty() && directory.isNotEmpty(),

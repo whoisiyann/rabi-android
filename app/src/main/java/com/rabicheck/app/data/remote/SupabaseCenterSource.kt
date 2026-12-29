@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-// Details about one clinic
+// Public clinic record
 @Serializable
 internal data class CenterDto(
     val id: String,
@@ -26,6 +26,8 @@ internal data class CenterDto(
     val isSample: Boolean = false,
     val latitude: JsonElement? = null,
     val longitude: JsonElement? = null,
+    val phone: JsonElement? = null,
+    val eligible: JsonElement? = null,
 )
 
 @Serializable
@@ -37,7 +39,7 @@ internal data class VaccineDto(
 )
 
 internal object SupabaseCenterSource {
-    // Get one page of clinics
+    // Fetch clinic page
     suspend fun page(offset: Int): JsonObject = withContext(Dispatchers.IO) {
         try {
             val parameters = buildJsonObject {

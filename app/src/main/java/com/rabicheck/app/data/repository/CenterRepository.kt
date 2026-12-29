@@ -22,6 +22,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.intOrNull
 private val json = Json { ignoreUnknownKeys = true }
 private val days = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 private val timePattern = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
+private val phonePattern = Regex("[+]?[0-9() -]{5,40}")
 
 internal class CenterRepository(
     private val fetch: suspend (Int) -> JsonObject = SupabaseCenterSource::page,
@@ -95,7 +97,18 @@ private fun CenterDto.toCenter(): Center? {
         hours = schedule,
         vaccine = vaccineDetails?.report(),
         point = publicPoint(),
+        phone = publicPhone(),
+        eligible = centerType == CenterType.ABTC && eligible is JsonPrimitive &&
+            !eligible.isString && eligible.booleanOrNull == true,
     )
+}
+
+// Public phone validation
+private fun CenterDto.publicPhone(): String? {
+    if (phone !is JsonPrimitive || !phone.isString) return null
+    val number = phone.content.trim()
+    if (!phonePattern.matches(number)) return null
+    return number.takeIf { it.count(Char::isDigit) in 5..15 }
 }
 
 // Get weekly hours
@@ -140,7 +153,7 @@ private fun VaccineDto.report(): VaccineReport? {
     return VaccineReport(vaccineStatus, reportTime, expiryTime)
 }
 
-// Read date and time
+// Parse verification timestamps
 private fun String.instant(): Instant? = try {
     OffsetDateTime.parse(this).toInstant()
 } catch (_: DateTimeParseException) {

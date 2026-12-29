@@ -28,7 +28,7 @@ internal class DirectorySection(private val view: View) : RecyclerView.Adapter<R
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 }
 
-internal class CenterAdapter(private val select: (String) -> Unit) :
+internal class CenterAdapter(private val openClinic: (String) -> Unit) :
     ListAdapter<CenterRow, CenterAdapter.Holder>(Diff) {
 
     internal class Holder(val binding: ItemCenterBinding) : RecyclerView.ViewHolder(binding.root)
@@ -77,9 +77,8 @@ internal class CenterAdapter(private val select: (String) -> Unit) :
         clinicAddress.text = center.address
         clinicVerified.isVisible = expanded
         clinicVerified.text = context.getString(R.string.center_verified, date.format(center.verifiedAt))
-        centerView.setText(if (expanded) R.string.center_hide else R.string.center_view)
         centerView.contentDescription = context.getString(R.string.center_area, centerView.text, center.name)
-        centerView.setOnClickListener { select(center.id) }
+        centerView.setOnClickListener { openClinic(center.id) }
     }
 
     private object Diff : DiffUtil.ItemCallback<CenterRow>() {

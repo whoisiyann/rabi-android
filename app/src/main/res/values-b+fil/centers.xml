@@ -43,7 +43,6 @@
     <string name="center_stale">Dating listahan ng mga klinika</string>
     <string name="center_stale_body">Hindi ma-update ang listahan. Maaaring nagbago ang mga address. Hindi kumpirmado ang oras at suplay.</string>
     <string name="center_view">Tingnan ang klinika</string>
-    <string name="center_hide">Itago ang mga detalye</string>
     <string name="center_area">%1$s · %2$s</string>
     <string name="center_closed">Sarado ngayon</string>
     <string name="center_hours_unknown">Walang tiyak na oras</string>

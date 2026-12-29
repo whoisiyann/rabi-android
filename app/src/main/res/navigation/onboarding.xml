@@ -57,6 +57,15 @@
         tools:layout="@layout/fragment_center_list" />
 
     <fragment
+        android:id="@+id/clinic_details"
+        android:name="com.rabicheck.app.ui.centers.ClinicDetailsFragment"
+        tools:layout="@layout/fragment_clinic_details">
+        <argument
+            android:name="clinicId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/center_area_options"
         android:name="com.rabicheck.app.ui.centers.CenterAreaFragment"
         tools:layout="@layout/fragment_center_area" />

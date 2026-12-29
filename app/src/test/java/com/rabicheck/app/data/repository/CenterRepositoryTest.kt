@@ -12,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CenterRepositoryTest {
-    private val monday = Instant.parse("2026-12-28T00:00:00Z") // 08:00 Manila
+    private val monday = Instant.parse("2026-12-28T00:00:00Z") // Monday 08:00 Manila
     private val row = """{
         "id":"one","name":"Clinic A","type":"ABTC","townId":"t1","town":"Town A",
         "verifiedAt":"2026-12-26T10:00:00+08:00","address":"Block A","eligible":false,
@@ -25,6 +25,22 @@ class CenterRepositoryTest {
         Json.parseToJsonElement("""{"items":[$rows],"nextCursor":$next}""").jsonObject
 
     private suspend fun clinic(record: String) = CenterRepository { page(record) }.load().single()
+
+    @Test fun readsPublishedContactAndRestrictsReferralToEligibleAbtc() = runTest {
+        val published = row.replace("\"eligible\":false", """"eligible":true,"phone":"(075) 000-0000"""")
+        assertEquals("(075) 000-0000", clinic(published).phone)
+        assertEquals(true, clinic(published).eligible)
+        assertEquals(false, clinic(published.replace("ABTC", "RHU")).eligible)
+        assertNull(clinic(row).phone)
+        assertEquals(false, clinic(row).eligible)
+    }
+
+    @Test fun rejectsDialCodesAndMaskedNumbersWithoutLosingTheClinic() = runTest {
+        for (value in listOf("123", "*123#", "+1+5555555", "111,2222", "(075) ••• 0184", "1234567;9")) {
+            assertNull(clinic(row.replaceFirst("{", """{"phone":"$value",""")).phone)
+        }
+        assertNull(clinic(row.replaceFirst("{", """{"phone":1234567,""")).phone)
+    }
 
     @Test fun onlyPublicNumericPairsInTheRegionProducePins() = runTest {
         suspend fun at(lat: String, lon: String) =
