@@ -5,4 +5,5 @@
     <color name="map_highway">#E6B66F</color>
     <color name="map_pin">#885635</color>
     <color name="map_selected">#227460</color>
+    <color name="map_sage">#C9DEBF</color>
 </resources>

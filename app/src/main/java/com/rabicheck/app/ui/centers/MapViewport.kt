@@ -1,6 +1,7 @@
 package com.rabicheck.app.ui.centers
 
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.Pangasinan
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -48,18 +49,13 @@ internal class MapViewport private constructor(
     companion object {
         private const val ASPECT = 0.961
 
-        fun fit(points: Collection<ClinicPoint>, width: Int, height: Int, target: Int): MapViewport {
-            val region = points.ifEmpty { listOf(ClinicPoint(15.99, 120.31)) }
-            val west = region.minOf { it.longitude }
-            val east = region.maxOf { it.longitude }
-            val north = region.maxOf { it.latitude }
-            val south = region.minOf { it.latitude }
+        fun province(width: Int, height: Int, target: Int): MapViewport = with(Pangasinan) {
             val center = ClinicPoint((north + south) / 2, (east + west) / 2)
             val scale = minOf(
-                (width - target) / maxOf((east - west) * ASPECT, 0.245),
-                (height - target) / maxOf(north - south, 0.245),
+                (width - target).coerceAtLeast(1) / ((east - west) * ASPECT),
+                (height - target).coerceAtLeast(1) / (north - south),
             )
-            return MapViewport(width, height, target, center, scale)
+            MapViewport(width, height, target, center, scale)
         }
     }
 }

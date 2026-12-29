@@ -287,13 +287,13 @@ class CenterListTest {
     }
 
     @Test fun mapShowsFilteredPinsAndGroupsNearbyClinics() = withHome { scenario ->
-        val point = ClinicPoint(16.02, 120.22)
+        val point = ClinicPoint(16.398, 119.943)
         clinics = listOf(
             clinic.copy(point = point),
             clinics.last().copy(point = point, address = "Block B"),
             clinic.copy(id = "3", name = "Sample C", point = ClinicPoint(16.04, 120.28)),
             clinic.copy(id = "4", name = "Sample D", point = ClinicPoint(16.02, 120.35)),
-            clinic.copy(id = "5", name = "Sample E", point = ClinicPoint(16.04, 120.40)),
+            clinic.copy(id = "5", name = "Sample E", point = ClinicPoint(16.02, 120.74)),
             clinic.copy(id = "6", name = "Sample F", point = ClinicPoint(15.93, 120.34)),
         )
         onView(withId(R.id.centers_tab)).perform(click())

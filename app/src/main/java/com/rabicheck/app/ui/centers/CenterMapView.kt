@@ -18,6 +18,7 @@ import androidx.core.graphics.PathParser
 import androidx.core.view.forEach
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.data.model.Pangasinan
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -54,7 +55,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         val h = limitHeight?.invoke(preferred, target) ?: preferred
         if (w >= target && (viewport == null || w != measuredWidth || h != measuredHeight)) {
             val points = clinics.mapValues { checkNotNull(it.value.point) }
-            val map = MapViewport.fit(points.values, w, h, target)
+            val map = MapViewport.province(w, h, target)
             viewport = map
             removeAllViews()
             map.groups(points).forEach { addPin(this, it, clinics, selectedId) }
@@ -117,7 +118,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     }
 }
 
-// Natural Earth 1:10m land and roads, in thousandths of a degree east/south of (120°E, 16°N).
+// Align the administrative outline with the bundled Natural Earth roads.
 private class RegionalMap(context: Context) {
     private val density = context.resources.displayMetrics.density
     private val water = context.getColor(R.color.map_water)
@@ -132,8 +133,21 @@ private class RegionalMap(context: Context) {
         textAlign = Paint.Align.CENTER
         textSize = 12 * density * context.resources.configuration.fontScale.coerceAtMost(1.4f)
     }
+    private val outline = context.getColor(R.color.map_pin)
+    private val sage = context.getColor(R.color.map_sage)
     private val source = context.resources.openRawResource(R.raw.pangasinan_map).bufferedReader().useLines { lines ->
-        lines.map { PathParser.createPathFromPathData(it) }.toList()
+        val province = Path().apply {
+            for (ring in Pangasinan.rings) {
+                for ((index, point) in ring.withIndex()) {
+                    val x = ((point.longitude - 120) * 1000).toFloat()
+                    val y = ((16 - point.latitude) * 1000).toFloat()
+                    if (index == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+        }
+        // Replace the coarse Luzon land layer with the province and its islands.
+        listOf(province) + lines.drop(1).map { PathParser.createPathFromPathData(it) }
     }
     private val layers = List(source.size) { Path() }
     private val labels = mutableListOf<Pair<String, RectF>>()
@@ -167,35 +181,43 @@ private class RegionalMap(context: Context) {
                 }
             }
         }
-        label("LINGAYEN GULF", 120.30, 16.10)
+        label("LINGAYEN GULF", 120.23, 16.30)
         label("Dagupan", 120.34, 16.045)
-        label("Lingayen", 120.23, 16.02)
-        label("San Carlos", 120.35, 15.93)
-        label("Urdaneta", 120.57, 15.98)
+        label("Bolinao", 119.893, 16.387)
         label("Alaminos", 119.98, 16.155)
-        label("Bolinao", 119.89, 16.39)
-        label("Rosales", 120.63, 15.895)
-        label("Calasiao", 120.36, 16.01)
-        label("Binmaley", 120.27, 16.03)
+        label("Urdaneta", 120.57, 15.98)
+        label("San Carlos", 120.35, 15.93)
+        label("Lingayen", 120.23, 16.02)
         label("Bayambang", 120.455, 15.81)
-        label("Mangaldan", 120.405, 16.07)
         label("Tayug", 120.745, 16.025)
+        label("Dasol", 119.88, 15.96)
+        label("Rosales", 120.63, 15.895)
     }
 
     fun draw(canvas: Canvas) {
         canvas.drawColor(water)
         paint.style = Paint.Style.FILL
-        paint.color = land
+        paint.shader = android.graphics.LinearGradient(
+            0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(),
+            intArrayOf(sage, land, land, sage), null, android.graphics.Shader.TileMode.CLAMP,
+        )
         canvas.drawPath(layers[0], paint)
+        paint.shader = null
+        canvas.save()
+        canvas.clipPath(layers[0])
         paint.style = Paint.Style.STROKE
         paint.color = street
         paint.strokeWidth = 2 * density
         canvas.drawPath(layers[1], paint)
-        paint.strokeWidth = 5 * density
+        paint.strokeWidth = 4 * density
         canvas.drawPath(layers[2], paint)
         paint.color = highway
-        paint.strokeWidth = 2.4f * density
+        paint.strokeWidth = 1.8f * density
         canvas.drawPath(layers[2], paint)
+        canvas.restore()
+        paint.color = outline
+        paint.strokeWidth = 1.2f * density
+        canvas.drawPath(layers[0], paint)
         for ((text, box) in labels) {
             val y = box.centerY() - (paint.ascent() + paint.descent()) / 2
             paint.style = Paint.Style.STROKE
