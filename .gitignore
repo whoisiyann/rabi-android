@@ -19,4 +19,5 @@ keystore.properties
 # Project references kept locally
 /docs/
 *.md
+!/README.md
 *.pdf
