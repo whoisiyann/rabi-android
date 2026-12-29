@@ -21,6 +21,7 @@
     <string name="center_maps_heading" translatable="false">GOOGLE MAPS</string>
     <string name="center_map_info">Choose a service to search in Google Maps.</string>
     <string name="center_maps_detail">More clinics in your selected town</string>
+    <string name="center_maps_province">More clinics in Pangasinan</string>
     <string name="center_maps_cancel">Cancel</string>
     <string name="center_abtc_name" translatable="false">Animal Bite Treatment Center</string>
     <string name="center_abtc_detail">Assessment and rabies treatment</string>

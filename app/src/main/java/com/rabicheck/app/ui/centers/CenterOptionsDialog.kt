@@ -63,7 +63,8 @@ class CenterOptionsDialog : DialogFragment(R.layout.dialog_center_options) {
             requireParentFragment().openScreen(R.id.center_area_options)
         }
         mapsOption.label.setText(R.string.center_maps)
-        mapsOption.detail.setText(R.string.center_maps_detail)
+        val detail = if (town == null) R.string.center_maps_province else R.string.center_maps_detail
+        mapsOption.detail.setText(detail)
         mapsOption.root.setOnClickListener {
             showingMaps = true
             showPage()

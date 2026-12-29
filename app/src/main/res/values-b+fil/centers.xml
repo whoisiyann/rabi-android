@@ -18,6 +18,7 @@
     <string name="center_maps">Hanapin sa Google Maps</string>
     <string name="center_map_info">Piliin ang serbisyong hahanapin sa Google Maps.</string>
     <string name="center_maps_detail">Iba pang klinika sa napiling bayan</string>
+    <string name="center_maps_province">Iba pang klinika sa Pangasinan</string>
     <string name="center_maps_cancel">Isara</string>
     <string name="center_abtc_detail">Para sa pagsusuri at paggamot</string>
     <string name="center_rhu_detail">Para sa payo at referral</string>

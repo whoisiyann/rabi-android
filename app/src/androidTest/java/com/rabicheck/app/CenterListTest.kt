@@ -763,6 +763,7 @@ class CenterListTest {
             onView(withId(R.id.center_list_mode)).perform(click())
             onView(withId(R.id.center_info)).perform(click())
             onView(withText(R.string.center_info_body)).check(matches(isDisplayed()))
+            onView(withId(R.id.maps_option)).check(matches(hasDescendant(withText(R.string.center_maps_province))))
             pressBack()
             pressBack()
             onView(withId(R.id.guide_tab)).check(matches(isSelected()))
@@ -800,6 +801,26 @@ class CenterListTest {
             assertEquals(listOf(
                 "https://www.google.com/maps/search/?api=1&query=Animal+Bite+Treatment+Center+Pangasinan+Philippines",
             ), links)
+        }
+    }
+
+    @Test fun mapsUsesAppliedAreaAndPreservesHomeTown() = withHome(town) { scenario ->
+        interceptMaps { links ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withId(R.id.center_info)).perform(click())
+            onView(withId(R.id.location_option)).perform(scrollTo(), click())
+            onView(withId(R.id.area_picker)).perform(click())
+            onView(withText("South")).perform(click())
+            areaAction(scenario, R.id.area_apply)
+
+            onView(withId(R.id.center_info)).perform(click())
+            onView(withId(R.id.maps_option)).perform(scrollTo(), click())
+            onView(withText("South")).check(matches(isDisplayed()))
+            onView(withId(R.id.abtc_option)).perform(scrollTo(), click())
+            assertEquals(listOf(
+                "https://www.google.com/maps/search/?api=1&query=Animal+Bite+Treatment+Center+South+Pangasinan+Philippines",
+            ), links)
+            assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
         }
     }
 
