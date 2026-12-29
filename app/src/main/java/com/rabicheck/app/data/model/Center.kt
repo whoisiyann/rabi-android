@@ -22,14 +22,30 @@ internal data class Center(
     val vaccine: VaccineReport?,
     val point: ClinicPoint? = null,
 ) {
+    // Check clinic status
     fun statusAt(now: Instant): CenterStatus {
-        val local = now.atZone(MANILA)
-        val minute = local.hour * 60 + local.minute
-        // Absent days are unknown. An explicitly empty schedule means closed.
-        return CenterStatus(
-            hours[local.dayOfWeek]?.any { minute in it },
-            vaccine?.takeIf { now >= it.reportedAt && now < it.expiresAt },
-        )
+        val manilaTime = now.atZone(MANILA)
+        val minutesSinceMidnight = manilaTime.hour * 60 + manilaTime.minute
+        val todayHours = hours[manilaTime.dayOfWeek]
+
+        val isOpen = if (todayHours == null) {
+            // Missing hours mean unknown
+            null
+        } else {
+            // Empty hours mean closed
+            todayHours.any { interval -> minutesSinceMidnight in interval }
+        }
+
+        val report = currentVaccineReport(now)
+        return CenterStatus(open = isOpen, report = report)
+    }
+
+    // Get current vaccine report
+    private fun currentVaccineReport(now: Instant): VaccineReport? {
+        if (vaccine == null) return null
+        if (now < vaccine.reportedAt) return null
+        if (now >= vaccine.expiresAt) return null
+        return vaccine
     }
 
     companion object {

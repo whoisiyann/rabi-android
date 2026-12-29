@@ -1,78 +1,113 @@
 package com.rabicheck.app.data.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-// The packaged MultiPolygon has one exterior per island and no interior rings.
 internal object Pangasinan {
-    val rings: List<List<ClinicPoint>> = checkNotNull(
-        javaClass.getResourceAsStream("/pangasinan.geojson"),
-    ).bufferedReader().use { file ->
-        val shape = Json.parseToJsonElement(file.readText()).jsonObject
-        shape.getValue("coordinates").jsonArray.map { polygon ->
-            polygon.jsonArray.single().jsonArray.map { vertex ->
-                val xy = vertex.jsonArray
-                ClinicPoint(xy[1].jsonPrimitive.double, xy[0].jsonPrimitive.double)
-            }
+    val rings: List<List<ClinicPoint>> = loadOutlines()
+    val west = rings.minOf { ring -> ring.minOf { point -> point.longitude } }
+    val east = rings.maxOf { ring -> ring.maxOf { point -> point.longitude } }
+    val north = rings.maxOf { ring -> ring.maxOf { point -> point.latitude } }
+    val south = rings.minOf { ring -> ring.minOf { point -> point.latitude } }
+
+    // Load Pangasinan boundaries
+    private fun loadOutlines(): List<List<ClinicPoint>> {
+        val mapFile = checkNotNull(javaClass.getResourceAsStream("/pangasinan.geojson"))
+        return mapFile.bufferedReader().use { reader ->
+            val text = reader.readText()
+            val shape = Json.parseToJsonElement(text).jsonObject
+            val polygons = shape.getValue("coordinates").jsonArray
+            polygons.map { polygon -> readOutline(polygon.jsonArray) }
         }
     }
-    val west = rings.minOf { ring -> ring.minOf { it.longitude } }
-    val east = rings.maxOf { ring -> ring.maxOf { it.longitude } }
-    val north = rings.maxOf { ring -> ring.maxOf { it.latitude } }
-    val south = rings.minOf { ring -> ring.minOf { it.latitude } }
 
-    // Keep a zoomed camera out of empty corners of the rectangular pan bounds.
+    // Read island coordinates
+    private fun readOutline(polygon: JsonArray): List<ClinicPoint> {
+        // One outline per island
+        val outline = polygon.single().jsonArray
+        return outline.map { vertex ->
+            val coordinates = vertex.jsonArray
+            val latitude = coordinates[1].jsonPrimitive.double
+            val longitude = coordinates[0].jsonPrimitive.double
+            ClinicPoint(latitude, longitude)
+        }
+    }
+
+    // Keep focus in Pangasinan
     fun focus(point: ClinicPoint): ClinicPoint {
         if (contains(point)) return point
-        var best = Double.POSITIVE_INFINITY
+
+        var nearestDistanceSquared = Double.POSITIVE_INFINITY
         var nearest = point
-        // Scale longitude to the local width of a degree at 16°N.
-        val aspect = 0.961
+        // Adjust longitude for Pangasinan
+        val longitudeScaleAt16N = 0.961
+
         for (ring in rings) {
-            for (i in 1 until ring.size) {
-                val a = ring[i - 1]
-                val b = ring[i]
-                val dx = (b.longitude - a.longitude) * aspect
-                val dy = b.latitude - a.latitude
-                val x = (point.longitude - a.longitude) * aspect
-                val y = point.latitude - a.latitude
-                val lengthSquared = dx * dx + dy * dy
+            for (index in 1 until ring.size) {
+                val start = ring[index - 1]
+                val end = ring[index]
+                val edgeX = (end.longitude - start.longitude) * longitudeScaleAt16N
+                val edgeY = end.latitude - start.latitude
+                val lengthSquared = edgeX * edgeX + edgeY * edgeY
                 if (lengthSquared == 0.0) continue
-                val t = ((x * dx + y * dy) / lengthSquared).coerceIn(0.0, 1.0)
-                val ex = x - t * dx
-                val ey = y - t * dy
-                val distance = ex * ex + ey * ey
-                if (distance < best) {
-                    best = distance
-                    nearest = ClinicPoint(a.latitude + t * dy, a.longitude + t * dx / aspect)
+
+                // Find nearest edge point
+                val pointX = (point.longitude - start.longitude) * longitudeScaleAt16N
+                val pointY = point.latitude - start.latitude
+                val projection = pointX * edgeX + pointY * edgeY
+                val fraction = (projection / lengthSquared).coerceIn(0.0, 1.0)
+
+                val gapX = pointX - fraction * edgeX
+                val gapY = pointY - fraction * edgeY
+                val distanceSquared = gapX * gapX + gapY * gapY
+                if (distanceSquared < nearestDistanceSquared) {
+                    nearestDistanceSquared = distanceSquared
+                    val latitude = start.latitude + fraction * edgeY
+                    val longitude = start.longitude + fraction * edgeX / longitudeScaleAt16N
+                    nearest = ClinicPoint(latitude, longitude)
                 }
             }
         }
         return nearest
     }
 
+    // Check location in Pangasinan
     fun contains(point: ClinicPoint): Boolean {
-        val x = point.longitude
-        val y = point.latitude
-        if (x !in west..east || y !in south..north) return false
-        return rings.any { ring ->
-            // Count horizontal ray crossings, including a point exactly on the boundary.
+        val longitude = point.longitude
+        val latitude = point.latitude
+        if (longitude !in west..east || latitude !in south..north) return false
+
+        for (ring in rings) {
             var inside = false
-            for (i in 1 until ring.size) {
-                val a = ring[i - 1]
-                val b = ring[i]
-                if (a.latitude == y && a.longitude == x) return true
-                if (a.latitude == y && b.latitude == y &&
-                    x in minOf(a.longitude, b.longitude)..maxOf(a.longitude, b.longitude)) return true
-                if ((a.latitude > y) == (b.latitude > y)) continue
-                val cut = a.longitude + (b.longitude - a.longitude) * (y - a.latitude) / (b.latitude - a.latitude)
-                if (kotlin.math.abs(cut - x) < 1e-10) return true
-                if (cut > x) inside = !inside
+            for (index in 1 until ring.size) {
+                val start = ring[index - 1]
+                val end = ring[index]
+
+                // Include boundary points
+                if (start.latitude == latitude && start.longitude == longitude) return true
+                if (start.latitude == latitude && end.latitude == latitude) {
+                    val left = minOf(start.longitude, end.longitude)
+                    val right = maxOf(start.longitude, end.longitude)
+                    if (longitude in left..right) return true
+                }
+
+                // Count horizontal crossings
+                val startAbove = start.latitude > latitude
+                val endAbove = end.latitude > latitude
+                if (startAbove == endAbove) continue
+
+                val width = end.longitude - start.longitude
+                val height = end.latitude - start.latitude
+                val crossing = start.longitude + width * (latitude - start.latitude) / height
+                if (kotlin.math.abs(crossing - longitude) < 1e-10) return true
+                if (crossing > longitude) inside = !inside
             }
-            inside
+            if (inside) return true
         }
+        return false
     }
 }
