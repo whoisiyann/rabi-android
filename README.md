@@ -88,35 +88,44 @@ This builds the debug app, runs local unit tests, compiles release Kotlin and ch
 
 ## Architecture
 
-### Folder layout
+### Folder Structure
 
 The app combines `main` with either `debug` or `release`. Start in `app/src/`.
 
 ```text
-main/
-  AndroidManifest.xml            Launcher and permissions
-  java/com/rabicheck/app/
-    MainActivity.kt              Hosts the screens
-    ui/                          Fragments, dialogs, lists and maps
-    viewmodel/                   Holds screen state and handles actions
-    data/model/                  Town, clinic, post and guide data
-    data/location/               Reads location and matches a town
-    data/repository/             Checks data and manages local preferences
-    data/remote/                 Supabase client, requests and response types
-    di/                          Connects the town list to its repository
-    utils/                       Town name search
-  res/layout/                    XML screens and reusable views
-  res/navigation/                Screen destinations and actions
-  res/values/                    English text, colors and styles
-  res/values-b+fil/              Filipino text
-  res/values-night/              Dark theme resources
-  res/raw/                       Local overview map
-  resources/                     Province boundary and credit
-debug/                           Preview screens, resources and fake town data
-release/                         First aid fallback and empty preview lists
-test/                            Local unit tests
-testDebug/                       Local tests that use debug code
-androidTest/                     Tests that need an emulator or device
+app/src/
+├── main/                            # Shared app code and resources
+│   ├── AndroidManifest.xml          # Launcher and permissions
+│   ├── java/com/rabicheck/app/      # Kotlin code
+│   │   ├── MainActivity.kt          # Hosts the screens
+│   │   ├── ui/                      # Screens and dialogs
+│   │   │   ├── onboarding/          # Welcome, tour and first aid
+│   │   │   ├── home/                # Home and quick actions
+│   │   │   ├── towns/               # Town picker
+│   │   │   ├── centers/             # Clinic list and map
+│   │   │   ├── guide/               # Guide menu and topics
+│   │   │   └── posts/               # Health Office posts
+│   │   ├── viewmodel/               # Screen state and actions
+│   │   ├── data/                    # App data
+│   │   │   ├── model/               # Towns, clinics, posts and guides
+│   │   │   ├── location/            # Location lookup and town matching
+│   │   │   ├── repository/          # Data checks and saved preferences
+│   │   │   └── remote/              # Supabase requests and responses
+│   │   ├── di/                      # Town directory setup
+│   │   └── utils/                   # Town name search
+│   ├── res/                         # Android resources
+│   │   ├── layout/                  # XML screens and reusable views
+│   │   ├── navigation/              # Screen destinations and actions
+│   │   ├── values/                  # English text, colors and styles
+│   │   ├── values-b+fil/            # Filipino text
+│   │   ├── values-night/            # Dark theme resources
+│   │   └── raw/                     # Local overview map
+│   └── resources/                   # Province boundary and credit
+├── debug/                           # Preview screens and fake town data
+├── release/                         # First aid fallback and empty previews
+├── test/                            # Local unit tests
+├── testDebug/                       # Tests that use debug code
+└── androidTest/                     # Device and emulator tests
 ```
 
 ### Startup flow
