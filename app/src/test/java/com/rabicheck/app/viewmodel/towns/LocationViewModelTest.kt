@@ -24,6 +24,35 @@ class LocationViewModelTest {
     private val items = listOf(demo, sample)
 
     @Test
+    fun manualAreaWinsOverInFlightLocationAndCanBeCleared() = runTest {
+        val model = LocationViewModel { delay(400); demo }
+        model.locate()
+        runCurrent()
+        model.chooseTown(sample)
+        advanceUntilIdle()
+        assertEquals(sample, model.selectedTown.value)
+        assertEquals(LocationState.Idle, model.uiState.value)
+        model.chooseTown(null)
+        assertNull(model.selectedTown.value)
+    }
+
+    @Test
+    fun onlySuccessfulLookupReplacesTheDraft() = runTest {
+        var result: Town? = null
+        val model = LocationViewModel { result }
+        model.chooseTown(sample)
+        model.reset(denied = true)
+        assertEquals(sample, model.selectedTown.value)
+        model.locate()
+        advanceUntilIdle()
+        assertEquals(sample, model.selectedTown.value)
+        result = demo
+        model.locate()
+        advanceUntilIdle()
+        assertEquals(demo, model.selectedTown.value)
+    }
+
+    @Test
     fun handlesCityAndMunicipalityAliases() {
         assertEquals(demo, items.matchLocation("PH", "Pangasinan", "City of Demo"))
         assertEquals(demo, items.matchLocation("ph", "PANGASINAN", "demo"))

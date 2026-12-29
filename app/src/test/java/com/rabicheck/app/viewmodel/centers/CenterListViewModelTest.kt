@@ -34,6 +34,29 @@ class CenterListViewModelTest {
     private val ids get() = ui.rows.map { it.center.id }
     private val pinIds get() = ui.pins.map { it.id }
 
+    @Test fun changingAreaPreservesOtherFiltersAndOnlyVisibleSelections() = runTest {
+        model.open(north)
+        testScheduler.runCurrent()
+        model.search("Clinic")
+        model.toggleType(CenterType.ABTC)
+        model.toggleOpen()
+        model.showMap(true)
+        model.select("a")
+        model.chooseTown(null)
+        assertEquals("a", ui.selectedId)
+        model.chooseTown(south)
+        model.open(north)
+        testScheduler.runCurrent()
+        assertEquals(south, ui.town)
+        assertEquals("Clinic", ui.query)
+        assertEquals(CenterType.ABTC, ui.type)
+        assertTrue(ui.openOnly && ui.mapMode && ui.noMatches)
+        assertNull(ui.selectedId)
+        model.clear()
+        assertTrue(ui.mapMode)
+        assertEquals(listOf("a", "b"), ids)
+    }
+
     @Test fun mapKeepsQueryAndSelectionAndCannotSelectHiddenPins() = runTest {
         data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)), data.last())
         model.open(null)
