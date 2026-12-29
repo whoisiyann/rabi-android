@@ -46,11 +46,15 @@ internal class CenterListViewModel(
     private var request: Job? = null
 
     fun open(home: Town?) {
+        syncHome(home)
+        refresh()
+    }
+
+    fun syncHome(home: Town?) {
         if (home != savedTown) {
             savedTown = home
             chooseTown(home)
         }
-        refresh()
     }
 
     fun refresh() {

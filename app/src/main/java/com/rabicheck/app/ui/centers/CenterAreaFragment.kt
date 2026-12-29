@@ -18,6 +18,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
 import com.rabicheck.app.R
 import com.rabicheck.app.data.location.DeviceTownLookup
+import com.rabicheck.app.data.repository.TownPreferences
 import com.rabicheck.app.databinding.FragmentCenterAreaBinding
 import com.rabicheck.app.di.townRepository
 import com.rabicheck.app.ui.onboarding.LocationPermissionDialog
@@ -46,6 +47,8 @@ class CenterAreaFragment : Fragment(R.layout.fragment_center_area) {
     ) == PackageManager.PERMISSION_GRANTED
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        // Android may restore this destination before Centers starts after process death.
+        centers.syncHome(TownPreferences(requireContext()).selected)
         val binding = FragmentCenterAreaBinding.bind(view)
         binding.root.applyOnboardingInsets()
         ViewCompat.setAccessibilityHeading(binding.areaTitle, true)

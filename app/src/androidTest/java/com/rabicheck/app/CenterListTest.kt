@@ -103,6 +103,46 @@ class CenterListTest {
         assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
     }
 
+    // Rebuild the back stack as Android can after process death, before Centers has started.
+    private fun restoreSearchArea(scenario: ActivityScenario<MainActivity>) {
+        scenario.onActivity { activity ->
+            val nav = (activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment).navController
+            nav.navigate(R.id.centers)
+            nav.navigate(R.id.center_area_options)
+        }
+    }
+
+    @Test fun restoringAreaBeforeCentersKeepsAppliedTown() = withHome(town) { scenario ->
+        restoreSearchArea(scenario)
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withText("South")).perform(click())
+        areaAction(scenario, R.id.area_apply)
+        onView(withId(R.id.center_town)).check(matches(withText("South")))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun restoringAreaBeforeCentersKeepsViewAll() = withHome(town) { scenario ->
+        restoreSearchArea(scenario)
+        areaAction(scenario, R.id.area_all)
+        onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
+        assertEquals(town, TownPreferences(instrumentation.targetContext).selected)
+    }
+
+    @Test fun applyingProvinceFromPickerKeepsQueryAndType() = withHome(Town("a", "San Carlos City")) { scenario ->
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_query)).perform(replaceText("Example"), closeSoftKeyboard())
+        onView(withId(R.id.center_abtc)).perform(click())
+        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.area_town)).check(matches(allOf(withText("San Carlos City"), isCompletelyDisplayed())))
+        capture("area-long")
+        onView(withId(R.id.area_picker)).perform(click())
+        onView(withText(R.string.town_all)).perform(click())
+        areaAction(scenario, R.id.area_apply)
+        onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
+        onView(withId(R.id.center_query)).check(matches(withText("Example")))
+        onView(withId(R.id.center_abtc)).check(matches(isSelected()))
+    }
+
     @Test fun areaFromMapSupportsCancelAndViewAll() = withHome(town) { scenario ->
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
         onView(withId(R.id.centers_tab)).perform(click())
