@@ -13,6 +13,7 @@
     <string name="detail_weekdays">Monday to Friday</string>
     <string name="detail_weekend">Weekend</string>
     <string name="detail_hours_unknown">Confirm first</string>
+    <string name="detail_all_day">24 hours</string>
     <string name="detail_closed">Closed</string>
     <string name="detail_range">%1$s – %2$s</string>
     <string name="detail_ask">What to ask</string>

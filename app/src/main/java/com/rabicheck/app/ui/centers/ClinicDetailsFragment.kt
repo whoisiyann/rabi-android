@@ -3,6 +3,7 @@ package com.rabicheck.app.ui.centers
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.ColorRes
@@ -18,7 +19,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
@@ -56,13 +56,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         ViewCompat.setAccessibilityHeading(detailName, true)
         val config = resources.configuration
         if (config.screenWidthDp < 350 || config.fontScale > 1.15f) {
-            badges.orientation = LinearLayout.VERTICAL
-            detailContact.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
-            detailDirections.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
-            detailSupply.updateLayoutParams<LinearLayout.LayoutParams> {
-                topMargin = marginStart
-                marginStart = 0
-            }
+            stackControls()
         }
         up.setOnClickListener { findNavController().popBackStack() }
         detailTown.label.setText(R.string.detail_town)
@@ -79,6 +73,23 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
                 .setMessage(R.string.detail_summary_help)
                 .setPositiveButton(R.string.queue_close, null)
                 .show()
+        }
+    }
+
+    private fun FragmentClinicDetailsBinding.stackControls() {
+        badges.orientation = LinearLayout.VERTICAL
+        detailSupply.updateLayoutParams<LinearLayout.LayoutParams> {
+            topMargin = marginStart
+            marginStart = 0
+        }
+        detailActions.orientation = LinearLayout.VERTICAL
+        for (button in listOf(detailMap, detailContact, detailDirections)) {
+            button.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = MATCH_PARENT
+                weight = 0f
+                bottomMargin = marginEnd
+                marginEnd = 0
+            }
         }
     }
 
@@ -153,6 +164,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             stock == VaccineStatus.AVAILABLE -> detailSupply.badge(R.string.detail_available, Tone.GREEN)
             stock == VaccineStatus.OUT_OF_STOCK -> detailSupply.badge(R.string.detail_out, Tone.GOLD)
             stock == VaccineStatus.LIMITED -> detailSupply.badge(R.string.detail_limited, Tone.GOLD)
+            stock == VaccineStatus.UNKNOWN -> detailSupply.badge(R.string.center_vaccine_unknown, Tone.GRAY)
             else -> detailSupply.badge(R.string.detail_unknown, Tone.GRAY)
         }
 

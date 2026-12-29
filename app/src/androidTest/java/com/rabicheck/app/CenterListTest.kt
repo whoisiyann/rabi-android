@@ -35,6 +35,7 @@ import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -815,6 +816,18 @@ class CenterListTest {
         }
     }
 
+    @Test fun allDayScheduleHasAnExplicitDuration() = withHome { scenario ->
+        val hours = mapOf(DayOfWeek.MONDAY to listOf(0 until 1440))
+        openClinic(scenario, clinic.copy(hours = hours))
+        onView(withText(R.string.detail_all_day)).perform(scrollTo()).check(matches(isDisplayed()))
+    }
+
+    @Test fun unknownSupplyReportStillShowsItsTimestamp() = withHome { scenario ->
+        openClinic(scenario, clinic.copy(vaccine = clinicReport(VaccineStatus.UNKNOWN)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_unknown)))
+        onView(withId(R.id.report)).perform(scrollTo()).check(matches(isDisplayed()))
+    }
+
     @Test fun availableClinicConfirmsPhoneAfterRecreation() = withHome { scenario ->
         val center = clinic.copy(
             phone = "(075) 000-0000", eligible = true,
@@ -865,7 +878,13 @@ class CenterListTest {
             onView(withId(R.id.detail_contact)).perform(click())
             onView(withId(R.id.action_confirm)).perform(click())
             onView(withText(R.string.detail_no_dialer)).check(matches(isDisplayed()))
-            pressBack()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            clinics = listOf(center.copy(phone = null))
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            onView(withId(R.id.action_value)).inRoot(isDialog())
+                .check(matches(withText(R.string.detail_no_phone)))
+            onView(withId(R.id.action_error)).check(matches(not(isDisplayed())))
+            onView(withId(R.id.action_confirm)).perform(click())
             onView(withId(R.id.detail_directions)).perform(click())
             onView(withId(R.id.action_confirm)).perform(click())
             onView(withText(R.string.aid_no_handler)).check(matches(isDisplayed()))

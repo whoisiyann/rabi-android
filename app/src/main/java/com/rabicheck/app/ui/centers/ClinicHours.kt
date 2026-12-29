@@ -47,6 +47,7 @@ private fun LinearLayout.addHours(label: String, intervals: List<IntRange>?) {
     row.times.text = when {
         intervals == null -> context.getString(R.string.detail_hours_unknown)
         intervals.isEmpty() -> context.getString(R.string.detail_closed)
+        intervals.singleOrNull() == (0 until 1440) -> context.getString(R.string.detail_all_day)
         else -> intervals.joinToString("\n") { slot ->
             context.getString(R.string.detail_range, time(slot.first), time(slot.last + 1))
         }

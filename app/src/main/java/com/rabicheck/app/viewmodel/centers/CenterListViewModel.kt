@@ -182,6 +182,7 @@ internal class CenterListViewModel(
         val time = now()
         val query = input.query.trim()
         val rows = mutableListOf<CenterRow>()
+        val selectedId = detailId ?: input.selectedId
         var visibleSelection: String? = null
         var details: ClinicDetails? = null
         for (center in directory) {
@@ -197,7 +198,7 @@ internal class CenterListViewModel(
             val status = if (input.failed) CenterStatus() else center.statusAt(time)
             if (input.openOnly && status.open != true) continue
 
-            val expanded = center.id == input.selectedId
+            val expanded = center.id == selectedId
             if (expanded) visibleSelection = center.id
             rows.add(CenterRow(center, status, expanded))
         }

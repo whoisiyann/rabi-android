@@ -13,6 +13,7 @@
     <string name="detail_weekdays">Lunes hanggang Biyernes</string>
     <string name="detail_weekend">Sabado at Linggo</string>
     <string name="detail_hours_unknown">Itanong muna</string>
+    <string name="detail_all_day">24 oras</string>
     <string name="detail_closed">Sarado</string>
     <string name="detail_range">%1$s – %2$s</string>
     <string name="detail_ask">Mga puwedeng itanong</string>

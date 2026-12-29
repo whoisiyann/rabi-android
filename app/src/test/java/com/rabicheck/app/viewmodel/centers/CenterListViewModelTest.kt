@@ -193,11 +193,35 @@ class CenterListViewModelTest {
         assertNull(ui.details)
     }
 
+    @Test fun retryRestoresTheSelectedPinUnderTheOpenFilter() = runTest {
+        data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)))
+        model.open(north)
+        testScheduler.runCurrent()
+        model.toggleOpen()
+        model.showMap(true)
+        model.selectPin(first.id)
+        offline = true
+        model.openDetails(first.id)
+        testScheduler.runCurrent()
+        assertTrue(ui.pins.isEmpty())
+        assertNull(ui.selectedId)
+
+        offline = false
+        model.refresh()
+        testScheduler.runCurrent()
+        model.open(north)
+        testScheduler.runCurrent()
+        assertTrue(ui.mapMode && ui.openOnly)
+        assertEquals(first.id, ui.selectedId)
+        assertTrue(ui.rows.single().expanded)
+    }
+
     @Test fun restoredDetailsRecheckContactAndHideStaleInformation() = runTest {
         val report = VaccineReport(VaccineStatus.AVAILABLE, now.minusSeconds(10), now.plusSeconds(30))
         data = listOf(first.copy(phone = "0750000000", eligible = true, vaccine = report))
         model.openDetails(first.id)
         testScheduler.runCurrent()
+        assertEquals(first.id, ui.selectedId)
         assertEquals("0750000000", ui.details?.phone)
         assertTrue(ui.details!!.showSummary)
 

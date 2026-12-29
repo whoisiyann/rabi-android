@@ -74,7 +74,9 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         val missing = !directions && phone == null
         actionIcon.setImageResource(if (directions) R.drawable.ic_rabi_map_pin else R.drawable.ic_rabi_phone)
         actionTitle.text = if (missing) getString(R.string.detail_no_contact) else center.name
-        actionValue.text = if (directions) center.address else phone ?: getString(R.string.detail_no_phone)
+        val destination = if (directions) center.address else phone ?: getString(R.string.detail_no_phone)
+        if (actionValue.text.toString() != destination) actionError.isVisible = false
+        actionValue.text = destination
         cancel.isVisible = !missing
         val (hint, button) = when {
             missing -> R.string.detail_no_phone_help to R.string.queue_close
