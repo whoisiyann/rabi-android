@@ -188,7 +188,8 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         clinicMap.limitHeight = { preferred, target ->
             val available = list.height - list.paddingTop - list.paddingBottom
             if (available > 0) {
-                streetMapHeight(preferred, available, header.height, target)
+                // Reserve one touch row for the OSM credit below the live map.
+                streetMapHeight(preferred, available, header.height + target, target)
             } else preferred
         }
         val retry = MutableStateFlow(0)
@@ -208,6 +209,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                             clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
                             list.clipToPadding = live
                             streetMap.interactive = live
+                            osmCredit.isVisible = live
                         }
                     }
                 }

@@ -85,6 +85,32 @@ class CenterListTest {
         }
     }
 
+    @Test fun liveOsmCreditLeavesSouthernClinicTappableOnShortMaps() {
+        assumeTrue(args.getString("liveOsm") == "true")
+        withHome { scenario ->
+            val south = ClinicPoint(15.630, 120.250)
+            assertTrue(Pangasinan.contains(south))
+            clinics = listOf(clinic.copy(point = south))
+            openStreetMap(scenario, osmStreetMaps)
+            scenario.onActivity { activity ->
+                val map = activity.findViewById<com.rabicheck.app.ui.centers.CenterMapView>(R.id.clinic_map)
+                map.limitHeight = { _, target -> target * 180 / 48 }
+                map.requestLayout()
+            }
+            onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
+            scenario.onActivity { activity ->
+                val street = android.graphics.Rect()
+                val credit = android.graphics.Rect()
+                assertTrue(activity.findViewById<View>(R.id.street_map).getGlobalVisibleRect(street))
+                assertTrue(activity.findViewById<View>(R.id.osm_credit).getGlobalVisibleRect(credit))
+                assertFalse("Credit covers the southern part of the map", android.graphics.Rect.intersects(street, credit))
+            }
+            capture("south")
+            onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
+            onView(withId(R.id.map_body)).check(matches(withText("Block A")))
+        }
+    }
+
     @Test fun liveOsmTilesAndSelectionSurviveDisconnect() {
         assumeTrue(args.getString("liveOsm") == "true")
         withHome { scenario ->

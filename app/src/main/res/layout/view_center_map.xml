@@ -2,6 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/rabi_surface"
     android:orientation="vertical">
 
     <FrameLayout
@@ -24,18 +25,6 @@
                 android:contentDescription="@string/map_recenter"
                 android:elevation="3dp"
                 android:src="@drawable/ic_province_fit" />
-
-            <TextView
-                android:id="@+id/osm_credit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:background="@color/rabi_surface"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="3dp"
-                android:text="@string/osm_credit"
-                android:textColor="@color/rabi_ink"
-                android:textSize="12sp" />
         </com.rabicheck.app.ui.centers.StreetMapFrame>
 
         <com.rabicheck.app.ui.centers.CenterMapView
@@ -43,6 +32,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </FrameLayout>
+
+    <TextView
+        android:id="@+id/osm_credit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/osm_credit"
+        android:textColor="@color/rabi_ink"
+        android:textSize="12sp"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"

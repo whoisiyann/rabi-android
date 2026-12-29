@@ -41,7 +41,7 @@ internal fun clinicMapOptions(context: Context): MapLibreMapOptions =
         .setPrefetchZoomDelta(0)
         .maxZoomPreference(18.0)
         .logoEnabled(false)
-        .attributionEnabled(false) // The accessible OSM credit is rendered above our pins.
+        .attributionEnabled(false) // The accessible OSM credit has its own row below the map.
         .compassEnabled(false)
         .rotateGesturesEnabled(false)
         .tiltGesturesEnabled(false)
