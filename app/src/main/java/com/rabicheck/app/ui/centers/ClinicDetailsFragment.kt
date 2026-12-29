@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -222,7 +223,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         setTextColor(ink)
         backgroundTintList = ColorStateList.valueOf(context.getColor(tone.fill))
         val symbol = icon ?: if (id == R.id.detail_open) R.drawable.ic_rabi_clock else R.drawable.ic_rabi_add_square
-        val drawable = requireNotNull(context.getDrawable(symbol))
+        val drawable = requireNotNull(AppCompatResources.getDrawable(context, symbol))
         val size = (14 * resources.displayMetrics.density).toInt()
         drawable.setBounds(0, 0, size, size)
         setCompoundDrawablesRelative(drawable, null, null, null)
