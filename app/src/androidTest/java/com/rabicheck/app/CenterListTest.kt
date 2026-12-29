@@ -124,7 +124,7 @@ class CenterListTest {
         scenario.recreate()
         onView(withId(R.id.query)).check(matches(withText("sou")))
         capture("search-results")
-        // Keyboard consumes Back
+        // Keyboard Back handling
         pressBack()
         var sheetOpen = false
         onView(withId(R.id.sheet)).check { sheet, _ -> sheetOpen = sheet != null }

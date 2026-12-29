@@ -53,7 +53,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
     }
 
-    // Prepare clinic directory
+    // Clinic directory setup
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentCenterListBinding.bind(view)
         binding.root.applyOnboardingInsets(minBottomInset = R.dimen.home_nav_bottom_inset)
@@ -189,7 +189,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
-    // Show active filters
+    // Active search filters
     private fun ViewCenterHeaderBinding.render(state: CenterListState) {
         centerListMode.isSelected = !state.mapMode
         centerMap.isSelected = state.mapMode
@@ -206,12 +206,12 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         staleNotice.isVisible = !state.mapMode && state.stale && state.rows.isNotEmpty()
     }
 
-    // Connect map controls
+    // Map control bindings
     private fun ViewCenterMapBinding.bindMap(list: RecyclerView, header: View) {
         clinicMap.limitHeight = { preferred, target ->
             val available = list.height - list.paddingTop - list.paddingBottom
             if (available > 0) {
-                // Reserve map credit space
+                // Map attribution spacing
                 streetMapHeight(preferred, available, header.height + target, target)
             } else preferred
         }
@@ -234,7 +234,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         mapClear.setOnClickListener { model.clear() }
         mapDetails.setOnClickListener { model.state.value.selectedId?.let(::openClinic) }
 
-        // Select clinic pin
+        // Clinic pin selection
         fun choose(id: String) {
             model.selectPin(id)
             root.doOnPreDraw {
@@ -266,11 +266,11 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
-    // Start street map
+    // Street map startup
     private suspend fun ViewCenterMapBinding.startStreetMap(list: RecyclerView) {
         val connection = streetMaps.network(root.context)
         runMapSession(connection, create = { streetMaps.create(this, model.state) }) { live ->
-            // Keep map height
+            // Map height adjustment
             clinicMap.visibility = if (live) View.INVISIBLE else View.VISIBLE
             list.clipToPadding = live
             streetMap.interactive = live
@@ -278,7 +278,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
-    // Update clinic map
+    // Clinic map updates
     private fun ViewCenterMapBinding.render(state: CenterListState) {
         val pins = state.pins
         val selected = pins.find { it.id == state.selectedId }
@@ -308,7 +308,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         mapRefresh.setText(if (state.failed) R.string.town_retry else R.string.posts_refresh)
     }
 
-    // Show directory status
+    // Directory status display
     private fun ViewCenterStateBinding.render(state: CenterListState) {
         val empty = state.rows.isEmpty()
         stateIcon.isVisible = empty && !state.loading

@@ -16,15 +16,15 @@ import com.rabicheck.app.viewmodel.centers.CenterRow
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-// Keep search field active
+// Persistent directory section
 internal class DirectorySection(private val view: View) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    // Count one section
+    // Single section count
     override fun getItemCount() = 1
 
-    // Reuse section view
+    // Section view reuse
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = object : RecyclerView.ViewHolder(view) {}
 
-    // Keep existing section
+    // Static section content
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 }
 
@@ -33,14 +33,14 @@ internal class CenterAdapter(private val openClinic: (String) -> Unit) :
 
     internal class Holder(val binding: ItemCenterBinding) : RecyclerView.ViewHolder(binding.root)
 
-    // Create clinic card
+    // Clinic card creation
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemCenterBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         ViewCompat.setAccessibilityHeading(binding.clinicName, true)
         return Holder(binding)
     }
 
-    // Show clinic details
+    // Clinic card content
     override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
         val (center, status, expanded) = getItem(position)
         val context = root.context
@@ -82,10 +82,10 @@ internal class CenterAdapter(private val openClinic: (String) -> Unit) :
     }
 
     private object Diff : DiffUtil.ItemCallback<CenterRow>() {
-        // Compare clinic IDs
+        // Clinic identity comparison
         override fun areItemsTheSame(oldItem: CenterRow, newItem: CenterRow) = oldItem.center.id == newItem.center.id
 
-        // Compare clinic details
+        // Clinic content comparison
         override fun areContentsTheSame(oldItem: CenterRow, newItem: CenterRow) = oldItem == newItem
     }
 }

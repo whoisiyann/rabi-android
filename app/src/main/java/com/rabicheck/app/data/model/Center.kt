@@ -24,17 +24,17 @@ internal data class Center(
     val phone: String? = null,
     val eligible: Boolean = false,
 ) {
-    // Check clinic status
+    // Clinic status check
     fun statusAt(now: Instant): CenterStatus {
         val manilaTime = now.atZone(MANILA)
         val minutesSinceMidnight = manilaTime.hour * 60 + manilaTime.minute
         val todayHours = hours[manilaTime.dayOfWeek]
 
         val isOpen = if (todayHours == null) {
-            // Missing hours mean unknown
+            // Unknown opening hours
             null
         } else {
-            // Empty hours mean closed
+            // Closed without intervals
             todayHours.any { interval -> minutesSinceMidnight in interval }
         }
 
@@ -42,7 +42,7 @@ internal data class Center(
         return CenterStatus(open = isOpen, report = report)
     }
 
-    // Get current vaccine report
+    // Current vaccine report
     private fun currentVaccineReport(now: Instant): VaccineReport? {
         if (vaccine == null) return null
         if (now < vaccine.reportedAt) return null

@@ -35,7 +35,7 @@ private val phonePattern = Regex("[+]?[0-9() -]{5,40}")
 internal class CenterRepository(
     private val fetch: suspend (Int) -> JsonObject = SupabaseCenterSource::page,
 ) {
-    // Get all clinics
+    // Full clinic directory
     suspend fun load(): List<Center> {
         val centers = linkedMapOf<String, Center>()
         var offset = 0
@@ -70,14 +70,14 @@ internal class CenterRepository(
     }
 }
 
-// Read clinic data
+// Directory response parsing
 private inline fun <reified T> JsonElement.decode(): T? = try {
     json.decodeFromJsonElement<T>(this)
 } catch (_: SerializationException) {
     null
 }
 
-// Check clinic details
+// Public listing validation
 private fun CenterDto.toCenter(): Center? {
     if (isSample || id.isBlank() || name.isBlank()) return null
     if (townId.isBlank() || town.isBlank() || address.isBlank()) return null
@@ -111,7 +111,7 @@ private fun CenterDto.publicPhone(): String? {
     return number.takeIf { it.count(Char::isDigit) in 5..15 }
 }
 
-// Get weekly hours
+// Weekly clinic schedule
 private fun CenterDto.weeklyHours(): Map<DayOfWeek, List<IntRange>> {
     val openingHours = hours ?: return emptyMap()
     val schedule = mutableMapOf<DayOfWeek, List<IntRange>>()
@@ -126,10 +126,10 @@ private fun CenterDto.weeklyHours(): Map<DayOfWeek, List<IntRange>> {
     return schedule
 }
 
-// Check clinic location
+// Public location validation
 private fun CenterDto.publicPoint(): ClinicPoint? {
-    // Database hides unverified locations
-    // Keep addresses without pins
+    // Verified coordinates only
+    // Addresses without pins
     val clinicLatitude = readCoordinate(latitude) ?: return null
     val clinicLongitude = readCoordinate(longitude) ?: return null
     val point = ClinicPoint(clinicLatitude, clinicLongitude)
@@ -138,13 +138,13 @@ private fun CenterDto.publicPoint(): ClinicPoint? {
     return point
 }
 
-// Read map coordinates
+// Map coordinate parsing
 private fun readCoordinate(value: JsonElement?): Double? {
     if (value !is JsonPrimitive || value.isString) return null
     return value.doubleOrNull
 }
 
-// Check vaccine report
+// Vaccine report validation
 private fun VaccineDto.report(): VaccineReport? {
     if (isStale) return null
     val vaccineStatus = VaccineStatus.entries.find { option -> option.name == status } ?: return null
@@ -153,14 +153,14 @@ private fun VaccineDto.report(): VaccineReport? {
     return VaccineReport(vaccineStatus, reportTime, expiryTime)
 }
 
-// Parse verification timestamps
+// Verification timestamp parsing
 private fun String.instant(): Instant? = try {
     OffsetDateTime.parse(this).toInstant()
 } catch (_: DateTimeParseException) {
     null
 }
 
-// Check clinic hours
+// Opening interval validation
 private fun JsonArray.intervals(): List<IntRange>? {
     val intervals = mutableListOf<IntRange>()
     var previousEnd = 0

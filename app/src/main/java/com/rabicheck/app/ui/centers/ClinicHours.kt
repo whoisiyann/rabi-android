@@ -9,7 +9,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-// Group matching schedules
+// Matching schedule groups
 internal fun LinearLayout.showHours(hours: Map<DayOfWeek, List<IntRange>>) {
     removeAllViews()
     val weekdays = DayOfWeek.values().take(5)

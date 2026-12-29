@@ -39,7 +39,7 @@ internal data class VaccineDto(
 )
 
 internal object SupabaseCenterSource {
-    // Fetch clinic page
+    // Clinic page request
     suspend fun page(offset: Int): JsonObject = withContext(Dispatchers.IO) {
         try {
             val parameters = buildJsonObject {
