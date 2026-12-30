@@ -27,7 +27,7 @@ select c.conrelid as child, c.confrelid as parent, c.convalidated as valid,
 from pg_constraint c
 where c.contype='f' and c.connamespace in ('public'::regnamespace,'private'::regnamespace);
 
-select is((select count(*) from app_fks),24::bigint,'24 foreign keys behind the 23 ERD lines');
+select is((select count(*) from app_fks),27::bigint,'24 original foreign keys and 3 listing relationships');
 select ok((select bool_and(valid) from app_fks),'all ERD foreign keys are validated');
 select ok(exists(select from app_fks
   where child='private.referrals'::regclass and parent='private.referral_details'::regclass

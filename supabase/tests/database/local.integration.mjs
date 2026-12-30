@@ -156,7 +156,8 @@ check(
   towns.status === 200 && towns.data.length === 48 && towns.data.every((t) => typeof t.id === 'string'),
   'public towns',
 )
-const sites = (await rpc(null, 'list_centers')).items
+const sites = (await rpc(null, 'list_centers', { p_search: 'SAMPLE ' })).items
+check(sites.every((c) => c.listingStatus === 'VERIFIED'), 'verified directory fixtures')
 check(sites.length === 5 && sites.filter((c) => c.eligible).length === 4, 'directory eligibility')
 check(
   new Set(sites.filter((c) => c.eligible).map((c) => c.vaccine.status)).size === 4,

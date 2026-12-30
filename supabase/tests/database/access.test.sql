@@ -1,10 +1,10 @@
--- Run with supabase test db after the standard local reset.
+-- Run with supabase test db on a local database with migrations applied.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(20);
 
-select is((select count(*) from pg_tables where schemaname='private' and rowsecurity),13::bigint,'RLS on private storage');
+select is((select count(*) from pg_tables where schemaname='private' and rowsecurity),14::bigint,'RLS on private storage');
 select ok((select relrowsecurity from pg_class where oid='public.towns'::regclass),'RLS on towns');
 select is((select count(*) from pg_tables cross join (values ('anon'),('authenticated')) as u(role_name)
  where schemaname='private' and has_table_privilege(role_name::name,('private.'||tablename)::regclass,
