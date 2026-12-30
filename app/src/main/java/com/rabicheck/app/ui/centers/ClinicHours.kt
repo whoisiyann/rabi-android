@@ -2,6 +2,7 @@ package com.rabicheck.app.ui.centers
 
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import android.content.Context
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.ItemClinicHoursBinding
 import java.time.DayOfWeek
@@ -49,13 +50,13 @@ private fun LinearLayout.addHours(label: String, intervals: List<IntRange>?) {
         intervals.isEmpty() -> context.getString(R.string.detail_closed)
         intervals.singleOrNull() == (0 until 1440) -> context.getString(R.string.detail_all_day)
         else -> intervals.joinToString("\n") { slot ->
-            context.getString(R.string.detail_range, time(slot.first), time(slot.last + 1))
+            context.getString(R.string.detail_range, context.time(slot.first), context.time(slot.last + 1))
         }
     }
     addView(row.root)
 }
 
-private fun LinearLayout.time(minutes: Int): String {
+internal fun Context.time(minutes: Int): String {
     val pattern = if (minutes % 60 == 0) "h a" else "h:mm a"
     val format = DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0])
     return LocalTime.MIDNIGHT.plusMinutes(minutes.toLong()).format(format)

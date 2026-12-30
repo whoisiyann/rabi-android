@@ -3,6 +3,7 @@ package com.rabicheck.app.data.repository
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.PublicListing
 import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.Town
 import com.rabicheck.app.data.model.VaccineReport
@@ -80,30 +81,52 @@ private inline fun <reified T> JsonElement.decode(): T? = try {
 // Public listing validation
 private fun CenterDto.toCenter(): Center? {
     if (isSample || id.isBlank() || name.isBlank()) return null
-    if (townId.isBlank() || town.isBlank() || address.isBlank()) return null
+    if (townId.isBlank() || town.isBlank()) return null
 
     val centerType = CenterType.entries.find { option -> option.name == type } ?: return null
-    val verifiedTime = verifiedAt.instant() ?: return null
-    val schedule = weeklyHours()
-    val vaccineDetails = vaccine?.decode<VaccineDto>()
+    val listing = when (listingStatus) {
+        "LISTED" -> readListing() ?: return null
+        "VERIFIED" -> null
+        else -> return null
+    }
+
+    // Only confirmed clinics can accept referrals
+    val confirmed = listing == null
+    val verifiedTime = if (confirmed) verifiedAt?.instant() ?: return null else null
+    if (confirmed && address.isNullOrBlank()) return null
+    val vaccineDetails = if (confirmed) vaccine?.decode<VaccineDto>() else null
 
     return Center(
         id = id,
         name = name,
         type = centerType,
         town = Town(townId, town),
-        address = address,
+        address = address.orEmpty(),
+        listing = listing,
         verifiedAt = verifiedTime,
-        hours = schedule,
+        hours = if (confirmed) weeklyHours() else emptyMap(),
         vaccine = vaccineDetails?.report(),
         point = publicPoint(),
         phone = publicPhone(),
-        eligible = centerType == CenterType.ABTC && eligible is JsonPrimitive &&
+        eligible = confirmed && centerType == CenterType.ABTC && eligible is JsonPrimitive &&
             !eligible.isString && eligible.booleanOrNull == true,
     )
 }
 
-// Public phone validation
+// Require a dated public source
+private fun CenterDto.readListing(): PublicListing? {
+    if (sourceName.isNullOrBlank() || sourceUrl.isNullOrBlank() || checkedOn == null) return null
+    val source = runCatching { java.net.URI(sourceUrl) }.getOrNull() ?: return null
+    if (source.scheme != "https" || source.host.isNullOrBlank() || source.userInfo != null) return null
+    val date = try {
+        java.time.LocalDate.parse(checkedOn)
+    } catch (_: DateTimeParseException) {
+        return null
+    }
+    return PublicListing(sourceName, sourceUrl, date, hoursText, schedule)
+}
+
+// Check the public phone number
 private fun CenterDto.publicPhone(): String? {
     if (phone !is JsonPrimitive || !phone.isString) return null
     val number = phone.content.trim()
@@ -128,8 +151,7 @@ private fun CenterDto.weeklyHours(): Map<DayOfWeek, List<IntRange>> {
 
 // Public location validation
 private fun CenterDto.publicPoint(): ClinicPoint? {
-    // Verified coordinates only
-    // Addresses without pins
+    // Keep addresses without map pins
     val clinicLatitude = readCoordinate(latitude) ?: return null
     val clinicLongitude = readCoordinate(longitude) ?: return null
     val point = ClinicPoint(clinicLatitude, clinicLongitude)

@@ -58,11 +58,12 @@
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/map_search"
             style="@style/Widget.Rabi.PostAction"
-            android:layout_width="0dp"
-            android:layout_weight="1"
+            android:layout_width="48dp"
             android:minHeight="50dp"
-            android:paddingHorizontal="8dp"
-            android:text="@string/map_search"
+            android:paddingHorizontal="10dp"
+            android:contentDescription="@string/map_search"
+            app:drawableTopCompat="@drawable/ic_rabi_external_link"
+            app:drawableTint="@color/rabi_brown"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -186,6 +187,28 @@
                 android:text="@string/center_map" />
         </LinearLayout>
     </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/nearest"
+        style="@style/Widget.Rabi.PostAction"
+        android:layout_width="match_parent"
+        android:text="@string/find_nearest"
+        android:drawablePadding="6dp"
+        app:drawableStartCompat="@drawable/ic_rabi_crosshair"
+        app:drawableTint="@color/rabi_blue"
+        android:textColor="@color/rabi_blue" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/location_note"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/location_settings"
+        style="@style/Widget.Rabi.PostAction"
+        android:text="@string/location_settings"
+        android:visibility="gone" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/stale_notice"

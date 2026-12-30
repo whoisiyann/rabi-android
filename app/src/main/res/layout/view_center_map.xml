@@ -31,6 +31,18 @@
             android:id="@+id/clinic_map"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/my_location"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_map_control"
+            android:contentDescription="@string/recenter_user"
+            android:elevation="3dp"
+            android:padding="12dp"
+            app:srcCompat="@drawable/ic_rabi_crosshair"
+            app:tint="@color/rabi_blue" />
     </FrameLayout>
 
     <TextView
@@ -77,6 +89,61 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:textSize="14sp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/map_info"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:gravity="center"
+            android:layout_marginTop="6dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/route_info"
+            style="@style/Widget.Rabi.TopicLabel"
+            android:gravity="center"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/rabi_blue"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/route_credit"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:gravity="center"
+            android:text="@string/route_credit"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/route_clear"
+            style="@style/Widget.Rabi.PostAction"
+            android:text="@string/clear_route"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/pin_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:visibility="gone">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/map_call"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:text="@string/pin_call" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/map_directions"
+                style="@style/Widget.Rabi.CenterFilter"
+                android:layout_marginStart="8dp"
+                android:text="@string/detail_directions" />
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/maps_fallback"
+            style="@style/Widget.Rabi.PostAction"
+            android:text="@string/maps_fallback"
+            android:visibility="gone" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/map_missing"

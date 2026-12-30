@@ -45,5 +45,6 @@
     <com.google.android.material.textview.MaterialTextView
         style="@style/Widget.Rabi.TopicDetail"
         android:layout_marginTop="10dp"
+        android:id="@+id/route_notice"
         android:text="@string/detail_map_help" />
 </LinearLayout>

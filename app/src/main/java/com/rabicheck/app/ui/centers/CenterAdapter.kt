@@ -28,7 +28,10 @@ internal class DirectorySection(private val view: View) : RecyclerView.Adapter<R
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 }
 
-internal class CenterAdapter(private val openClinic: (String) -> Unit) :
+internal class CenterAdapter(
+    private val openClinic: (String) -> Unit,
+    private val showPin: (String) -> Unit,
+) :
     ListAdapter<CenterRow, CenterAdapter.Holder>(Diff) {
 
     internal class Holder(val binding: ItemCenterBinding) : RecyclerView.ViewHolder(binding.root)
@@ -42,20 +45,24 @@ internal class CenterAdapter(private val openClinic: (String) -> Unit) :
 
     // Clinic card content
     override fun onBindViewHolder(holder: Holder, position: Int) = with(holder.binding) {
-        val (center, status, expanded) = getItem(position)
+        val row = getItem(position)
+        val center = row.center
+        val status = row.status
         val context = root.context
         val locale = root.resources.configuration.locales[0]
         val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
             .withLocale(locale)
             .withZone(Center.MANILA)
         clinicName.text = center.name
-        clinicArea.text = context.getString(R.string.center_area, center.town.name, center.type.name)
+        clinicArea.text = context.getString(R.string.center_area, center.town.name, context.clinicType(center))
         val hoursLabel = when (status.open) {
             true -> R.string.center_open
             false -> R.string.center_closed
             null -> R.string.center_hours_unknown
         }
         clinicHours.setText(hoursLabel)
+        clinicHours.isVisible = center.listing == null
+        clinicVaccine.isVisible = center.listing == null
 
         val report = status.report
         val vaccineLabel = when (report?.status) {
@@ -73,10 +80,16 @@ internal class CenterAdapter(private val openClinic: (String) -> Unit) :
             context.getString(R.string.center_report, reportDate)
         }
 
-        clinicAddress.isVisible = expanded
-        clinicAddress.text = center.address
-        clinicVerified.isVisible = expanded
-        clinicVerified.text = context.getString(R.string.center_verified, date.format(center.verifiedAt))
+        clinicAddress.text = center.address.ifBlank { context.getString(R.string.address_unknown) }
+        clinicPhone.text = context.getString(R.string.phone_value, center.phone ?: context.getString(R.string.detail_unavailable))
+        val hours = if (row.stale) context.getString(R.string.call_confirm) else context.scheduleLabel(center)
+        clinicSchedule.text = context.getString(R.string.hours_value, hours)
+        clinicVerified.text = context.clinicSource(center)
+        clinicDistance.isVisible = row.meters != null
+        clinicDistance.text = context.distanceLabel(row, if (row.nearest) center.id else null)
+        root.setOnClickListener {
+            if (center.point == null || row.stale) openClinic(center.id) else showPin(center.id)
+        }
         centerView.contentDescription = context.getString(R.string.center_area, centerView.text, center.name)
         centerView.setOnClickListener { openClinic(center.id) }
     }

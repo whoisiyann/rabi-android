@@ -62,7 +62,7 @@
     <string name="map_tap">Tap a pin for details</string>
     <string name="map_note">Approximate locations only. Confirm the address before you go.</string>
     <string name="osm_credit" translatable="false">© OpenStreetMap contributors</string>
-    <string name="map_no_points">No verified pins yet</string>
+    <string name="map_no_points">No pins for these clinics</string>
     <string name="map_no_points_body">Use List to see clinic addresses.</string>
     <string name="map_missing">Some clinics only appear in List.</string>
     <string name="map_group">Choose a clinic</string>

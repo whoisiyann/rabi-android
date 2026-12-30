@@ -90,6 +90,12 @@
             android:accessibilityLiveRegion="polite"
             android:visibility="gone" />
 
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/route_confirm"
+            style="@style/Widget.Rabi.CenterAction"
+            android:text="@string/show_route"
+            android:visibility="gone" />
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/action_confirm"
             style="@style/Widget.Rabi.PrimaryButton"

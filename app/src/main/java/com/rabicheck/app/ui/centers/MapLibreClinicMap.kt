@@ -64,13 +64,24 @@ internal class MapLibreClinicMap(
     private val context = view.root.context
     private val target = (48 * context.resources.displayMetrics.density).roundToInt()
     private val surface = MapView(context, clinicMapOptions(context))
+    private val drawing = TripDrawing(context.resources.displayMetrics.density)
+    private var showOverview = true
+    private var lastFocus = -1
+    private var lastTrip = state.value.trip
+    private var lastNearest: String? = null
     private val overlay = object : FrameLayout(context) {
         init { layoutDirection = View.LAYOUT_DIRECTION_LTR }
 
         // Draw province overview
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            view.clinicMap.drawOverview(canvas)
+            if (showOverview) view.clinicMap.drawOverview(canvas)
+            drawing.drawRoad(canvas)
+        }
+
+        override fun dispatchDraw(canvas: Canvas) {
+            super.dispatchDraw(canvas)
+            drawing.drawPosition(canvas)
         }
     }
     private val scope = MainScope()
@@ -123,7 +134,7 @@ internal class MapLibreClinicMap(
             map.addOnCameraIdleListener { guarded { settle(map) } }
             scope.launch {
                 state.collect { current ->
-                    guarded { render(map, current.pins, current.selectedId) }
+                    guarded { render(map, current) }
                 }
             }
             val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
@@ -204,11 +215,40 @@ internal class MapLibreClinicMap(
     }
 
     // Update visible clinics
-    private fun render(map: MapLibreMap, pins: List<Center>, selectedId: String?) {
-        val next = pins.associateBy { it.id }
-        if (next == clinics && selectedId == selected) return
+    private fun render(map: MapLibreMap, screen: CenterListState) {
+        val next = screen.pins.associateBy { it.id }
+        val focusChanged = lastFocus != screen.focusChange
+        val trip = screen.trip
+        val road = trip.road
+        val newRoad = road != null && (road != lastTrip.road || lastFocus == -1)
+        val firstFix = trip.position != null && lastTrip.position == null
+        if (!focusChanged && next == clinics && screen.selectedId == selected &&
+            trip == lastTrip && lastNearest == screen.nearestId) return
+
+        lastTrip = trip
+        lastFocus = screen.focusChange
+        lastNearest = screen.nearestId
         clinics = next
-        selected = selectedId
+        selected = screen.selectedId
+        val pin = clinics[selected]?.point
+
+        // Fit the whole driving route
+        when {
+            newRoad -> {
+                val bounds = LatLngBounds.Builder()
+                for (point in road.points) bounds.include(point.position())
+                trip.position?.let { bounds.include(it.position()) }
+                pin?.let { bounds.include(it.position()) }
+                val inset = minOf(target, surface.width / 4, surface.height / 4)
+                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), inset))
+            }
+            screen.focusUser && (focusChanged || firstFix) && trip.position != null -> {
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(trip.position.position(), 14.0))
+            }
+            focusChanged && pin != null && screen.focusChange > 0 -> {
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(pin.position(), 16.0))
+            }
+        }
         drawPins(map)
     }
 
@@ -220,7 +260,9 @@ internal class MapLibreClinicMap(
             val pixel = projection.toScreenLocation(point.position())
             pixel.x.roundToInt() to pixel.y.roundToInt()
         }
-        overlay.setWillNotDraw(!isProvinceOverview(map.cameraPosition.zoom, overview.zoom))
+        showOverview = isProvinceOverview(map.cameraPosition.zoom, overview.zoom)
+        drawing.project(state.value.trip) { point -> projection.toScreenLocation(point.position()) }
+        overlay.setWillNotDraw(false)
         overlay.invalidate()
         overlay.removeAllViews()
         for (group in groups) {

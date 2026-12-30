@@ -177,6 +177,11 @@
                             android:text="@string/detail_hours" />
                     </LinearLayout>
 
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/listed_hours"
+                        style="@style/Widget.Rabi.TopicDetail"
+                        android:visibility="gone" />
+
                     <LinearLayout
                         android:id="@+id/schedule"
                         android:layout_width="match_parent"

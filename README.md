@@ -18,9 +18,9 @@ Search by filename in Android Studio to follow a feature. Most Kotlin files are 
 | First aid | Show local instructions and offer an external clinic search. | `FirstAidFragment.kt`, `view_aid_steps.xml` |
 | Town selection | Pick a town or match an approximate location to one published town. | `TownPickerDialog.kt`, `DeviceTownLookup.kt`, `TownMatcher.kt` |
 | Home | Show the saved town, greeting, date and the first available post title. | `HomeFragment.kt`, `HomeViewModel.kt` |
-| Bite centers | Search by clinic or town, check hours and view dated vaccine reports. | `CenterListFragment.kt`, `CenterListViewModel.kt`, `Center.kt` |
+| Bite centers | Search by clinic, town or address. Check sources, hours and straight-line distance. Only verified clinics can have dated vaccine reports. | `CenterListFragment.kt`, `CenterListViewModel.kt`, `Center.kt` |
 | Clinic details and contact | Review the selected record, confirm the dialer and return to Centers. | `ClinicDetailsFragment.kt`, `ClinicHours.kt`, `ClinicActionDialog.kt` |
-| Directions | Check the selected clinic and town before opening a Google Maps search. | `ClinicActionDialog.kt`, `view_clinic_directions.xml` |
+| Directions | Show a driving route from a foreground location, with a Google Maps fallback. | `ClinicActionDialog.kt`, `CenterLocation.kt`, `OsrmClient.kt`, `TripDrawing.kt` |
 | Directory options | Open first aid offline, change the search area or choose a Google Maps service. | `CenterListFragment.kt`, `CenterOptionsDialog.kt` |
 | Clinic map | Group nearby pins, show a local overview and load street tiles when available. | `CenterMapView.kt`, `MapLibreClinicMap.kt`, `MapSession.kt` |
 | Health Office | Read posts, follow their sources and open a linked guide. | `PostsFragment.kt`, `PostGuideDialog.kt`, `GuideTopicFragment.kt` |
@@ -81,15 +81,19 @@ This builds the debug app, runs local unit tests, compiles release Kotlin and ch
 1. **Start the app.** After the splash screen, tap anywhere on the Meet Rabi screen to continue. Pick English or Filipino. Tap **Take a quick tour** or **Skip tour**. **First aid now** is available during setup.
 2. **Choose your area.** On **Location & disclaimer**, tap **Allow location**, choose a city or town manually, or tap **Continue** without choosing. On **You’re all set!**, tap **Go to Home**. Future launches go from the splash screen to Home.
 3. **Change your saved town.** Tap the town on Home. Open search and type the first letters of a name to search. Choose **All of Pangasinan** before opening search to clear the saved town.
-4. **Find a clinic.** Tap **Centers** and open the search field in **List**. Type part of a clinic or town name. The sheet previews up to three matches. Tap **Show results** or the keyboard’s Search key for the full list. Closing the sheet keeps your search. **Clear** removes the text. **Clear filters** also resets the area, clinic type and **Open now**. Try **ABTC** (animal bite treatment center) or **RHU** (rural health unit), then tap **View clinic** for the address, phone, Manila hours, vaccine report and verification date. You can also open the details from a selected map pin.
+4. **Find a clinic.** Tap **Centers**. In List or Map, search a name, town, barangay or address. Tap a result for the map card or the clinic details if no pin is available. **Show results** keeps the full filtered list or map. Clear filters to search the whole province. Public listings show their source and date. Call before going. A listing alone cannot show a vaccine status or receive referrals.
 5. **Try another area.** Tap the town filter, the region heading or **ⓘ → Location options**. Choose a town or use the location button. **Apply selected area** changes the Centers filter. **Back** discards the pending choice. **View all Pangasinan centers** clears all Centers filters. Your Home town stays the same.
-6. **Use the map.** Tap **Map**, then a pin or numbered group. Zoom in for streets. Use **List** or Back to return with the same filters. For an external search, tap **ⓘ → Search on Google Maps**. Check the area and choose **Animal Bite Treatment Center** or **Rural Health Unit**. The link contains the service, optional town and Pangasinan, Philippines. Your typed search and GPS coordinates stay out of the link.
+6. **Use the map.** Tap a pin or numbered group. Use **Find nearest clinics** to sort by straight-line distance among mapped results. Clinics without pins remain in the list. A blue outline marks the nearest pin or group. Tap the crosshair to center on your location, or use the province button to see the region. You can still search and call without location access.
 7. **Read a guide.** Open **Guide** and choose **Do’s and don’ts**, **Myths vs facts** or **Health Office posts**. The Health Office card on Home also opens the feed. A post opens its own linked guide.
 8. **Use quick actions.** Tap **+** for **Ask Rabi**, **Wash timer** or **Emergency help**. Tap **Start timer** to begin the countdown. The timer uses elapsed time, so switching apps does not pause it. Finishing the timer does not answer the wash question.
 
 **Contact a clinic.** Tap the phone row or **Contact**. Review the number, then tap **Open dialer**. The phone app waits for you to place the call. If the number is unavailable, check the local health office directory. **Map** returns to Centers. A closed clinic or a report of no stock offers other centers.
 
-**Get directions.** Tap **Find on Google Maps** or **Directions**. Check the clinic name and town, then tap **Open Google Maps**. The search includes only the clinic name, town, Pangasinan and Philippines. Check the result before starting navigation. If Maps cannot open, tap **Cancel** to return to the clinic address. Close, Back or tapping outside the sheet also returns you to the same clinic.
+**Get directions.** From a pin or clinic details, read the notice before choosing **Show driving route**. OSRM receives your precise location and the clinic point to calculate the road, distance and estimated driving time. If you move away from the road, Rabi requests an updated route. **Clear route** stops sharing. **Open in Google Maps** shares only the destination. For clinics without pins the search uses the available public address, name and town. Check the result before leaving.
+
+**Routing configuration.** The demo server at `https://router.project-osrm.org` has no uptime guarantee. Use `-POSRM_BASE_URL=https://your-routing-host.example` when building with another compatible HTTPS driving service. The host is shown before sharing. Requests have a 15-second network timeout, no automatic retries and at least one second between calls. Confirm service capacity and privacy terms before deployment.
+
+**Directory data.** [Reviewed CSV](database/review/centers.csv) · [Generator](database/review/generate_centers.py) · [Sourced directory](supabase/migrations/20261230060000_list_sourced_centers.sql) · [Initial load](supabase/migrations/20261230060100_load_sourced_centers.sql) · [Hospital gate correction](supabase/migrations/20261230093500_correct_villaflor_gate.sql). For later releases, generate a new migration. Never edit a deployed migration. Only the official clinic workflow can establish verification, intake and vaccine reports.
 
 An eligible ABTC with an available vaccine report can show **Prepare a nurse summary**. This version shows a preparation checklist. It cannot save a summary, register a patient or join a queue.
 
@@ -182,7 +186,7 @@ An **RPC** (remote procedure call) lets the app run a database function by name.
 2. **Start the load.** In `CenterListViewModel.kt`, `open()` applies any change to the saved town and calls `refresh()`. The ViewModel marks the screen as loading and starts a coroutine. It ignores a second refresh while one is running.
 3. **Request the first page.** The default loader is `CenterRepository.load()`. It starts at offset `0` and calls `SupabaseCenterSource.page(0)`. An offset counts how many rows to skip.
 4. **Send the request.** `SupabaseCenterSource.kt` calls `list_centers` with only `p_cursor`. The search text, chosen town and phone location stay out of this request.
-5. **Read the database.** `public.list_centers` calls `internal.list_centers`. It reads `private.directory`, a saved query that joins clinics with towns and the latest vaccine report. The query keeps active, published clinics with a verification date in published Pangasinan towns. It hides coordinates until the pin is verified.
+5. **Read the database.** `public.list_centers` calls `internal.list_centers`. It combines verified clinics from `private.directory` and published source records from `private.center_listings`. A linked or matched listing is suppressed. Each row includes `listingStatus`. `LISTED` rows have no verification time, vaccine report or referral eligibility.
 6. **Return a page.** The database sorts by clinic name and ID. It returns up to 50 rows in `items` plus `nextCursor`. A full page returns the next offset. A shorter page returns `null`.
 7. **Build the clinic list.** The repository reads each row as a `CenterDto` and converts valid rows to `Center` objects. It skips sample and unreadable rows, keeps one clinic per ID and follows the cursor until it is `null`. A missing or incorrect cursor, or a nonempty result with no usable clinics, causes an error.
 8. **Update the screen.** The ViewModel filters the list on the phone and checks hours using Manila time. It publishes `CenterListState` through `StateFlow`. The Fragment reads that state, passes rows to `CenterAdapter.kt` and shows pins for clinics with valid coordinates inside Pangasinan.
@@ -225,7 +229,7 @@ Start with the exact message on the screen. In Android Studio, click beside a li
 | **No matching clinics** | The directory loaded, but the current filters exclude all rows. Clear the filters. | `CenterListViewModel.kt` |
 | **No clinics listed yet** | The database returned an empty directory. Check the first page and the publication rules. | `CenterRepository.kt`, `SupabaseCenterSource.kt` |
 | **Previously loaded clinics** | Refresh failed. Retry before relying on the hours or supply display. | `CenterListViewModel.kt`, `CenterAdapter.kt` |
-| A clinic appears only in List | Coordinates may be missing, unverified or outside the province. A failed refresh also hides pins. | `CenterRepository.kt`, `Pangasinan.kt` |
+| A clinic appears only in List | Coordinates may be missing or outside the province. A failed refresh also hides pins. | `CenterRepository.kt`, `Pangasinan.kt` |
 | Only the overview map appears | Zoom in. The overview also stays visible if the connection fails or the street layer takes over 12 seconds to load. | `MapSession.kt`, `MapLibreClinicMap.kt` |
 | A post or guide is missing | Check the selected language, linked ID, sources and expiry date. | `PostViews.kt`, `PostsRepository.kt` |
 | **Start check** is disabled | Check the build variant. The checker runs only in debug. | `HomeFragment.kt`, `FirstAidFallback.kt` |
@@ -264,11 +268,11 @@ A data transfer object describes the fields that arrive from the server. For exa
 
 **Why can two searches give different results?**
 
-The town picker checks the first letters. Centers looks for the text anywhere in the clinic or town name. Both treat uppercase and lowercase letters the same way.
+The town picker checks the first letters. Centers looks for text anywhere in the clinic name, town or address, including a barangay when published. Both ignore capitalization.
 
 **Why can a clinic have an address but no pin?**
 
-The database hides unverified coordinates. The app also checks whether the point is inside Pangasinan. A valid address can still appear in List.
+A clinic needs a facility point from a source or a separately confirmed pin. The app checks that it lies inside Pangasinan. A clinic without a pin stays in List. Its Directions button offers an address search.
 
 **How do we test without a live database?**
 

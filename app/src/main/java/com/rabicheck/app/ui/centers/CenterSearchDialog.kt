@@ -3,6 +3,8 @@ package com.rabicheck.app.ui.centers
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
+import android.view.Gravity
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
@@ -107,6 +109,7 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
     private fun DialogCenterSearchBinding.render(state: CenterListState) {
         if (query.text.toString() != state.query) query.setText(state.query)
         searchDetail.isVisible = !state.loading
+        results.removeAllViews()
         when {
             state.loading -> searchStatus.setText(R.string.center_loading)
             state.stale -> showMessage(R.string.center_stale, R.string.center_stale_body)
@@ -140,8 +143,24 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
     private fun DialogCenterSearchBinding.showMatches(state: CenterListState) {
         val count = state.rows.size
         searchStatus.text = resources.getQuantityString(R.plurals.search_matches, count, count)
-        searchDetail.text = state.rows.take(3).joinToString("\n") { row ->
-            getString(R.string.center_area, row.center.name, row.center.town.name)
+        searchDetail.setText(R.string.search_tap)
+        val padding = (12 * resources.displayMetrics.density).toInt()
+        for (row in state.rows.take(3)) {
+            val center = row.center
+            val item = TextView(requireContext())
+            item.setTextAppearance(R.style.Widget_Rabi_OnboardingText_Strong)
+            item.text = getString(R.string.center_area, center.name, center.town.name)
+            item.setTextColor(requireContext().getColor(R.color.rabi_brown))
+            item.minimumHeight = 4 * padding
+            item.gravity = Gravity.CENTER_VERTICAL
+            item.setPadding(padding, padding, padding, padding)
+            item.isFocusable = true
+            item.setOnClickListener {
+                val screen = requireParentFragment() as CenterListFragment
+                dismiss()
+                screen.showResult(center.id)
+            }
+            results.addView(item)
         }
     }
 }

@@ -18,6 +18,12 @@ require(
 ) { "Set a hosted Supabase URL and publishable key together in supabase.local.properties" }
 
 // Android's JDK image transform needs jlink even when an IDE starts Gradle with a reduced runtime.
+val routingUrl = providers.gradleProperty("OSRM_BASE_URL")
+    .getOrElse("https://router.project-osrm.org").trimEnd('/')
+require(routingUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~-]+)*"))) {
+    "Use a public HTTPS address for OSRM_BASE_URL"
+}
+
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(21))
@@ -40,6 +46,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
+        buildConfigField("String", "OSRM_BASE_URL", "\"$routingUrl\"")
         versionName = "1.0"
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")

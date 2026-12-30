@@ -22,7 +22,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
-import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.ui.onboarding.openLink
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.databinding.FragmentClinicDetailsBinding
@@ -30,8 +30,6 @@ import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import com.rabicheck.app.viewmodel.centers.ClinicDetails
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
 class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
@@ -127,13 +125,14 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         }
 
         val center = details.center
-        val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withLocale(resources.configuration.locales[0])
-            .withZone(Center.MANILA)
-        val verified = getString(R.string.center_verified, date.format(center.verifiedAt))
-        detailVerified.text = getString(R.string.center_area, center.type.name, verified)
+        val context = root.context
+        detailVerified.text = getString(R.string.center_area, context.clinicType(center), context.clinicSource(center))
+        detailVerified.setOnClickListener {
+            center.listing?.let { openLink(it.sourceUrl) }
+        }
+        detailVerified.isClickable = center.listing != null
         detailName.text = center.name
-        detailAddress.text = center.address
+        detailAddress.text = center.address.ifBlank { getString(R.string.address_unknown) }
         detailTown.value.text = center.town.name
         detailPhone.value.text = details.phone ?: getString(R.string.detail_unavailable)
         val action = getString(R.string.detail_contact_action, center.name)
@@ -142,16 +141,25 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         detailContact.isEnabled = !state.loading
         detailDirections.isEnabled = !state.loading
         prepareSummary.isVisible = details.showSummary && !state.loading
+        schedule.isVisible = center.listing == null
+        listedHours.isVisible = center.listing != null
+        listedHours.text = if (details.stale) getString(R.string.call_confirm) else context.scheduleLabel(center)
         schedule.showHours(if (details.stale) emptyMap() else center.hours)
         val update = details.status.report
         report.isVisible = update != null
-        report.text = update?.let { getString(R.string.center_report, date.format(it.reportedAt)) }
+        report.text = update?.let {
+            val date = java.time.format.DateTimeFormatter.ofLocalizedDateTime(
+                java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT,
+            ).withLocale(resources.configuration.locales[0]).withZone(com.rabicheck.app.data.model.Center.MANILA)
+            getString(R.string.center_report, date.format(it.reportedAt))
+        }
         showStatus(details)
         showActions(details)
     }
 
     // Verified clinic status
     private fun FragmentClinicDetailsBinding.showStatus(details: ClinicDetails) {
+        badges.isVisible = details.center.listing == null
         val rural = details.center.type == CenterType.RHU
         val open = details.status.open
         val stock = details.status.report?.status
@@ -197,6 +205,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             details.stale -> R.string.town_retry
             closed -> R.string.detail_other
             noStock -> R.string.detail_find_another
+            details.center.point != null -> R.string.detail_directions
             else -> R.string.detail_search
         }
         detailPrimary.setText(primary)

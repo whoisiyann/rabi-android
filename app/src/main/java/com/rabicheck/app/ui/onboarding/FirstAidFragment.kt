@@ -48,7 +48,7 @@ internal fun Fragment.openLink(url: String) {
     if (!tryOpenLink(url)) showLinkError()
 }
 
-private fun Fragment.tryOpenLink(url: String): Boolean = try {
+internal fun Fragment.tryOpenLink(url: String): Boolean = try {
     startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     true
 } catch (_: ActivityNotFoundException) {

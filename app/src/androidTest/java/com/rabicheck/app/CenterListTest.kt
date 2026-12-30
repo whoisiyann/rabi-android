@@ -490,8 +490,13 @@ class CenterListTest {
         onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
     }
 
-    private fun awaitScreen(scenario: ActivityScenario<MainActivity>, message: String, ready: (MainActivity) -> Boolean) {
-        val deadline = SystemClock.uptimeMillis() + 15_000
+    private fun awaitScreen(
+        scenario: ActivityScenario<MainActivity>,
+        message: String,
+        waitMillis: Long = 15_000,
+        ready: (MainActivity) -> Boolean,
+    ) {
+        val deadline = SystemClock.uptimeMillis() + waitMillis
         while (SystemClock.uptimeMillis() < deadline) {
             var done = false
             scenario.onActivity { done = ready(it) }
@@ -805,7 +810,7 @@ class CenterListTest {
         capture("directions-$screenshot")
     }
 
-    @Test fun limitedClinicSearchConfirmsOnlyNameAndTown() = withHome { scenario ->
+    @Test fun unmappedClinicIncludesTheAddressAfterConfirmation() = withHome { scenario ->
         interceptLinks { links ->
             val center = clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED))
             openClinic(scenario, center)
@@ -821,7 +826,7 @@ class CenterListTest {
             onView(withId(R.id.detail_primary)).perform(click())
             onView(withId(R.id.action_confirm)).perform(click())
             assertEquals(listOf(
-                "https://www.google.com/maps/search/?api=1&query=Example+Clinic+North+Pangasinan+Philippines",
+                "https://www.google.com/maps/search/?api=1&query=Example+Clinic+Block+A+North+Pangasinan+Philippines",
             ), links)
             onView(withId(R.id.up)).perform(click())
             onView(withId(R.id.centers_tab)).check(matches(isSelected()))
@@ -845,7 +850,7 @@ class CenterListTest {
             assertTrue(links.isEmpty())
             onView(withId(R.id.action_confirm)).perform(click())
             assertEquals(listOf(
-                "https://www.google.com/maps/search/?api=1&query=A+%26+B+%233+South+Pangasinan+Philippines",
+                "https://www.google.com/maps/search/?api=1&query=A+%26+B+%233+Block+A+South+Pangasinan+Philippines",
             ), links)
         }
     }
@@ -872,7 +877,7 @@ class CenterListTest {
         interceptLinks { links ->
             openClinic(scenario, center)
             onView(withId(R.id.detail_primary)).perform(click())
-            onView(withText(R.string.detail_map_help)).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withText(R.string.pin_missing)).perform(scrollTo()).check(matches(isDisplayed()))
             onView(withId(R.id.action_confirm)).check(matches(isCompletelyDisplayed()))
             onView(withId(R.id.cancel)).check(matches(isCompletelyDisplayed()))
             capture("directions-long")
@@ -1166,13 +1171,121 @@ class CenterListTest {
         capture("bottom")
     }
 
+    // Bring the full card into view
+    private fun reveal(scenario: ActivityScenario<MainActivity>, id: Int) {
+        scenario.onActivity { activity ->
+            val list = activity.findViewById<RecyclerView>(R.id.center_list)
+            val target = activity.findViewById<View>(id)
+            val bounds = android.graphics.Rect()
+            target.getDrawingRect(bounds)
+            list.offsetDescendantRectToMyCoords(target, bounds)
+            list.scrollBy(0, bounds.bottom - list.height + list.paddingBottom + 24)
+        }
+    }
+
+    private fun findPin(scenario: ActivityScenario<MainActivity>) {
+        clinics = listOf(clinic.copy(point = ClinicPoint(16.05, 120.36), address = "Barangay Bonuan"))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_map)).perform(click())
+        onView(withId(R.id.center_query)).perform(click())
+        onView(withId(R.id.query)).perform(replaceText("bonuan"), closeSoftKeyboard())
+        onView(withText("Example Clinic · North")).inRoot(isDialog()).perform(scrollTo(), click())
+        awaitScreen(scenario, "Missing selected pin") {
+            it.findViewById<TextView>(R.id.map_body)?.text == "Barangay Bonuan"
+        }
+        onView(withId(R.id.map_directions)).check(matches(isDisplayed()))
+    }
+
+    @Test fun addressSearchSharesOnlyThePin() = withHome { scenario ->
+        findPin(scenario)
+        interceptLinks { links ->
+            onView(withId(R.id.map_directions)).perform(click())
+            onView(withId(R.id.route_notice)).perform(scrollTo()).check(matches(isDisplayed()))
+            capture("share-notice")
+            assertTrue(links.isEmpty())
+            onView(withId(R.id.action_confirm)).perform(click())
+            assertEquals(listOf(
+                "https://www.google.com/maps/dir/?api=1&destination=16.05%2C120.36&travelmode=driving",
+            ), links)
+        }
+    }
+
+    @Test fun mockLocationRouteAndClear() {
+        assumeTrue(args.containsKey("mockLocation"))
+        val mode = args.getString("mockLocation")
+        assumeTrue(android.os.Build.MODEL.contains("sdk", ignoreCase = true))
+        withHome { scenario ->
+            findPin(scenario)
+            if (mode == "offline") {
+                scenario.onActivity { disconnected = true }
+            }
+            onView(withId(R.id.map_directions)).perform(click())
+            onView(withId(R.id.route_confirm)).perform(click())
+            val target = when (mode) {
+                "approximate" -> R.string.pin_imprecise
+                "denied" -> R.string.pin_denied
+                "off" -> R.string.pin_off
+                "offline" -> R.string.route_offline
+                else -> null
+            }
+            if (target != null) {
+                awaitScreen(scenario, "No location recovery action") { activity ->
+                    val id = if (mode == "offline") R.id.route_info else R.id.location_note
+                    activity.findViewById<TextView>(id)?.text == activity.getString(target)
+                }
+                val action = if (mode == "offline") R.id.maps_fallback else R.id.location_settings
+                onView(withId(action)).check(matches(isDisplayed()))
+            } else {
+                awaitScreen(scenario, "No road from mock location", 45_000) {
+                    it.findViewById<View>(R.id.route_credit)?.isShown == true
+                }
+                onView(withId(R.id.route_clear)).check(matches(isDisplayed()))
+                onView(withId(R.id.route_info)).check(matches(isDisplayed()))
+                onView(withId(R.id.map_info)).check(matches(withSubstring("km")))
+            }
+            capture("location-$mode")
+            reveal(scenario, R.id.route_clear)
+            onView(withId(R.id.route_clear)).perform(click())
+            onView(withId(R.id.route_credit)).check(matches(not(isDisplayed())))
+            onView(withId(R.id.route_clear)).check(matches(not(isDisplayed())))
+        }
+    }
+
+    @Test fun hostedCentersShowSourcesAndPins() {
+        assumeTrue(args.getString("liveSupabase") == "true")
+        clinics = runBlocking { CenterRepository().load() }
+        val listed = clinics.filter { it.listing != null }
+        args.getString("expectedCount")?.let { assertEquals(it.toInt(), listed.size) }
+        args.getString("expectedPins")?.let { count ->
+            assertEquals(count.toInt(), listed.count { it.point != null })
+        }
+        assertTrue(listed.all { it.verifiedAt == null && it.vaccine == null && !it.eligible })
+        val mapped = listed.first { it.point != null && it.address.isNotBlank() }
+        withHome { scenario ->
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withText(clinics.first().name)).check(matches(isDisplayed()))
+            capture("hosted")
+            onView(withId(R.id.center_query)).perform(click())
+            onView(withId(R.id.query)).perform(replaceText(mapped.address), closeSoftKeyboard())
+            val label = "${mapped.name} · ${mapped.town.name}"
+            onView(withText(label)).inRoot(isDialog()).perform(scrollTo(), click())
+            awaitScreen(scenario, "Missing clinic address") {
+                it.findViewById<TextView>(R.id.map_body)?.text == mapped.address
+            }
+            val source = requireNotNull(mapped.listing).sourceName
+            onView(withId(R.id.map_info)).check(matches(withSubstring(source)))
+            onView(withId(R.id.map_directions)).check(matches(isDisplayed()))
+            capture("hosted-pin")
+        }
+    }
+
     @Test fun publicDirectory() {
         assumeTrue(args.getString("liveSupabase") == "true")
         runBlocking {
             val results = CenterRepository().load()
             assertEquals(results.size, results.distinctBy { it.id }.size)
             instrumentation.sendStatus(0, android.os.Bundle().apply {
-                putString("stream", "Verified directory rows: ${results.size}")
+                putString("stream", "Directory rows ${results.size} and pins ${results.count { it.point != null }}")
             })
         }
     }
@@ -1204,7 +1317,11 @@ class CenterListTest {
                         override fun onFragmentPreAttached(fm: FragmentManager, f: Fragment, context: android.content.Context) {
                             if (f is CenterListFragment) {
                                 f.isOffline = { disconnected }
-                                f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }
+                                if (args.getString("mockLocation") == "road") {
+                                    f.streetMaps = osmStreetMaps
+                                } else {
+                                    f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }
+                                }
                             }
                         }
                     }, true,

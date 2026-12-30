@@ -37,6 +37,7 @@ import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.ui.onboarding.openScreen
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
+import com.rabicheck.app.viewmodel.centers.LocationStatus
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -46,6 +47,7 @@ import kotlin.math.roundToInt
 
 class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
+    private val location = CenterLocation(this) { model }
     internal var streetMaps = osmStreetMaps
     internal var isOffline = {
         val manager = requireContext().getSystemService<ConnectivityManager>()
@@ -64,7 +66,8 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val map = ViewCenterMapBinding.inflate(layoutInflater, list, false)
         val offline = ViewCenterOfflineBinding.inflate(layoutInflater, list, false)
         val offlineSection = DirectorySection(offline.root)
-        val rows = CenterAdapter(::openClinic)
+        val rows = CenterAdapter(::openClinic, ::showResult)
+        location.bind()
         list.itemAnimator = null
         val results = ConcatAdapter(rows, DirectorySection(footer.root))
         val mapSection = DirectorySection(map.root)
@@ -92,6 +95,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             list.scrollToPosition(0)
         }
         val preferences = TownPreferences(requireContext())
+        var previous = CenterListState()
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.open(preferences.selected)
@@ -121,12 +125,30 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                         list.scrollToPosition(0)
                     }
                     header.render(state)
-                    if (state.mapMode) map.render(state)
+                    header.renderLocation(state)
+                    if (state.mapMode) {
+                        map.render(state)
+                        map.showChanges(list, previous, state)
+                    }
+                    previous = state
                     footer.render(state)
                     rows.submitList(state.rows)
                 }
             }
         }
+    }
+
+    // Forget location after leaving Centers
+    override fun onStop() {
+        if (!requireActivity().isChangingConfigurations) model.stopLocation()
+        super.onStop()
+    }
+
+    // Open the matching clinic
+    internal fun showResult(id: String) {
+        val state = model.state.value
+        if (state.pins.any { it.id == id }) model.showResult(id)
+        else openClinic(id)
     }
 
     // Clinic details navigation
@@ -167,9 +189,11 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         centerListMode.setOnClickListener { model.showMap(false) }
         centerMap.setOnClickListener { model.showMap(true) }
         mapSearch.setOnClickListener { showOptions(maps = true) }
-        searchRow.setOnClickListener {
-            if (model.state.value.mapMode) showOptions(maps = true) else openClinicSearch()
+        searchRow.setOnClickListener { openClinicSearch() }
+        nearest.setOnClickListener {
+            if (model.state.value.trip.tracking) model.stopLocation() else model.locate()
         }
+        locationSettings.setOnClickListener { location.openSettings() }
     }
 
     // Single search sheet
@@ -193,11 +217,12 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private fun ViewCenterHeaderBinding.render(state: CenterListState) {
         centerListMode.isSelected = !state.mapMode
         centerMap.isSelected = state.mapMode
-        centerQuery.isVisible = !state.mapMode
+        centerQuery.isVisible = true
+        centerQuery.setHint(R.string.search_address)
         mapSearch.isVisible = state.mapMode
-        filterGroups.isVisible = !state.mapMode
+        filterGroups.isVisible = true
         centerQuery.text = state.query
-        centerErase.isVisible = !state.mapMode && state.query.isNotEmpty()
+        centerErase.isVisible = state.query.isNotEmpty()
         centerTown.text = state.town?.name ?: getString(R.string.center_all)
         centerTown.isSelected = state.town != null
         centerOpen.isSelected = state.openOnly
@@ -232,18 +257,22 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             }
         }
         mapClear.setOnClickListener { model.clear() }
+        myLocation.setOnClickListener { model.locate() }
+        mapCall.setOnClickListener { showAction(ClinicAction.CONTACT) }
+        mapDirections.setOnClickListener { showAction(ClinicAction.DIRECTIONS) }
+        routeClear.setOnClickListener { model.clearRoute() }
+        mapsFallback.setOnClickListener {
+            val center = model.state.value.selectedRow?.center ?: return@setOnClickListener
+            if (!openDestination(center)) {
+                android.widget.Toast.makeText(root.context, R.string.aid_no_handler, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
         mapDetails.setOnClickListener { model.state.value.selectedId?.let(::openClinic) }
 
         // Clinic pin selection
         fun choose(id: String) {
             model.selectPin(id)
-            root.doOnPreDraw {
-                val bounds = android.graphics.Rect()
-                mapBody.getDrawingRect(bounds)
-                list.offsetDescendantRectToMyCoords(mapBody, bounds)
-                val overlap = bounds.bottom - (list.height - list.paddingBottom)
-                if (overlap > 0) list.scrollBy(0, overlap)
-            }
+            list.reveal(pinActions)
         }
         clinicMap.onChoose = { choices ->
             if (choices.size == 1) {
@@ -266,6 +295,50 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         }
     }
 
+    // Keep new actions in view
+    private fun ViewCenterMapBinding.showChanges(
+        list: RecyclerView,
+        previous: CenterListState,
+        state: CenterListState,
+    ) {
+        val trip = state.trip
+        if (trip.status != previous.trip.status) {
+            when (trip.status) {
+                LocationStatus.DENIED, LocationStatus.OFF, LocationStatus.APPROXIMATE,
+                LocationStatus.UNAVAILABLE -> list.scrollToPosition(0)
+                LocationStatus.OFFLINE, LocationStatus.FAILED -> list.reveal(mapsFallback)
+                LocationStatus.READY -> if (trip.road != null) list.reveal(routeClear)
+                else -> Unit
+            }
+        }
+        val newSearch = !previous.mapMode || !previous.noMatches || previous.loading
+        when {
+            state.noMatches && newSearch && !state.loading -> list.reveal(mapClear)
+            state.focusChange != previous.focusChange && !state.focusUser -> list.reveal(pinActions)
+            previous.noMatches && mapMissing.isVisible -> list.reveal(mapMissing)
+        }
+    }
+
+    // Scroll only when needed
+    private fun RecyclerView.reveal(target: View) {
+        doOnPreDraw {
+            if (!target.isShown) return@doOnPreDraw
+            val bounds = android.graphics.Rect()
+            target.getDrawingRect(bounds)
+            offsetDescendantRectToMyCoords(target, bounds)
+            val overlap = bounds.bottom - (height - paddingBottom)
+            if (overlap > 0) scrollBy(0, overlap)
+        }
+    }
+
+    // Confirm the selected clinic action
+    private fun showAction(action: ClinicAction) {
+        val tag = "clinicAction"
+        if (childFragmentManager.findFragmentByTag(tag) == null) {
+            ClinicActionDialog.create(action).showNow(childFragmentManager, tag)
+        }
+    }
+
     // Street map startup
     private suspend fun ViewCenterMapBinding.startStreetMap(list: RecyclerView) {
         val connection = streetMaps.network(root.context)
@@ -282,7 +355,8 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
     private fun ViewCenterMapBinding.render(state: CenterListState) {
         val pins = state.pins
         val selected = pins.find { it.id == state.selectedId }
-        clinicMap.render(pins, state.selectedId)
+        clinicMap.render(pins, state.selectedId, state.nearestId, state.trip)
+        renderCard(state)
         mapProgress.isVisible = state.loading
         val message = when {
             state.loading && pins.isEmpty() -> R.string.center_loading to R.string.map_note
@@ -298,7 +372,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             mapBody.text = getString(message.second)
         } else {
             mapTitle.text = selected.name
-            mapBody.text = selected.address
+            mapBody.text = selected.address.ifBlank { getString(R.string.address_unknown) }
         }
         mapMissing.isVisible = pins.isNotEmpty() && pins.size < state.rows.size
         mapList.isVisible = selected != null || pins.isEmpty()
@@ -306,6 +380,66 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         mapClear.isVisible = state.query.isNotEmpty() || state.town != null || state.openOnly || state.type != null
         mapRefresh.isVisible = !state.loading
         mapRefresh.setText(if (state.failed) R.string.town_retry else R.string.posts_refresh)
+    }
+
+    // Explain the next location action
+    private fun ViewCenterHeaderBinding.renderLocation(state: CenterListState) {
+        val trip = state.trip
+        nearest.setText(if (trip.tracking) R.string.stop_location else R.string.find_nearest)
+        val message = when (trip.status) {
+            LocationStatus.REQUEST, LocationStatus.PERMISSION, LocationStatus.FINDING -> R.string.location_finding
+            LocationStatus.OFF -> R.string.pin_off
+            LocationStatus.DENIED -> R.string.pin_denied
+            LocationStatus.APPROXIMATE -> R.string.pin_imprecise
+            LocationStatus.UNAVAILABLE -> R.string.pin_timeout
+            LocationStatus.READY -> if (trip.road == null) R.string.pin_ready else null
+            else -> null
+        }
+        locationNote.isVisible = message != null
+        if (message != null) locationNote.setText(message)
+        locationSettings.isVisible = trip.status in listOf(
+            LocationStatus.OFF, LocationStatus.DENIED, LocationStatus.APPROXIMATE,
+        )
+    }
+
+    // Show clinic actions below the pins
+    private fun ViewCenterMapBinding.renderCard(state: CenterListState) {
+        val row = state.selectedRow
+        val trip = state.trip
+        val selected = row != null && row.center.point != null
+        pinActions.isVisible = selected
+        pinActions.isEnabled = !state.loading
+        mapCall.isEnabled = !state.loading
+        mapDirections.isEnabled = !state.loading
+        mapsFallback.isVisible = selected
+        mapsFallback.isEnabled = !state.loading
+        mapInfo.isVisible = selected
+        if (selected) {
+            val context = root.context
+            val center = row.center
+            mapInfo.text = listOfNotNull(
+                getString(R.string.center_area, center.town.name, context.clinicType(center)),
+                context.distanceLabel(row, state.nearestId),
+                getString(R.string.hours_value, context.scheduleLabel(center)),
+                context.clinicSource(center),
+            ).joinToString("\n")
+        }
+
+        val road = trip.road
+        val message = when {
+            road != null -> {
+                val minutes = kotlin.math.ceil(road.durationSeconds / 60).toInt()
+                getString(R.string.route_ready, road.distanceMeters / 1000, minutes)
+            }
+            trip.status == LocationStatus.ROUTING -> getString(R.string.route_loading)
+            trip.status == LocationStatus.FAILED -> getString(R.string.route_failed)
+            trip.status == LocationStatus.OFFLINE -> getString(R.string.route_offline)
+            else -> null
+        }
+        routeInfo.text = message
+        routeInfo.isVisible = message != null
+        routeCredit.isVisible = road != null
+        routeClear.isVisible = trip.destination != null
     }
 
     // Directory status display

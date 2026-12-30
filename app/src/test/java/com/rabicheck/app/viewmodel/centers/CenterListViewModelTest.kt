@@ -5,6 +5,7 @@ import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Town
+import com.rabicheck.app.data.model.RoadRoute
 import com.rabicheck.app.data.model.VaccineReport
 import com.rabicheck.app.data.model.VaccineStatus
 import java.io.IOException
@@ -33,6 +34,99 @@ class CenterListViewModelTest {
     private val ui get() = model.state.value
     private val ids get() = ui.rows.map { it.center.id }
     private val pinIds get() = ui.pins.map { it.id }
+
+    @Test fun nearestSortKeepsUnknownDistancesLast() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        data = listOf(first, first.copy(id = "b", point = ClinicPoint(16.05, 120.35)),
+            first.copy(id = "c", point = here))
+        model.open(null)
+        testScheduler.runCurrent()
+        model.locate()
+        model.onPosition(here, 500.0, precise = false)
+        assertEquals(listOf("c", "b", "a"), ids)
+        assertNull(ui.rows.last().meters)
+        assertEquals("c", ui.nearestId)
+        assertEquals(LocationStatus.APPROXIMATE, ui.trip.status)
+        model.stopLocation()
+        assertNull(ui.trip.position)
+        assertEquals(listOf("a", "b", "c"), ids)
+    }
+
+    @Test fun routesNeedConfirmationAndStopAfterRemoval() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        val end = ClinicPoint(16.05, 120.34)
+        val clinic = first.copy(point = end)
+        data = listOf(clinic)
+        var calls = 0
+        val screen = CenterListViewModel(load = { data }, route = { start, point ->
+            calls++
+            RoadRoute(listOf(start, point), 1500.0, 160.0)
+        })
+        screen.open(null)
+        testScheduler.runCurrent()
+        screen.showResult("a")
+        screen.locate()
+        screen.onPosition(here, 5.0, true)
+        testScheduler.runCurrent()
+        assertEquals(0, calls)
+        screen.startDirections(clinic)
+        screen.onPosition(here, 500.0, false)
+        testScheduler.runCurrent()
+        assertEquals(0, calls)
+        screen.startDirections(clinic)
+        screen.onPosition(here, 5.0, true)
+        testScheduler.runCurrent()
+        assertEquals(1, calls)
+        screen.onPosition(ClinicPoint(16.045, 120.34), 6.0, true)
+        testScheduler.runCurrent()
+        assertEquals(1, calls)
+        screen.onPosition(ClinicPoint(16.045, 120.35), 6.0, true)
+        testScheduler.runCurrent()
+        assertEquals(2, calls)
+        assertNotNull(screen.state.value.trip.road)
+        data = emptyList()
+        screen.refresh()
+        testScheduler.runCurrent()
+        assertNull(screen.state.value.trip.road)
+        assertNull(screen.state.value.trip.destination)
+        screen.stopLocation()
+        screen.onPosition(here, 5.0, true)
+        testScheduler.runCurrent()
+        assertNull(screen.state.value.trip.position)
+        assertEquals(2, calls)
+    }
+
+    @Test fun firstLocationDuringRefreshStillStartsOneRoute() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        val clinic = first.copy(point = ClinicPoint(16.05, 120.35))
+        var calls = 0
+        val screen = CenterListViewModel(load = { listOf(clinic) }, route = { start, end ->
+            calls++
+            RoadRoute(listOf(start, end), 1700.0, 180.0)
+        })
+        screen.open(null)
+        testScheduler.runCurrent()
+        screen.startDirections(clinic)
+        screen.refresh()
+        assertTrue(screen.state.value.loading)
+        screen.onPosition(here, 5.0, precise = true)
+        testScheduler.runCurrent()
+        assertNotNull(screen.state.value.trip.road)
+        screen.refresh()
+        testScheduler.runCurrent()
+        assertEquals(1, calls)
+    }
+
+    @Test fun addressSearchWorksOnTheMap() = runTest {
+        data = listOf(first.copy(address = "Brgy. Bonuan, Road 3", point = ClinicPoint(16.04, 120.34)))
+        model.open(null)
+        testScheduler.runCurrent()
+        model.showMap(true)
+        model.search("BONUAN")
+        assertEquals(listOf("a"), pinIds)
+        model.search("road 3")
+        assertEquals(listOf("a"), ids)
+    }
 
     @Test fun changingAreaPreservesOtherFiltersAndOnlyVisibleSelections() = runTest {
         model.open(north)

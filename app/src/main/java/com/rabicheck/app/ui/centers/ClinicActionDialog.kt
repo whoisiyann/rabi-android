@@ -19,6 +19,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.navGraphViewModels
+import androidx.navigation.fragment.findNavController
+import com.rabicheck.app.BuildConfig
+import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.ui.onboarding.tryOpenLink
 import com.rabicheck.app.R
 import com.rabicheck.app.databinding.DialogClinicActionBinding
 import com.rabicheck.app.ui.onboarding.tryOpenCenterMap
@@ -80,7 +84,8 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
     // Wait for the latest clinic
     private fun DialogClinicActionBinding.render(state: CenterListState) {
         actionConfirm.isEnabled = !state.loading
-        val details = state.details
+        routeConfirm.isEnabled = !state.loading
+        val details = currentClinic(state)
         if (details == null || (directions && details.stale)) {
             if (!state.loading) dismiss()
             return
@@ -112,9 +117,24 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         }
         destination.clinicName.text = center.name
         destination.clinicTown.text = town
+        val hasPoint = center.point != null
+        routeConfirm.isVisible = hasPoint
+        destination.routeNotice.text = if (hasPoint) {
+            val service = java.net.URI(BuildConfig.OSRM_BASE_URL).host
+            getString(R.string.route_notice, service)
+        } else {
+            getString(R.string.pin_missing)
+        }
+        routeConfirm.setOnClickListener {
+            if (!canConfirm(details)) return@setOnClickListener
+            model.startDirections(center)
+            val parent = requireParentFragment()
+            dismiss()
+            if (parent is ClinicDetailsFragment) parent.findNavController().popBackStack()
+        }
         actionConfirm.setOnClickListener {
             if (!canConfirm(details)) return@setOnClickListener
-            val opened = tryOpenCenterMap(center.name, center.town.name)
+            val opened = openDestination(center)
             finishAction(opened, R.string.aid_no_handler)
         }
     }
@@ -146,7 +166,14 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
     // Check for updates before opening
     private fun canConfirm(details: ClinicDetails): Boolean {
         val state = model.state.value
-        return !state.loading && state.details == details
+        return !state.loading && currentClinic(state) == details
+    }
+
+    // Find the currently selected clinic
+    private fun currentClinic(state: CenterListState): ClinicDetails? {
+        if (requireParentFragment() is ClinicDetailsFragment) return state.details
+        val row = state.selectedRow ?: return null
+        return ClinicDetails(row.center, row.status, state.stale)
     }
 
     // Show an error if needed
@@ -181,7 +208,8 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         val side = maxOf(bars.left, bars.right, (root.width - maxWidth) / 2)
         val height = if (directions) R.dimen.directions_sheet_height else R.dimen.contact_sheet_height
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
-        val sheetHeight = (resources.getDimension(height) * fontScale).roundToInt()
+        val extra = if (routeConfirm.isVisible) resources.getDimension(R.dimen.directions_outside_space) * 3 else 0f
+        val sheetHeight = ((resources.getDimension(height) + extra) * fontScale).roundToInt()
         // Keep space to tap outside
         val outside = if (directions) resources.getDimensionPixelSize(R.dimen.directions_outside_space) else 0
         val top = maxOf(bars.top + outside, root.height - sheetHeight)
@@ -196,4 +224,15 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
             arguments = Bundle().apply { putBoolean(DIRECTIONS, action == ClinicAction.DIRECTIONS) }
         }
     }
+}
+
+// Share only the public destination
+internal fun androidx.fragment.app.Fragment.openDestination(center: Center): Boolean {
+    val point = center.point
+    if (point == null) {
+        val address = listOf(center.name, center.address).filter { it.isNotBlank() }.joinToString(" ")
+        return tryOpenCenterMap(address, center.town.name)
+    }
+    val destination = Uri.encode("${point.latitude},${point.longitude}")
+    return tryOpenLink("https://www.google.com/maps/dir/?api=1&destination=$destination&travelmode=driving")
 }

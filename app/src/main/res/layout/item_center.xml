@@ -48,13 +48,27 @@
         android:id="@+id/clinic_address"
         style="@style/Widget.Rabi.TopicDetail"
         android:layout_marginTop="9dp"
-        android:textColor="@color/rabi_ink"
-        android:visibility="gone" />
+        android:textColor="@color/rabi_ink" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/clinic_phone"
+        style="@style/Widget.Rabi.TopicDetail" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/clinic_schedule"
+        style="@style/Widget.Rabi.TopicDetail" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/clinic_distance"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/rabi_blue" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/clinic_verified"
         style="@style/Widget.Rabi.TopicDetail"
-        android:visibility="gone" />
+        android:layout_marginTop="6dp"
+        android:textColor="@color/rabi_brown" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/center_view"

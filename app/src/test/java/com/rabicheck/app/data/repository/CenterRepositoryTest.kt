@@ -26,6 +26,28 @@ class CenterRepositoryTest {
 
     private suspend fun clinic(record: String) = CenterRepository { page(record) }.load().single()
 
+    @Test fun listedClinicCanNeverOfferIntakeOrVaccine() = runTest {
+        val listed = row.replace("\"eligible\":false", """
+            "listingStatus":"LISTED","sourceName":"PhilHealth","sourceUrl":"https://example.org/list",
+            "checkedOn":"2026-12-30","eligible":true
+        """).replace("\"Block A\"", "null")
+        val item = clinic(listed)
+        assertNull(item.verifiedAt)
+        assertEquals(false, item.eligible)
+        assertNull(item.vaccine)
+        assertNull(item.statusAt(monday).open)
+        assertEquals("", item.address)
+        assertEquals("PhilHealth", item.listing?.sourceName)
+    }
+
+    @Test fun listedClinicNeedsSourceAndDate() = runTest {
+        val incomplete = row.replace("one", "two")
+            .replaceFirst("{", """{"listingStatus":"LISTED",""")
+        val rows = CenterRepository { page("$incomplete,$row") }.load()
+        assertEquals(1, rows.size)
+        assertNull(rows.single().listing)
+    }
+
     @Test fun readsPublishedContactAndRestrictsReferralToEligibleAbtc() = runTest {
         val published = row.replace("\"eligible\":false", """"eligible":true,"phone":"(075) 000-0000"""")
         assertEquals("(075) 000-0000", clinic(published).phone)

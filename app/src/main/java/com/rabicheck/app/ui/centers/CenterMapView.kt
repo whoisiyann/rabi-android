@@ -20,6 +20,7 @@ import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Pangasinan
+import com.rabicheck.app.viewmodel.centers.TripState
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -29,6 +30,9 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     private var clinics = emptyMap<String, Center>()
     private var selectedId: String? = null
     private var viewport: MapViewport? = null
+    private var nearestId: String? = null
+    private var trip = TripState()
+    private val drawing = TripDrawing(density)
     private val base by lazy { RegionalMap(context) }
     var onChoose: (List<Center>) -> Unit = {}
     var limitHeight: ((preferred: Int, target: Int) -> Int)? = null
@@ -40,9 +44,11 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     }
 
     // Update clinic pins
-    fun render(pins: List<Center>, selected: String?) {
+    fun render(pins: List<Center>, selected: String?, nearest: String?, journey: TripState) {
         val next = pins.associateBy { it.id }
-        if (next == clinics && selected == selectedId) return
+        if (next == clinics && selected == selectedId && trip == journey && nearest == nearestId) return
+        nearestId = nearest
+        trip = journey
         clinics = next
         selectedId = selected
         viewport = null
@@ -62,6 +68,9 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
             val points = clinics.mapValues { entry -> checkNotNull(entry.value.point) }
             val map = MapViewport.province(mapWidth, mapHeight, target)
             viewport = map
+            drawing.project(trip) { point ->
+                android.graphics.PointF(map.x(point.longitude).toFloat(), map.y(point.latitude).toFloat())
+            }
             removeAllViews()
             for (group in map.groups(points)) {
                 addPin(this, group, clinics, selectedId)
@@ -77,7 +86,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     fun addPin(layer: FrameLayout, group: PinGroup, centers: Map<String, Center>, selectedId: String?) {
         val choices = group.ids.map { id -> centers.getValue(id) }
         val selected = selectedId in group.ids
-        val pin = markerView(choices, selected)
+        val pin = markerView(choices, selected, nearestId in group.ids)
         pin.setOnClickListener { onChoose(choices) }
         val position = LayoutParams(target, target, Gravity.TOP or Gravity.START)
         position.leftMargin = group.x - target / 2
@@ -86,7 +95,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     }
 
     // Create pin button
-    private fun markerView(choices: List<Center>, selected: Boolean): android.view.View {
+    private fun markerView(choices: List<Center>, selected: Boolean, nearest: Boolean): android.view.View {
         val ink = context.getColor(R.color.rabi_surface)
         val pin = if (choices.size == 1) {
             AppCompatImageButton(context).apply {
@@ -112,7 +121,9 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         val disc = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(context.getColor(if (selected) R.color.map_selected else R.color.map_pin))
-            setStroke((2 * density).roundToInt(), ink)
+            val border = if (nearest) R.color.rabi_blue else R.color.rabi_surface
+            val width = if (nearest) 4 else 2
+            setStroke((width * density).roundToInt(), context.getColor(border))
         }
         val marginDp = if (selected) 1 else 3
         pin.background = InsetDrawable(disc, (marginDp * density).roundToInt())
@@ -131,6 +142,12 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         drawOverview(canvas)
+        drawing.drawRoad(canvas)
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        drawing.drawPosition(canvas)
     }
 }
 

@@ -1,0 +1,33 @@
+<resources>
+    <string name="private_abc">Pribadong ABC</string>
+    <string name="center_listed">Nakalista sa %1$s · Tiningnan noong %2$s\nTumawag para tiyakin ang serbisyo.</string>
+    <string name="call_confirm">Tumawag para makatiyak</string>
+    <string name="bite_schedule">%1$s\nIskedyul ng anti-rabies · %2$s</string>
+    <string name="address_unknown">Walang nakalistang address</string>
+    <string name="phone_value">Telepono · %1$s</string>
+    <string name="hours_value">Oras · %1$s</string>
+    <string name="nearest_distance">Pinakamalapit sa mapa · %1$.2f km sa tuwid na linya</string>
+    <string name="direct_distance">%1$.2f km sa tuwid na linya</string>
+    <string name="recenter_user">Igitna ang mapa sa lokasyon ko</string>
+    <string name="pin_call">Tumawag</string>
+    <string name="show_route">Ipakita ang ruta ng sasakyan</string>
+    <string name="route_notice">Para sa ruta ng sasakyan, ipapadala ng Rabi ang eksaktong lokasyon mo at ng klinika sa %1$s. Ipapadala ulit ang mga ito kapag lumihis ka sa ruta. Alisin ang ruta para huminto ang pagbabahagi.</string>
+    <string name="route_credit">Ruta ng sasakyan mula sa OSRM · © Mga nag-ambag sa OpenStreetMap</string>
+    <string name="clear_route">Alisin ang ruta</string>
+    <string name="maps_fallback">Buksan sa Google Maps</string>
+    <string name="route_ready">%1$.1f km sa kalsada · Mga %2$d minuto</string>
+    <string name="route_loading">Hinahanap ang ruta ng sasakyan…</string>
+    <string name="route_failed">Walang makuhang ruta ng sasakyan. Subukan ulit ang Direksyon o buksan ang Google Maps.</string>
+    <string name="route_offline">Walang internet. Kumonekta at pindutin ulit ang Direksyon.</string>
+    <string name="find_nearest">Hanapin ang pinakamalapit</string>
+    <string name="stop_location">Itigil ang paggamit ng lokasyon ko</string>
+    <string name="location_settings">Buksan ang mga setting ng lokasyon</string>
+    <string name="pin_denied">Walang pahintulot sa lokasyon. Pumili ng bayan o payagan ito sa Mga Setting.</string>
+    <string name="pin_off">I-on ang lokasyon at subukan ulit.</string>
+    <string name="pin_imprecise">Tantiya lang ang layo. Payagan ang eksaktong lokasyon sa Mga Setting para sa ruta.</string>
+    <string name="pin_ready">Nakaayos ayon sa layo sa tuwid na linya. Tumawag para tiyakin ang oras at bakuna.</string>
+    <string name="pin_timeout">Hindi makita ang lokasyon. Lumabas at subukan ulit.</string>
+    <string name="search_address">Maghanap ng klinika, bayan o address</string>
+    <string name="search_tap">Pumili ng resulta para makita ang klinika.</string>
+    <string name="pin_missing">Wala pang pin. Tingnan ang address sa Google Maps bago bumiyahe.</string>
+</resources>
