@@ -33,6 +33,8 @@
     <string name="detail_no_dialer">No phone app is available. You can use the number above on another phone.</string>
     <string name="detail_directions_heading">DIRECTIONS</string>
     <string name="detail_open_maps">Open Google Maps</string>
+    <string name="detail_map_town">%1$s, Pangasinan</string>
+    <string name="detail_map_cancel">Cancel</string>
     <string name="detail_map_help">Check the search result in Google Maps before starting directions.</string>
     <string name="detail_removed">This clinic is no longer listed.</string>
     <string name="detail_available">Available</string>

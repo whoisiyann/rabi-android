@@ -19,7 +19,8 @@ Search by filename in Android Studio to follow a feature. Most Kotlin files are 
 | Town selection | Pick a town or match an approximate location to one published town. | `TownPickerDialog.kt`, `DeviceTownLookup.kt`, `TownMatcher.kt` |
 | Home | Show the saved town, greeting, date and the first available post title. | `HomeFragment.kt`, `HomeViewModel.kt` |
 | Bite centers | Search by clinic or town, check hours and view dated vaccine reports. | `CenterListFragment.kt`, `CenterListViewModel.kt`, `Center.kt` |
-| Clinic details and contact | Review the selected record, confirm the dialer or Maps handoff, and return to Centers. | `ClinicDetailsFragment.kt`, `ClinicHours.kt`, `ClinicActionDialog.kt` |
+| Clinic details and contact | Review the selected record, confirm the dialer and return to Centers. | `ClinicDetailsFragment.kt`, `ClinicHours.kt`, `ClinicActionDialog.kt` |
+| Directions | Check the selected clinic and town before opening a Google Maps search. | `ClinicActionDialog.kt`, `view_clinic_directions.xml` |
 | Directory options | Open first aid offline, change the search area or choose a Google Maps service. | `CenterListFragment.kt`, `CenterOptionsDialog.kt` |
 | Clinic map | Group nearby pins, show a local overview and load street tiles when available. | `CenterMapView.kt`, `MapLibreClinicMap.kt`, `MapSession.kt` |
 | Health Office | Read posts, follow their sources and open a linked guide. | `PostsFragment.kt`, `PostGuideDialog.kt`, `GuideTopicFragment.kt` |
@@ -86,7 +87,9 @@ This builds the debug app, runs local unit tests, compiles release Kotlin and ch
 7. **Read a guide.** Open **Guide** and choose **Do’s and don’ts**, **Myths vs facts** or **Health Office posts**. The Health Office card on Home also opens the feed. A post opens its own linked guide.
 8. **Use quick actions.** Tap **+** for **Ask Rabi**, **Wash timer** or **Emergency help**. Tap **Start timer** to begin the countdown. The timer uses elapsed time, so switching apps does not pause it. Finishing the timer does not answer the wash question.
 
-**Contact a clinic.** Tap the phone row or **Contact**. Review the number, then tap **Open dialer**. The phone app waits for you to place the call. If the number is unavailable, check the local health office directory. **Find on Google Maps** and **Directions** show the public destination for confirmation. **Map** returns to Centers. A closed clinic or a report of no stock offers other centers.
+**Contact a clinic.** Tap the phone row or **Contact**. Review the number, then tap **Open dialer**. The phone app waits for you to place the call. If the number is unavailable, check the local health office directory. **Map** returns to Centers. A closed clinic or a report of no stock offers other centers.
+
+**Get directions.** Tap **Find on Google Maps** or **Directions**. Check the clinic name and town, then tap **Open Google Maps**. The search includes only the clinic name, town, Pangasinan and Philippines. Check the result before starting navigation. If Maps cannot open, tap **Cancel** to return to the clinic address. Close, Back or tapping outside the sheet also returns you to the same clinic.
 
 An eligible ABTC with an available vaccine report can show **Prepare a nurse summary**. This version shows a preparation checklist. It cannot save a summary, register a patient or join a queue.
 

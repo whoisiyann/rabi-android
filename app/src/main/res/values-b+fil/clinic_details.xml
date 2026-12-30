@@ -33,7 +33,9 @@
     <string name="detail_no_dialer">Walang magagamit na phone app. Gamitin ang numero sa itaas sa ibang telepono.</string>
     <string name="detail_directions_heading">DIREKSYON</string>
     <string name="detail_open_maps">Buksan ang Google Maps</string>
-    <string name="detail_map_help">Tingnan muna sa Google Maps kung tama ang klinika bago sundan ang direksyon.</string>
+    <string name="detail_map_town">%1$s, Pangasinan</string>
+    <string name="detail_map_cancel">Kanselahin</string>
+    <string name="detail_map_help">Tiyakin ang lokasyon sa Google Maps bago sundan ang direksyon.</string>
     <string name="detail_removed">Wala na ang klinikang ito sa listahan.</string>
     <string name="detail_available">May bakuna</string>
     <string name="detail_limited">Kaunti na lang</string>

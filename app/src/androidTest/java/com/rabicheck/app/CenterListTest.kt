@@ -795,24 +795,100 @@ class CenterListTest {
         onView(withId(R.id.detail_name)).check(matches(withText(center.name)))
     }
 
-    @Test fun limitedClinicSearchConfirmsOnlyPublicAddress() = withHome { scenario ->
+    // Check the selected destination
+    private fun checkDirections(center: Center, screenshot: String) {
+        onView(withText(R.string.detail_directions_heading)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText(center.name)).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText("${center.town.name}, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
+        onView(withText(R.string.detail_open_maps)).check(matches(isCompletelyDisplayed()))
+        onView(withId(R.id.cancel)).check(matches(isCompletelyDisplayed()))
+        capture("directions-$screenshot")
+    }
+
+    @Test fun limitedClinicSearchConfirmsOnlyNameAndTown() = withHome { scenario ->
         interceptLinks { links ->
-            openClinic(scenario, clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED)))
+            val center = clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED))
+            openClinic(scenario, center)
             onView(withId(R.id.detail_supply)).check(matches(withText(R.string.detail_limited)))
             capture("limited")
             onView(withId(R.id.schedule)).check { view, _ ->
                 assertEquals(3, (view as android.view.ViewGroup).childCount)
             }
             onView(withId(R.id.detail_primary)).perform(click())
+            checkDirections(center, "limited")
             onView(withId(R.id.cancel)).perform(click())
             assertTrue(links.isEmpty())
             onView(withId(R.id.detail_primary)).perform(click())
             onView(withId(R.id.action_confirm)).perform(click())
             assertEquals(listOf(
-                "https://www.google.com/maps/search/?api=1&query=Example+Clinic+Block+A+North+Pangasinan+Philippines",
+                "https://www.google.com/maps/search/?api=1&query=Example+Clinic+North+Pangasinan+Philippines",
             ), links)
             onView(withId(R.id.up)).perform(click())
             onView(withId(R.id.centers_tab)).check(matches(isSelected()))
+        }
+    }
+
+    @Test fun directionsUseTheUpdatedClinicAfterRecreation() = withHome { scenario ->
+        interceptLinks { links ->
+            openClinic(scenario, clinic)
+            onView(withId(R.id.detail_primary)).perform(click())
+            scenario.recreate()
+            onView(withText("North, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
+
+            // Change the name and town
+            scenario.moveToState(Lifecycle.State.CREATED)
+            val updated = clinic.copy(name = "A & B #3", town = Town("b", "South"))
+            clinics = listOf(updated)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            onView(withText("South, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText(updated.name)).inRoot(isDialog()).check(matches(isDisplayed()))
+            assertTrue(links.isEmpty())
+            onView(withId(R.id.action_confirm)).perform(click())
+            assertEquals(listOf(
+                "https://www.google.com/maps/search/?api=1&query=A+%26+B+%233+South+Pangasinan+Philippines",
+            ), links)
+        }
+    }
+
+    @Test fun directionsCloseWhenTheDirectoryGoesOffline() = withHome { scenario ->
+        interceptLinks { links ->
+            openClinic(scenario, clinic)
+            onView(withId(R.id.detail_primary)).perform(click())
+            onView(withText(R.string.detail_open_maps)).check(matches(isDisplayed()))
+            scenario.moveToState(Lifecycle.State.CREATED)
+            disconnected = true
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitScreen(scenario, "Stale clinic still offers directions") {
+                it.findViewById<View>(R.id.detail_primary)?.hasWindowFocus() == true
+            }
+            onView(withId(R.id.action_confirm)).check(doesNotExist())
+            onView(withId(R.id.detail_primary)).check(matches(withText(R.string.town_retry)))
+            assertTrue(links.isEmpty())
+        }
+    }
+
+    @Test fun longDirectionsCanBeCancelledOrWithdrawn() = withHome { scenario ->
+        val center = clinic.copy(name = "Example Community Hospital and Animal Bite Treatment Center")
+        interceptLinks { links ->
+            openClinic(scenario, center)
+            onView(withId(R.id.detail_primary)).perform(click())
+            onView(withText(R.string.detail_map_help)).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withId(R.id.action_confirm)).check(matches(isCompletelyDisplayed()))
+            onView(withId(R.id.cancel)).check(matches(isCompletelyDisplayed()))
+            capture("directions-long")
+            tapOutsideSheet()
+            onView(withId(R.id.detail_primary)).perform(click())
+
+            // Remove the clinic during refresh
+            scenario.moveToState(Lifecycle.State.CREATED)
+            clinics = emptyList()
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitScreen(scenario, "Withdrawn clinic still offers directions") {
+                it.findViewById<View>(R.id.detail_message)?.isShown == true && it.hasWindowFocus()
+            }
+            onView(withId(R.id.action_confirm)).check(doesNotExist())
+            onView(withText(R.string.detail_removed)).check(matches(isDisplayed()))
+            assertTrue(links.isEmpty())
         }
     }
 
@@ -837,6 +913,9 @@ class CenterListTest {
         interceptLinks { links ->
             openClinic(scenario, center)
             capture("available")
+            onView(withId(R.id.detail_primary)).perform(click())
+            checkDirections(center, "available")
+            onView(withId(R.id.close)).perform(click())
             onView(withText(R.string.detail_weekdays)).perform(scrollTo())
             onView(withId(R.id.prepare_summary)).perform(scrollTo(), click())
             onView(withText(R.string.detail_summary_help)).check(matches(isDisplayed()))
@@ -861,6 +940,9 @@ class CenterListTest {
                 assertEquals(1, (view as TextView).lineCount)
             }
         }
+        onView(withId(R.id.detail_directions)).perform(click())
+        checkDirections(center, "closed")
+        pressBack()
         onView(withId(R.id.detail_contact)).perform(click())
         onView(withId(R.id.action_value)).check(matches(withText(R.string.detail_no_phone)))
         capture("contact")
@@ -885,9 +967,21 @@ class CenterListTest {
                 .check(matches(withText(R.string.detail_no_phone)))
             onView(withId(R.id.action_error)).check(matches(not(isDisplayed())))
             onView(withId(R.id.action_confirm)).perform(click())
+            onView(withId(R.id.detail_name)).check(matches(withText(center.name)))
+        }
+    }
+
+    @Test fun noStockDirectionsStayOpenWhenMapsIsMissing() = withHome { scenario ->
+        val center = clinic.copy(vaccine = clinicReport(VaccineStatus.OUT_OF_STOCK))
+        interceptLinks(noHandler = true) {
+            openClinic(scenario, center)
             onView(withId(R.id.detail_directions)).perform(click())
+            checkDirections(center, "no-stock")
             onView(withId(R.id.action_confirm)).perform(click())
             onView(withText(R.string.aid_no_handler)).check(matches(isDisplayed()))
+            capture("directions-error")
+            onView(withId(R.id.cancel)).perform(click())
+            onView(withId(R.id.detail_name)).check(matches(withText(center.name)))
         }
     }
 
@@ -905,6 +999,9 @@ class CenterListTest {
         }
         onView(withId(R.id.map_details)).perform(click())
         onView(withId(R.id.detail_name)).check(matches(withText(rural.name)))
+        onView(withId(R.id.detail_primary)).perform(click())
+        checkDirections(rural, "rhu")
+        onView(withId(R.id.cancel)).perform(click())
         pressBack()
         awaitScreen(scenario, "Clinic map did not return") {
             it.findViewById<View>(R.id.map_title)?.isShown == true

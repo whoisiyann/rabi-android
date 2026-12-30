@@ -32,40 +32,53 @@
                     android:id="@+id/sheet_heading"
                     layout="@layout/view_center_sheet_heading" />
 
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/action_icon"
-                    style="@style/Widget.Rabi.IconTile"
-                    android:layout_width="55dp"
-                    android:layout_height="55dp"
-                    android:layout_marginTop="15dp"
-                    android:padding="13dp"
-                    android:backgroundTint="@color/rabi_soft"
-                    app:tint="@color/rabi_brown" />
+                <include
+                    android:id="@+id/destination"
+                    layout="@layout/view_clinic_directions"
+                    android:visibility="gone" />
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/action_title"
-                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                <LinearLayout
+                    android:id="@+id/contact"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:gravity="center"
-                    android:textSize="20sp"
-                    app:lineHeight="26sp" />
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/action_value"
-                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:textColor="@color/rabi_brown" />
+                    <androidx.appcompat.widget.AppCompatImageView
+                        style="@style/Widget.Rabi.IconTile"
+                        android:layout_width="55dp"
+                        android:layout_height="55dp"
+                        android:layout_marginTop="15dp"
+                        android:padding="13dp"
+                        android:backgroundTint="@color/rabi_soft"
+                        app:srcCompat="@drawable/ic_rabi_phone"
+                        app:tint="@color/rabi_brown" />
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/action_help"
-                    style="@style/Widget.Rabi.TopicDetail"
-                    android:gravity="center"
-                    android:layout_marginTop="16dp" />
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/action_title"
+                        style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:textSize="20sp"
+                        app:lineHeight="26sp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/action_value"
+                        style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:textColor="@color/rabi_brown" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/action_help"
+                        style="@style/Widget.Rabi.TopicDetail"
+                        android:gravity="center"
+                        android:layout_marginTop="16dp" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
@@ -80,6 +93,7 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/action_confirm"
             style="@style/Widget.Rabi.PrimaryButton"
+            android:breakStrategy="balanced"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
