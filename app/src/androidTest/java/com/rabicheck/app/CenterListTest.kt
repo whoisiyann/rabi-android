@@ -835,7 +835,7 @@ class CenterListTest {
             scenario.recreate()
             onView(withText("North, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
 
-            // Change the name and town
+            // Check the updated destination
             scenario.moveToState(Lifecycle.State.CREATED)
             val updated = clinic.copy(name = "A & B #3", town = Town("b", "South"))
             clinics = listOf(updated)
@@ -879,7 +879,7 @@ class CenterListTest {
             tapOutsideSheet()
             onView(withId(R.id.detail_primary)).perform(click())
 
-            // Remove the clinic during refresh
+            // Prevent directions after clinic removal
             scenario.moveToState(Lifecycle.State.CREATED)
             clinics = emptyList()
             scenario.moveToState(Lifecycle.State.RESUMED)
@@ -940,9 +940,12 @@ class CenterListTest {
                 assertEquals(1, (view as TextView).lineCount)
             }
         }
-        onView(withId(R.id.detail_directions)).perform(click())
-        checkDirections(center, "closed")
-        pressBack()
+        interceptLinks { links ->
+            onView(withId(R.id.detail_directions)).perform(click())
+            checkDirections(center, "closed")
+            pressBack()
+            assertTrue(links.isEmpty())
+        }
         onView(withId(R.id.detail_contact)).perform(click())
         onView(withId(R.id.action_value)).check(matches(withText(R.string.detail_no_phone)))
         capture("contact")
@@ -999,9 +1002,12 @@ class CenterListTest {
         }
         onView(withId(R.id.map_details)).perform(click())
         onView(withId(R.id.detail_name)).check(matches(withText(rural.name)))
-        onView(withId(R.id.detail_primary)).perform(click())
-        checkDirections(rural, "rhu")
-        onView(withId(R.id.cancel)).perform(click())
+        interceptLinks { links ->
+            onView(withId(R.id.detail_primary)).perform(click())
+            checkDirections(rural, "rhu")
+            onView(withId(R.id.cancel)).perform(click())
+            assertTrue(links.isEmpty())
+        }
         pressBack()
         awaitScreen(scenario, "Clinic map did not return") {
             it.findViewById<View>(R.id.map_title)?.isShown == true
