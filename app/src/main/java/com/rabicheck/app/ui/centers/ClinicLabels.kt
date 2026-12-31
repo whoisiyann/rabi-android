@@ -4,7 +4,10 @@ import android.content.Context
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
+import com.rabicheck.app.data.model.CenterStatus
+import com.rabicheck.app.data.model.VaccineNote
 import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
@@ -113,18 +116,46 @@ internal fun MaterialButton.showDirections(mapped: Boolean) {
 }
 
 // Use only current verified reports
-internal fun TextView.showStock(stock: VaccineStatus?, hasPhone: Boolean) {
-    val (label, ink, fill) = when (stock) {
+internal fun TextView.showStock(status: CenterStatus) {
+    val (label, ink, fill) = when (status.report?.status) {
         VaccineStatus.AVAILABLE -> Triple(R.string.center_vaccine_available, R.color.rabi_green, R.color.rabi_mint)
         VaccineStatus.LIMITED -> Triple(R.string.center_vaccine_limited, R.color.rabi_ochre, R.color.rabi_butter)
-        VaccineStatus.OUT_OF_STOCK -> Triple(R.string.center_vaccine_out, R.color.rabi_ochre, R.color.rabi_butter)
-        else -> Triple(if (hasPhone) R.string.center_vaccine_unknown else R.string.stock_no_phone,
-            R.color.rabi_sub, null)
+        VaccineStatus.OUT_OF_STOCK -> Triple(R.string.center_vaccine_out, R.color.stock_out_ink, R.color.stock_out_fill)
+        VaccineStatus.UNKNOWN -> Triple(R.string.center_vaccine_unknown, R.color.rabi_sub, null)
+        null -> Triple(when {
+            status.reportUnavailable -> R.string.stock_unavailable
+            status.lastReportAt != null -> R.string.stock_expired
+            else -> R.string.stock_awaiting
+        }, R.color.rabi_sub, null)
     }
+    if (text == context.getString(label)) return
     setText(label)
     setTextColor(context.getColor(ink))
     backgroundTintList = null
     setBackgroundResource(if (fill == null) R.drawable.bg_stock_unknown else R.drawable.bg_map_pill)
     if (fill != null) backgroundTintList = context.getColorStateList(fill)
     smallIcon(R.drawable.ic_rabi_shield)
+}
+
+// Format staff updates in Manila time
+internal fun TextView.showReport(status: CenterStatus, includeNote: Boolean = false) {
+    val timestamp = status.lastReportAt
+    isVisible = timestamp != null
+    if (timestamp == null) {
+        text = null
+        return
+    }
+    val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(resources.configuration.locales[0]).withZone(Center.MANILA)
+    val label = if (status.report == null) R.string.stock_last else R.string.center_report
+    val updated = context.getString(label, date.format(timestamp))
+    val note = when (status.report?.note) {
+        VaccineNote.SUPPLY_CONFIRMED -> R.string.stock_note_confirmed
+        VaccineNote.CALL_FIRST -> R.string.stock_note_call
+        VaccineNote.CHECK_ALTERNATIVES -> R.string.stock_note_alternatives
+        VaccineNote.NO_CURRENT_REPORT -> R.string.stock_note_unknown
+        null -> null
+    }
+    val message = if (includeNote && note != null) updated + "\n" + context.getString(note) else updated
+    if (text != message) text = message
 }

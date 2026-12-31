@@ -9,14 +9,14 @@ internal const val FIX_MILLIS = 160L
 internal const val CAMERA_MILLIS = 320
 
 // Slide in from the bottom
-internal fun View.revealClinic(offsetDp: Int = 24) {
+internal fun View.revealClinic(offsetDp: Int = 24, fromAlpha: Float = 0f) {
     animate().cancel()
     if (!ValueAnimator.areAnimatorsEnabled()) {
         alpha = 1f
         translationY = 0f
         return
     }
-    alpha = 0f
+    alpha = fromAlpha
     translationY = offsetDp * resources.displayMetrics.density
     animate().alpha(1f).translationY(0f).setDuration(230)
         .setInterpolator(DecelerateInterpolator(1.5f)).start()

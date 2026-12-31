@@ -6,6 +6,7 @@ import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.PublicListing
 import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.Town
+import com.rabicheck.app.data.model.VaccineNote
 import com.rabicheck.app.data.model.VaccineReport
 import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.data.remote.CenterDto
@@ -13,6 +14,7 @@ import com.rabicheck.app.data.remote.SupabaseCenterSource
 import com.rabicheck.app.data.remote.VaccineDto
 import java.io.IOException
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
@@ -168,11 +170,21 @@ private fun readCoordinate(value: JsonElement?): Double? {
 
 // Vaccine report validation
 private fun VaccineDto.report(): VaccineReport? {
-    if (isStale) return null
     val vaccineStatus = VaccineStatus.entries.find { option -> option.name == status } ?: return null
     val reportTime = reportedAt.instant() ?: return null
     val expiryTime = expiresAt.instant() ?: return null
-    return VaccineReport(vaccineStatus, reportTime, expiryTime)
+    if (expiryTime <= reportTime || Duration.between(reportTime, expiryTime) > Duration.ofHours(24)) return null
+    // Only display approved public notes
+    val code = (note as? JsonPrimitive)?.content
+    val message = VaccineNote.entries.find { it.name == code }?.takeIf {
+        !isStale && when (it) {
+            VaccineNote.SUPPLY_CONFIRMED -> vaccineStatus == VaccineStatus.AVAILABLE
+            VaccineNote.CALL_FIRST -> vaccineStatus == VaccineStatus.LIMITED
+            VaccineNote.CHECK_ALTERNATIVES -> vaccineStatus == VaccineStatus.OUT_OF_STOCK
+            VaccineNote.NO_CURRENT_REPORT -> vaccineStatus == VaccineStatus.UNKNOWN
+        }
+    }
+    return VaccineReport(vaccineStatus, reportTime, expiryTime, message, isStale)
 }
 
 // Verification timestamp parsing

@@ -1,299 +1,281 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/rabi_surface"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_town_sheet"
+    android:paddingTop="12dp"
+    android:paddingBottom="10dp"
     android:orientation="vertical">
 
     <View
-        android:id="@+id/backdrop"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:background="@android:color/transparent"
-        android:visibility="gone" />
+        android:layout_width="42dp"
+        android:layout_height="5dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_soft"
+        android:backgroundTint="@color/rabi_line" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="20dp"
+        android:gravity="center_vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/detail_title"
+            style="@style/Widget.Rabi.OnboardingText.Strong"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/rabi_brown"
+            android:textSize="14sp"
+            android:text="@string/clinic_details_heading" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/up"
+            style="@style/Widget.Rabi.NavIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/queue_close"
+            app:srcCompat="@drawable/ic_rabi_close_rounded" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/detail_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:background="@drawable/bg_town_sheet"
-        android:orientation="vertical">
+        android:layout_marginTop="6dp"
+        android:clipToPadding="false">
 
         <LinearLayout
-            android:id="@+id/detail_heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:gravity="center_vertical">
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/up"
-                style="@style/Widget.Rabi.NavIcon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                app:tint="@color/rabi_brown" />
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="10dp">
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/detail_title"
-                style="@style/Widget.Rabi.OnboardingText.Title.Heading"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:id="@+id/detail_message"
+                style="@style/Widget.Rabi.TopicDetail"
                 android:gravity="center"
-                android:textSize="20sp"
-                android:text="@string/detail_title" />
+                android:padding="16dp"
+                android:accessibilityLiveRegion="polite" />
 
-            <Space
-                android:layout_width="48dp"
-                android:layout_height="1dp" />
-        </LinearLayout>
-
-        <ScrollView
-            android:id="@+id/detail_scroll"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginTop="6dp"
-            android:fillViewport="true">
-
+            <!-- Public clinic information -->
             <LinearLayout
+                android:id="@+id/detail_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="20dp">
+                android:visibility="gone">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/detail_message"
-                    style="@style/Widget.Rabi.TopicDetail"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:accessibilityLiveRegion="polite" />
-
-                <!-- Public clinic information -->
                 <LinearLayout
-                    android:id="@+id/detail_content"
+                    android:id="@+id/badges"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:visibility="gone">
+                    android:gravity="center_vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/detail_open"
+                        style="@style/Widget.Rabi.ClinicBadge"
+                        android:gravity="center_vertical" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/detail_supply"
+                        style="@style/Widget.Rabi.Stock" />
+                </LinearLayout>
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/report"
+                    style="@style/Widget.Rabi.TopicDetail"
+                    android:textSize="13sp"
+                    android:layout_marginTop="5dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detail_name"
+                    style="@style/Widget.Rabi.OnboardingText.Title.Heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:lineHeight="31sp" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detail_address"
+                    style="@style/Widget.Rabi.TopicDetail"
+                    android:layout_marginTop="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/notice"
+                    style="@style/Widget.Rabi.ClinicCard"
+                    android:minHeight="108dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="16dp"
+                    android:background="@drawable/bg_soft">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/notice_icon"
+                        android:layout_width="23dp"
+                        android:layout_height="23dp"
+                        android:layout_marginEnd="11dp"
+                        android:contentDescription="@null"
+                        app:srcCompat="@drawable/ic_rabi_info" />
 
                     <LinearLayout
-                        android:id="@+id/badges"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/notice_title"
+                            style="@style/Widget.Rabi.ClinicTitle" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/notice_body"
+                            style="@style/Widget.Rabi.TopicDetail"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Widget.Rabi.ClinicCard"
+                    android:background="@drawable/bg_soft"
+                    android:backgroundTint="@color/rabi_panel"
+                    android:paddingVertical="9dp">
+
+                    <include
+                        android:id="@+id/detail_town"
+                        layout="@layout/view_clinic_field" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/rabi_line" />
+
+                    <include
+                        android:id="@+id/detail_phone"
+                        layout="@layout/view_clinic_field" />
+
+                    <include
+                        android:id="@+id/public_hours"
+                        layout="@layout/view_clinic_field" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Widget.Rabi.ClinicCard"
+                    android:id="@+id/verified_hours"
+                    android:minHeight="134dp"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="34dp"
                         android:gravity="center_vertical">
 
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/detail_open"
-                            style="@style/Widget.Rabi.ClinicBadge"
-                            android:minWidth="128dp" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/detail_supply"
-                            style="@style/Widget.Rabi.Stock" />
-                    </LinearLayout>
-
-
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/detail_name"
-                        style="@style/Widget.Rabi.OnboardingText.Title.Heading"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        app:lineHeight="31sp" />
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/detail_address"
-                        style="@style/Widget.Rabi.TopicDetail"
-                        android:layout_marginTop="6dp" />
-
-                    <LinearLayout
-                        android:id="@+id/notice"
-                        style="@style/Widget.Rabi.ClinicCard"
-                        android:minHeight="108dp"
-                        android:orientation="horizontal"
-                        android:paddingVertical="16dp"
-                        android:background="@drawable/bg_soft">
-
                         <androidx.appcompat.widget.AppCompatImageView
-                            android:id="@+id/notice_icon"
-                            android:layout_width="23dp"
-                            android:layout_height="23dp"
-                            android:layout_marginEnd="11dp"
+                            android:layout_width="21dp"
+                            android:layout_height="21dp"
+                            android:layout_marginEnd="10dp"
                             android:contentDescription="@null"
-                            app:srcCompat="@drawable/ic_rabi_info" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical">
-
-                            <com.google.android.material.textview.MaterialTextView
-                                android:id="@+id/notice_title"
-                                style="@style/Widget.Rabi.ClinicTitle" />
-
-                            <com.google.android.material.textview.MaterialTextView
-                                android:id="@+id/notice_body"
-                                style="@style/Widget.Rabi.TopicDetail"
-                                android:layout_marginTop="4dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        style="@style/Widget.Rabi.ClinicCard"
-                        android:background="@drawable/bg_soft"
-                        android:backgroundTint="@color/rabi_panel"
-                        android:paddingVertical="9dp">
-
-                        <include
-                            android:id="@+id/detail_town"
-                            layout="@layout/view_clinic_field" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:background="@color/rabi_line" />
-
-                        <include
-                            android:id="@+id/detail_phone"
-                            layout="@layout/view_clinic_field" />
-
-                        <include
-                            android:id="@+id/public_hours"
-                            layout="@layout/view_clinic_field" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        style="@style/Widget.Rabi.ClinicCard"
-                        android:id="@+id/verified_hours"
-                        android:minHeight="134dp"
-                        android:paddingHorizontal="18dp"
-                        android:paddingVertical="14dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="34dp"
-                            android:gravity="center_vertical">
-
-                            <androidx.appcompat.widget.AppCompatImageView
-                                android:layout_width="21dp"
-                                android:layout_height="21dp"
-                                android:layout_marginEnd="10dp"
-                                android:contentDescription="@null"
-                                app:srcCompat="@drawable/ic_rabi_clock"
-                                app:tint="@color/rabi_brown" />
-
-                            <com.google.android.material.textview.MaterialTextView
-                                style="@style/Widget.Rabi.ClinicTitle"
-                                android:text="@string/detail_hours" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/schedule"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-                    </LinearLayout>
-
-                    <com.google.android.material.textview.MaterialTextView
-                        android:id="@+id/detail_verified"
-                        style="@style/Widget.Rabi.TopicDetail"
-                        android:minHeight="48dp"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="10dp"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:id="@+id/visit_questions"
-                        style="@style/Widget.Rabi.ClinicCard"
-                        android:minHeight="116dp"
-                        android:paddingVertical="18dp">
+                            app:srcCompat="@drawable/ic_rabi_clock"
+                            app:tint="@color/rabi_brown" />
 
                         <com.google.android.material.textview.MaterialTextView
                             style="@style/Widget.Rabi.ClinicTitle"
-                            android:text="@string/detail_ask" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            style="@style/Widget.Rabi.TopicDetail"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/detail_ask_body" />
-
-                        <com.google.android.material.textview.MaterialTextView
-                            android:id="@+id/report"
-                            style="@style/Widget.Rabi.TopicDetail"
-                            android:layout_marginTop="10dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/prepare_summary"
-                            style="@style/Widget.Rabi.TextButton.CenterSecondary"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="@string/detail_summary" />
+                            android:text="@string/detail_hours" />
                     </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/schedule"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detail_verified"
+                    style="@style/Widget.Rabi.TopicDetail"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="10dp"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/visit_questions"
+                    style="@style/Widget.Rabi.ClinicCard"
+                    android:minHeight="116dp"
+                    android:paddingVertical="18dp">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        style="@style/Widget.Rabi.ClinicTitle"
+                        android:text="@string/detail_ask" />
 
                     <com.google.android.material.textview.MaterialTextView
                         style="@style/Widget.Rabi.TopicDetail"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/detail_ask_body" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/prepare_summary"
+                        style="@style/Widget.Rabi.TextButton.CenterSecondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:gravity="center"
-                        android:textSize="13sp"
-                        android:text="@string/detail_confirm" />
+                        android:text="@string/detail_summary" />
                 </LinearLayout>
+
             </LinearLayout>
-        </ScrollView>
-
-        <!-- Fixed clinic actions -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/detail_primary"
-            style="@style/Widget.Rabi.PrimaryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="12dp" />
-
-        <LinearLayout
-            android:id="@+id/detail_actions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="5dp"
-            android:baselineAligned="false">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/detail_map"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1.6"
-                style="@style/Widget.Rabi.ClinicAction"
-                android:text="@string/clinic_map_view"
-                app:icon="@drawable/ic_rabi_map_pin" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/detail_contact"
-                android:textColor="@color/rabi_surface"
-                app:iconTint="@color/rabi_surface"
-                app:backgroundTint="@color/rabi_brown"
-                style="@style/Widget.Rabi.ClinicAction"
-                android:layout_marginEnd="12dp"
-                android:text="@string/pin_call"
-                app:icon="@drawable/ic_clinic_call" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/detail_directions"
-                style="@style/Widget.Rabi.ClinicAction"
-                android:text="@string/detail_directions"
-                app:icon="@drawable/ic_clinic_directions" />
         </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/detail_close"
-            style="@style/Widget.Rabi.PostAction"
-            android:layout_width="match_parent"
-            android:text="@string/queue_close"
-            android:visibility="gone" />
+    <!-- Fixed clinic actions -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/detail_primary"
+        style="@style/Widget.Rabi.ClinicButton.Primary"
+        android:layout_weight="0"
+        android:minHeight="52dp"
+        android:textSize="15sp"
+        app:iconGravity="textStart"
+        app:iconPadding="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="12dp" />
+
+    <LinearLayout
+        android:id="@+id/detail_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="5dp"
+        android:layout_marginBottom="5dp"
+        android:baselineAligned="false">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/detail_map"
+            android:layout_weight="1.6"
+            style="@style/Widget.Rabi.ClinicAction"
+            android:text="@string/clinic_map_view"
+            app:icon="@drawable/ic_rabi_map_pin" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/detail_contact"
+            android:textColor="@color/rabi_surface"
+            app:iconTint="@color/rabi_surface"
+            app:backgroundTint="@color/rabi_brown"
+            style="@style/Widget.Rabi.ClinicAction"
+            android:text="@string/pin_call"
+            app:icon="@drawable/ic_clinic_call" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/detail_directions"
+            android:layout_marginStart="8dp"
+            style="@style/Widget.Rabi.ClinicAction"
+            android:text="@string/detail_directions"
+            app:icon="@drawable/ic_clinic_directions" />
     </LinearLayout>
 </LinearLayout>

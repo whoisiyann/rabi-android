@@ -17,8 +17,7 @@
     <string name="detail_closed">Sarado</string>
     <string name="detail_range">%1$s – %2$s</string>
     <string name="detail_ask">Mga puwedeng itanong</string>
-    <string name="detail_ask_body">Itanong kung may pagsusuri, bakuna at kung saan puwedeng magpagamot.</string>
-    <string name="detail_confirm">Tiyakin sa klinika ang serbisyo.</string>
+    <string name="detail_ask_body">Itanong kung saan magpapasuri ng kagat at ano ang dapat dalhin.</string>
     <string name="detail_search">Hanapin sa Google Maps</string>
     <string name="detail_other">Ibang klinika</string>
     <string name="detail_find_another">Maghanap ng ibang klinika</string>

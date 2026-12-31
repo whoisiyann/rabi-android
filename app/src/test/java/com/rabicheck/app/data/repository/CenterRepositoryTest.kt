@@ -1,6 +1,7 @@
 package com.rabicheck.app.data.repository
 
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.VaccineNote
 import com.rabicheck.app.data.model.VaccineStatus
 import java.io.IOException
 import java.time.Instant
@@ -129,6 +130,30 @@ class CenterRepositoryTest {
         assertNull(center.statusAt(monday.plusSeconds(144000)).open)
         assertNull(clinic(row.replace("24:00", "25:00")).statusAt(monday).open)
         assertNull(clinic(row.replace("13:00", "11:00")).statusAt(monday).open)
+    }
+
+    @Test fun reportsWithInvalidOrExtendedLifetimesCannotClaimSupply() = runTest {
+        val tooLong = row.replace("2026-12-28T01", "2026-12-29T01")
+        assertNull(clinic(tooLong).statusAt(monday).report)
+        val reversed = row.replace("2026-12-28T01", "2026-12-26T01")
+        assertNull(clinic(reversed).vaccine)
+    }
+
+    @Test fun permitsOnlyPublicStaffNotesAndKeepsTheLastReportTime() = runTest {
+        val published = row.replace("\"isStale\":false", """"isStale":false,"note":"SUPPLY_CONFIRMED"""")
+        val clinic = clinic(published)
+        assertEquals(VaccineNote.SUPPLY_CONFIRMED, clinic.statusAt(monday).report?.note)
+        val expired = clinic.statusAt(monday.plusSeconds(3600))
+        assertNull(expired.report)
+        assertEquals(Instant.parse("2026-12-27T01:00:00Z"), expired.lastReportAt)
+        assertNull(clinic.statusAt(monday.minusSeconds(86400)).lastReportAt)
+        val unpublished = clinic(published.replace("SUPPLY_CONFIRMED", "unapproved"))
+        assertEquals(VaccineStatus.AVAILABLE, unpublished.statusAt(monday).report?.status)
+        assertNull(unpublished.statusAt(monday).report?.note)
+        assertNull(clinic(published.replace("SUPPLY_CONFIRMED", "CALL_FIRST")).statusAt(monday).report?.note)
+        val stale = clinic(published.replace("isStale\":false", "isStale\":true"))
+        assertNull(stale.statusAt(monday).report)
+        assertEquals(expired.lastReportAt, stale.statusAt(monday).lastReportAt)
     }
 
     @Test fun staleFutureAndExpiredSupplyNeverAppearCurrent() = runTest {

@@ -4,21 +4,29 @@ import android.content.Context
 import android.util.AttributeSet
 import android.widget.ScrollView
 import androidx.core.view.isVisible
+import com.rabicheck.app.viewmodel.centers.TripState
 
 // Keep the map in view
 internal class ClinicPanel(context: Context, attrs: AttributeSet) : ScrollView(context, attrs) {
     private var currentClinic: String? = null
     private var routing = false
+    private var hasRoute = false
+    private var following = false
 
-    // Animate only a new preview
-    fun show(visible: Boolean, clinic: String?, route: Boolean) {
+    // Location fixes alone should never replay an entrance.
+    fun show(visible: Boolean, clinic: String?, trip: TripState) {
+        val route = trip.destination != null
+        val ready = trip.road != null
         val entering = visible && (!isVisible || clinic != currentClinic || route != routing)
+        val changing = visible && (hasRoute != ready || following != trip.following)
+        hasRoute = ready
+        following = trip.following
         currentClinic = clinic
         routing = route
         isVisible = visible
-        if (entering) {
+        if (entering || changing) {
             scrollTo(0, 0)
-            revealClinic()
+            if (entering) revealClinic(28) else revealClinic(10, fromAlpha = 0.78f)
         }
     }
 

@@ -16,8 +16,22 @@ internal data class PublicListing(
 )
 internal enum class VaccineStatus { AVAILABLE, LIMITED, OUT_OF_STOCK, UNKNOWN }
 
-internal data class VaccineReport(val status: VaccineStatus, val reportedAt: Instant, val expiresAt: Instant)
-internal data class CenterStatus(val open: Boolean? = null, val report: VaccineReport? = null)
+internal enum class VaccineNote { SUPPLY_CONFIRMED, CALL_FIRST, CHECK_ALTERNATIVES, NO_CURRENT_REPORT }
+
+internal data class VaccineReport(
+    val status: VaccineStatus,
+    val reportedAt: Instant,
+    val expiresAt: Instant,
+    val note: VaccineNote? = null,
+    val isStale: Boolean = false,
+)
+
+internal data class CenterStatus(
+    val open: Boolean? = null,
+    val report: VaccineReport? = null,
+    val lastReportAt: Instant? = report?.reportedAt,
+    val reportUnavailable: Boolean = false,
+)
 internal data class ClinicPoint(val latitude: Double, val longitude: Double)
 
 internal data class Center(
@@ -49,16 +63,10 @@ internal data class Center(
             todayHours.any { interval -> minutesSinceMidnight in interval }
         }
 
-        val report = currentVaccineReport(now)
-        return CenterStatus(open = isOpen, report = report)
-    }
-
-    // Current vaccine report
-    private fun currentVaccineReport(now: Instant): VaccineReport? {
-        if (vaccine == null) return null
-        if (now < vaccine.reportedAt) return null
-        if (now >= vaccine.expiresAt) return null
-        return vaccine
+        // Retain only the expired timestamp
+        val latest = vaccine?.takeIf { now >= it.reportedAt }
+        val current = latest?.takeIf { !it.isStale && now < it.expiresAt }
+        return CenterStatus(isOpen, current, latest?.reportedAt)
     }
 
     companion object {

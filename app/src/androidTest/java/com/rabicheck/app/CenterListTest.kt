@@ -44,6 +44,14 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
+import com.google.android.material.button.MaterialButton
+import com.rabicheck.app.data.model.RoadRoute
+import com.rabicheck.app.data.model.RoadStep
+import com.rabicheck.app.ui.centers.renderMapState
+import com.rabicheck.app.viewmodel.centers.CenterListState
+import com.rabicheck.app.viewmodel.centers.CenterRow
+import com.rabicheck.app.data.model.VaccineNote
+import com.rabicheck.app.viewmodel.centers.TripState
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.Town
@@ -632,7 +640,7 @@ class CenterListTest {
         assumeTrue(needsLocationPrompt())
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34), phone = "0750000000"))
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.clinic_vaccine)).check(matches(withText(R.string.center_vaccine_unknown)))
+        onView(withId(R.id.clinic_vaccine)).check(matches(withText(R.string.stock_awaiting)))
         capture("directory")
         onView(withId(R.id.nearest)).perform(scrollTo(), click())
         browseWithoutLocation()
@@ -647,11 +655,11 @@ class CenterListTest {
         onView(withId(R.id.map_town)).perform(scrollTo())
         capture("browse")
         onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
-        onView(withId(R.id.map_stock)).check(matches(withText(R.string.center_vaccine_unknown)))
+        onView(withId(R.id.map_stock)).check(matches(withText(R.string.stock_awaiting)))
         assertAboveDock(scenario, R.id.map_panel)
         capture("preview")
         onView(withId(R.id.map_details)).perform(click())
-        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_unknown)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_awaiting)))
         capture("clinic")
     }
 
@@ -907,6 +915,39 @@ class CenterListTest {
     private fun clinicReport(status: VaccineStatus) =
         VaccineReport(status, now.minusSeconds(3600), now.plusSeconds(3600))
 
+    private fun MainActivity.detailsView(id: Int): View? {
+        val host = supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+        return host.childFragmentManager.fragments
+            .filterIsInstance<com.rabicheck.app.ui.centers.ClinicDetailsFragment>()
+            .firstOrNull()?.view?.findViewById(id)
+    }
+
+    @Test fun clinicSheetKeepsDirectoryBehindAndRestoresIt() = withHome { scenario ->
+        val report = clinicReport(VaccineStatus.AVAILABLE).copy(note = VaccineNote.SUPPLY_CONFIRMED)
+        openClinic(scenario, clinic.copy(vaccine = report))
+        onView(withId(R.id.detail_supply)).inRoot(isDialog()).check(matches(withText(R.string.center_vaccine_available)))
+        val note = instrumentation.targetContext.getString(R.string.stock_note_confirmed)
+        onView(withId(R.id.report)).check(matches(withSubstring(note)))
+        scenario.onActivity {
+            assertTrue(it.findViewById<View>(R.id.center_list).isShown)
+        }
+        capture("staff-available")
+        scenario.recreate()
+        onView(withId(R.id.detail_name)).inRoot(isDialog()).check(matches(withText(clinic.name)))
+        pressBack()
+        awaitDirectory(scenario)
+        onView(withId(R.id.center_view)).perform(click())
+        onView(withId(R.id.up)).inRoot(isDialog()).perform(click())
+        awaitDirectory(scenario)
+    }
+
+    private fun awaitDirectory(scenario: ActivityScenario<MainActivity>) {
+        awaitScreen(scenario, "Clinic sheet did not finish closing") {
+            it.detailsView(R.id.detail_name) == null && it.findViewById<View>(R.id.center_list)?.hasWindowFocus() == true
+        }
+        onView(withId(R.id.center_list)).check(matches(isDisplayed()))
+    }
+
     private fun openClinic(scenario: ActivityScenario<MainActivity>, center: Center) {
         scenario.onActivity { clinics = listOf(center) }
         onView(withId(R.id.centers_tab)).perform(click())
@@ -952,6 +993,7 @@ class CenterListTest {
                 "https://www.google.com/maps/search/?api=1&query=Example+Clinic+Block+A+North+Pangasinan+Philippines",
             ), links)
             onView(withId(R.id.up)).perform(click())
+            awaitDirectory(scenario)
             onView(withId(R.id.centers_tab)).check(matches(isSelected()))
         }
     }
@@ -987,7 +1029,7 @@ class CenterListTest {
             disconnected = true
             scenario.moveToState(Lifecycle.State.RESUMED)
             awaitScreen(scenario, "Stale clinic still offers directions") {
-                it.findViewById<View>(R.id.detail_primary)?.hasWindowFocus() == true
+                it.detailsView(R.id.detail_primary)?.hasWindowFocus() == true
             }
             onView(withId(R.id.action_confirm)).check(doesNotExist())
             onView(withId(R.id.detail_primary)).check(matches(withText(R.string.town_retry)))
@@ -1012,7 +1054,7 @@ class CenterListTest {
             clinics = emptyList()
             scenario.moveToState(Lifecycle.State.RESUMED)
             awaitScreen(scenario, "Withdrawn clinic still offers directions") {
-                it.findViewById<View>(R.id.detail_message)?.isShown == true && it.hasWindowFocus()
+                it.detailsView(R.id.detail_message)?.let { message -> message.isShown && message.hasWindowFocus() } == true
             }
             onView(withId(R.id.action_confirm)).check(doesNotExist())
             onView(withText(R.string.detail_removed)).check(matches(isDisplayed()))
@@ -1028,7 +1070,7 @@ class CenterListTest {
 
     @Test fun unknownSupplyReportStillShowsItsTimestamp() = withHome { scenario ->
         openClinic(scenario, clinic.copy(vaccine = clinicReport(VaccineStatus.UNKNOWN)))
-        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_no_phone)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_unknown)))
         onView(withId(R.id.report)).perform(scrollTo()).check(matches(isDisplayed()))
     }
 
@@ -1079,6 +1121,7 @@ class CenterListTest {
         capture("contact")
         onView(withId(R.id.action_confirm)).perform(click())
         onView(withId(R.id.detail_primary)).perform(click())
+        browseWithoutLocation()
         onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
     }
 
@@ -1118,7 +1161,12 @@ class CenterListTest {
     @Test fun ruralClinicReturnsToSelectedPin() = withHome { scenario ->
         val rural = clinic.copy(type = CenterType.RHU, name = "Example RHU", point = ClinicPoint(16.04, 120.34))
         openClinic(scenario, rural)
-        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_no_phone)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_awaiting)))
+        scenario.onActivity {
+            val primary = it.detailsView(R.id.detail_primary) as MaterialButton
+            assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, primary.iconGravity)
+            assertNotNull(primary.icon)
+        }
         capture("rhu")
         onView(withId(R.id.detail_map)).perform(click())
         browseWithoutLocation()
@@ -1151,7 +1199,7 @@ class CenterListTest {
             clinics = emptyList()
             scenario.moveToState(Lifecycle.State.RESUMED)
             awaitScreen(scenario, "Withdrawn clinic still has contact actions") {
-                it.findViewById<View>(R.id.detail_message)?.isShown == true && it.hasWindowFocus()
+                it.detailsView(R.id.detail_message)?.let { message -> message.isShown && message.hasWindowFocus() } == true
             }
             onView(withText(R.string.detail_removed)).check(matches(isDisplayed()))
             onView(withId(R.id.action_confirm)).check(doesNotExist())
@@ -1479,6 +1527,35 @@ class CenterListTest {
         }
     }
 
+    @Test fun followGroupsIconWithTextAndClearsItOnEnd() = withHome { scenario ->
+        val a = ClinicPoint(15.91, 120.37)
+        val b = ClinicPoint(16.04, 120.34)
+        val target = clinic.copy(point = b, phone = "0750000000")
+        clinics = listOf(target)
+        onView(withId(R.id.centers_tab)).perform(click())
+        reveal(scenario, R.id.clinic_actions)
+        onView(withId(R.id.clinic_pin)).perform(click())
+        browseWithoutLocation()
+        val road = RoadRoute(listOf(a, b), 7900.0, 600.0, listOf(RoadStep("depart", "", "Street", 100.0)))
+        val trip = TripState(position = a, destination = target, road = road)
+        val row = CenterRow(target, target.statusAt(now), expanded = true)
+        val screen = CenterListState(rows = listOf(row), selectedId = target.id, mapMode = true, trip = trip)
+        scenario.onActivity { activity ->
+            val binding = com.rabicheck.app.databinding.ViewCenterMapBinding.bind(activity.findViewById(R.id.map_surface))
+            binding.clinicMap.render(screen.pins, target.id, null, trip)
+            binding.renderMapState(screen)
+            val button = binding.routeFollow
+            assertEquals(MaterialButton.ICON_GRAVITY_TEXT_START, button.iconGravity)
+            assertNotNull(button.icon)
+            binding.renderMapState(screen.copy(trip = trip.copy(following = true)))
+            assertNull(button.icon)
+            binding.renderMapState(screen)
+            assertNotNull(button.icon)
+        }
+        onView(withId(R.id.route_follow)).check(matches(isCompletelyDisplayed()))
+        capture("follow")
+    }
+
     @Test fun mockLocationRouteAndClear() {
         assumeTrue(args.containsKey("mockLocation"))
         val mode = args.getString("mockLocation")
@@ -1589,8 +1666,12 @@ class CenterListTest {
             onView(withId(R.id.detail_contact)).perform(click())
             capture("call")
             pressBack()
+            onView(withId(R.id.detail_name)).inRoot(isDialog()).check(matches(withText(mapped.name)))
             pressBack()
-            browseWithoutLocation()
+            awaitScreen(scenario, "Clinic sheet did not return to the map") {
+                it.findViewById<View>(R.id.map_title)?.hasWindowFocus() == true
+            }
+            onView(withId(R.id.map_title)).check(matches(withText(mapped.name)))
             pressBack()
             onView(withId(R.id.center_erase)).perform(click())
             onView(withId(R.id.center_map)).perform(click())

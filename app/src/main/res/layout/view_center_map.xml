@@ -335,6 +335,13 @@
                     android:id="@+id/map_stock"
                     style="@style/Widget.Rabi.Stock" />
                 <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/map_report"
+                    style="@style/Widget.Rabi.TopicDetail"
+                    android:textSize="13sp"
+                    android:layout_marginTop="3dp"
+                    android:textColor="@color/map_sub"
+                    android:visibility="gone" />
+                <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/route_info"
                     android:textColor="@color/map_ink"
                     style="@style/Widget.Rabi.TopicLabel"
@@ -365,10 +372,13 @@
                         style="@style/Widget.Rabi.ClinicButton.Map.Primary"
                         android:layout_weight="1"
                         android:text="@string/detail_directions" />
-                    <com.google.android.material.textview.MaterialTextView
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/route_follow"
-                        android:background="@drawable/bg_map_pill"
-                        style="@style/Widget.Rabi.LocatorAction.MapPrimary"
+                        style="@style/Widget.Rabi.ClinicButton.Map.Primary"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="18dp"
+                        app:icon="@drawable/ic_rabi_navigation"
                         android:text="@string/clinic_route_follow" />
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/route_steps"

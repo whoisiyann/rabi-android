@@ -21,7 +21,7 @@
     <string name="pin_denied">Location access denied. Choose a town or allow access in Settings.</string>
     <string name="pin_off">Turn on location, then try again.</string>
     <string name="pin_imprecise">Distances are approximate. Allow precise location in Settings for driving routes.</string>
-    <string name="pin_ready">Sorted by straight-line distance. Call to check hours and vaccine supply.</string>
+    <string name="pin_ready">Clinics are sorted by straight-line distance.</string>
     <string name="pin_timeout">Still finding your location. Try moving outdoors.</string>
     <string name="search_address">Search by clinic, town or address</string>
     <string name="search_tap">Select a result to see the clinic.</string>

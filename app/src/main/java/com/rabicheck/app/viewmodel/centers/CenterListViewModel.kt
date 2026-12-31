@@ -91,6 +91,7 @@ internal class CenterListViewModel(
     private val current = MutableStateFlow(CenterListState())
     val state = current.asStateFlow()
     private var directory = emptyList<Center>()
+    private var reportsUnavailable = false
     private var savedTown: Town? = null
     private var detailId: String? = null
     private var request: Job? = null
@@ -98,7 +99,6 @@ internal class CenterListViewModel(
 
     // Clinic directory entry
     fun open(home: Town?) {
-        detailId = null
         syncHome(home)
         refresh()
     }
@@ -108,6 +108,31 @@ internal class CenterListViewModel(
         detailId = id
         select(id)
         refresh()
+    }
+
+    fun closeDetails(id: String) {
+        if (detailId != id) return
+        detailId = null
+        current.value = current.value.copy(details = null)
+    }
+
+    // Poll only while Centers is visible
+    suspend fun watchReports() {
+        while (true) {
+            delay(60_000)
+            if (request?.isActive == true || directory.none { it.verifiedAt != null }) continue
+            val lastRefresh = request
+            val updated = try {
+                load()
+            } catch (_: IOException) {
+                null
+            }
+            // A manual refresh takes precedence, even when it finishes first.
+            if (lastRefresh !== request) continue
+            reportsUnavailable = updated == null
+            if (updated != null) directory = updated
+            render(current.value.copy(failed = updated == null && current.value.failed))
+        }
     }
 
     // Saved town synchronization
@@ -125,6 +150,7 @@ internal class CenterListViewModel(
         request = viewModelScope.launch {
             try {
                 directory = load()
+                reportsUnavailable = false
                 render(current.value.copy(loading = false, failed = false))
                 // Use location received during refresh
                 checkRoute()
@@ -309,7 +335,9 @@ internal class CenterListViewModel(
                 null
             }
             val latest = current.value
-            if (latest.trip.status != LocationStatus.ROUTING || latest.trip.destination != trip.destination) return@launch
+            if (latest.trip.status != LocationStatus.ROUTING ||
+                latest.trip.destination?.id != trip.destination?.id || latest.trip.destination?.point != end
+            ) return@launch
             val status = if (road == null) LocationStatus.FAILED else LocationStatus.READY
             current.value = latest.copy(trip = latest.trip.copy(status = status, road = road,
                 following = road != null && latest.trip.following))
@@ -370,16 +398,20 @@ internal class CenterListViewModel(
         var details: ClinicDetails? = null
         val mapped = mutableMapOf<Town, Int>()
         for (center in directory) {
-            // Details across filters
+            // Keep directions active if only the report refresh failed.
+            val status = when {
+                input.failed -> CenterStatus(reportUnavailable = true)
+                reportsUnavailable && center.verifiedAt != null ->
+                    CenterStatus(open = center.statusAt(time).open, reportUnavailable = true)
+                else -> center.statusAt(time)
+            }
             if (center.id == detailId) {
-                val status = if (input.failed) CenterStatus() else center.statusAt(time)
                 details = ClinicDetails(center, status, input.failed)
             }
             val privateClinic = input.type == CenterType.ABTC && center.type == CenterType.PRIVATE_ABC
             if (input.type != null && center.type != input.type && !privateClinic) continue
             if (!matchesSearch(center, query)) continue
 
-            val status = if (input.failed) CenterStatus() else center.statusAt(time)
             if (input.openOnly && status.open != true) continue
 
             if (input.allDay && !center.isAllDay()) continue
@@ -400,12 +432,17 @@ internal class CenterListViewModel(
             rows.sortBy { it.meters ?: Double.MAX_VALUE }
             if (rows.firstOrNull()?.meters != null) rows[0] = rows.first().copy(nearest = true)
         }
-        val trip = input.trip
+        var trip = input.trip
         val destination = trip.destination
-        if (destination != null && (input.failed || destination.id != visibleSelection || destination !in directory)) {
-            routeRequest?.cancel()
-            render(input.copy(trip = TripState(), camera = CameraMode.BROWSE))
-            return
+        if (destination != null) {
+            // A stock update must not reset a trip to the same pin.
+            val latest = rows.firstOrNull { it.expanded }?.center
+            if (input.failed || latest?.id != destination.id || latest.point != destination.point) {
+                routeRequest?.cancel()
+                render(input.copy(trip = TripState(), camera = CameraMode.BROWSE))
+                return
+            }
+            if (latest != destination) trip = trip.copy(destination = latest)
         }
 
         current.value = input.copy(

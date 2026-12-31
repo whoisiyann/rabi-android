@@ -7,18 +7,16 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.ColorRes
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.core.widget.TextViewCompat
-import androidx.fragment.app.Fragment
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.rabicheck.app.R
@@ -26,24 +24,41 @@ import com.rabicheck.app.ui.onboarding.openLink
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.databinding.FragmentClinicDetailsBinding
-import com.rabicheck.app.ui.onboarding.applyOnboardingInsets
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import com.rabicheck.app.viewmodel.centers.ClinicDetails
 import kotlinx.coroutines.launch
 
-class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
+class ClinicDetailsFragment : BottomSheetDialogFragment(R.layout.fragment_clinic_details) {
     private val model by navGraphViewModels<CenterListViewModel>(R.id.onboarding)
+
+    private val clinicId get() = requireNotNull(requireArguments().getString("clinicId"))
+
+    // Leave the directory visible underneath
+    override fun onStart() {
+        super.onStart()
+        val sheet = requireDialog() as BottomSheetDialog
+        sheet.window?.setDimAmount(0.45f)
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.background = null
+        sheet.setDismissWithAnimation(android.animation.ValueAnimator.areAnimatorsEnabled())
+        sheet.behavior.apply {
+            maxHeight = (resources.configuration.screenHeightDp * resources.displayMetrics.density * 0.88f).toInt()
+            skipCollapsed = true
+            state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    override fun onDestroyView() {
+        model.closeDetails(clinicId)
+        super.onDestroyView()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentClinicDetailsBinding.bind(view)
-        binding.root.applyOnboardingInsets(R.dimen.picker_bottom)
         binding.prepareViews()
-        val id = requireNotNull(requireArguments().getString("clinicId"))
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.openDetails(id)
-                launch { model.watchTime() }
+                model.openDetails(clinicId)
                 model.state.collect { binding.render(it) }
             }
         }
@@ -57,8 +72,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         if (config.screenWidthDp < 350 || config.fontScale > 1.15f) {
             stackControls()
         }
-        up.setOnClickListener { findNavController().popBackStack() }
-        detailClose.setOnClickListener { findNavController().popBackStack() }
+        up.setOnClickListener { dismiss() }
         publicHours.label.setText(R.string.detail_hours)
         publicHours.icon.setImageResource(R.drawable.ic_rabi_clock)
         detailTown.label.setText(R.string.detail_town)
@@ -84,7 +98,8 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             button.updateLayoutParams<LinearLayout.LayoutParams> {
                 width = MATCH_PARENT
                 weight = 0f
-                bottomMargin = marginEnd
+                bottomMargin = (6 * resources.displayMetrics.density).toInt()
+                marginStart = 0
                 marginEnd = 0
             }
         }
@@ -103,7 +118,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             details.status.report?.status == VaccineStatus.OUT_OF_STOCK) {
             model.showMap(true)
         } else model.showResult(details.center.id)
-        findNavController().popBackStack()
+        dismiss()
     }
 
     // Loading and withdrawal
@@ -121,7 +136,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
                 else -> R.string.detail_removed
             }
             detailMessage.setText(message)
-            detailPrimary.setCompoundDrawablesRelative(null, null, null, null)
+            detailPrimary.icon = null
             detailPrimary.setText(R.string.town_retry)
             detailPrimary.setOnClickListener { model.refresh() }
             return
@@ -130,22 +145,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         val center = details.center
         val context = root.context
         val listed = center.listing != null
-        val config = resources.configuration
-        backdrop.isVisible = listed && config.screenHeightDp > 680 && config.fontScale <= 1.15f
-        if (listed && detailHeading.indexOfChild(up) == 0) {
-            detailHeading.removeView(up)
-            detailHeading.removeViewAt(1)
-            detailHeading.addView(up)
-            up.setImageResource(R.drawable.ic_rabi_close)
-            up.setContentDescription(getString(R.string.queue_close))
-            detailTitle.gravity = android.view.Gravity.CENTER_VERTICAL
-            detailTitle.setTextColor(context.getColor(R.color.rabi_brown))
-        }
-        root.setBackgroundColor(context.getColor(if (backdrop.isVisible) R.color.rabi_sub else R.color.rabi_surface))
-        detailClose.isVisible = backdrop.isVisible
-        backdrop.setOnClickListener { findNavController().popBackStack() }
         detailTitle.setText(if (listed) R.string.clinic_details_heading else R.string.detail_title)
-        detailTitle.textSize = if (listed) 14f else 20f
         visitQuestions.isVisible = !listed
         notice.isVisible = !listed || details.stale
         detailAddress.setTextColor(context.getColor(R.color.rabi_brown))
@@ -173,14 +173,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         publicHours.root.isVisible = listed
         publicHours.value.text = if (details.stale) getString(R.string.call_confirm) else context.scheduleLabel(center)
         schedule.showHours(if (details.stale) emptyMap() else center.hours)
-        val update = details.status.report
-        report.isVisible = update != null
-        report.text = update?.let {
-            val date = java.time.format.DateTimeFormatter.ofLocalizedDateTime(
-                java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT,
-            ).withLocale(resources.configuration.locales[0]).withZone(com.rabicheck.app.data.model.Center.MANILA)
-            getString(R.string.center_report, date.format(it.reportedAt))
-        }
+        report.showReport(details.status, includeNote = true)
         showStatus(details)
         showActions(details)
     }
@@ -196,7 +189,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             false -> detailOpen.badge(R.string.center_closed, Tone.BROWN)
             null -> detailOpen.badge(R.string.detail_unknown_hours, Tone.GRAY)
         }
-        detailSupply.showStock(stock, details.phone != null)
+        detailSupply.showStock(details.status)
 
         val tone = when {
             details.stale || open == false || stock == VaccineStatus.OUT_OF_STOCK -> Tone.GOLD
@@ -216,7 +209,13 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
 
     // Clinic action priority
     private fun FragmentClinicDetailsBinding.showActions(details: ClinicDetails) {
-        if (details.center.listing != null && !details.stale) {
+        val listed = details.center.listing != null && !details.stale
+        val split = listed && detailActions.orientation == LinearLayout.HORIZONTAL
+        val gap = if (split) (8 * resources.displayMetrics.density).toInt() else 0
+        if ((detailMap.layoutParams as LinearLayout.LayoutParams).marginEnd != gap) {
+            detailMap.updateLayoutParams<LinearLayout.LayoutParams> { marginEnd = gap }
+        }
+        if (listed) {
             detailPrimary.isVisible = false
             detailMap.isVisible = true
             detailMap.isEnabled = !model.state.value.loading
@@ -244,9 +243,12 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             details.center.point != null -> R.string.detail_directions
             else -> R.string.detail_search
         }
-        detailPrimary.setText(primary)
-        if (primary == R.string.detail_directions) detailPrimary.smallIcon(R.drawable.ic_clinic_directions)
-        else detailPrimary.setCompoundDrawablesRelative(null, null, null, null)
+        if (primary == R.string.detail_directions) {
+            detailPrimary.showAction(primary, R.drawable.ic_clinic_directions)
+        } else {
+            detailPrimary.setText(primary)
+            detailPrimary.icon = null
+        }
         detailPrimary.setOnClickListener {
             when {
                 details.stale -> model.refresh()
@@ -264,16 +266,10 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         BLUE(R.color.rabi_blue, R.color.rabi_ice),
     }
 
-    private fun TextView.badge(@StringRes label: Int, tone: Tone, @DrawableRes icon: Int? = null) {
-        val ink = context.getColor(tone.ink)
+    private fun TextView.badge(@StringRes label: Int, tone: Tone) {
         setText(label)
-        setTextColor(ink)
+        setTextColor(context.getColor(tone.ink))
         backgroundTintList = ColorStateList.valueOf(context.getColor(tone.fill))
-        val symbol = icon ?: if (id == R.id.detail_open) R.drawable.ic_rabi_clock else R.drawable.ic_rabi_add_square
-        val drawable = requireNotNull(AppCompatResources.getDrawable(context, symbol))
-        val size = (14 * resources.displayMetrics.density).toInt()
-        drawable.setBounds(0, 0, size, size)
-        setCompoundDrawablesRelative(drawable, null, null, null)
-        TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(ink))
+        smallIcon(R.drawable.ic_rabi_clock)
     }
 }

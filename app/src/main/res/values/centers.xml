@@ -30,7 +30,7 @@
     <string name="center_info">About the directory</string>
     <string name="center_info_heading">ABOUT CENTERS</string>
     <string name="center_info_title">Clinic information</string>
-    <string name="center_info_body">Confirm the address, hours and vaccine supply with the clinic. Listings may change.</string>
+    <string name="center_info_body">Vaccine updates come from verified clinic staff and expire after 24 hours. Check the report time before you travel.</string>
     <string name="center_location_options">Location options</string>
     <string name="center_location_detail">Choose a city or town</string>
     <string name="center_offline_title">No internet connection</string>
@@ -50,11 +50,11 @@
     <string name="center_area">%1$s · %2$s</string>
     <string name="center_closed">Closed now</string>
     <string name="center_hours_unknown">Hours unknown</string>
-    <string name="center_vaccine_available">Vaccine reported available</string>
+    <string name="center_vaccine_available">Vaccine available</string>
     <string name="center_vaccine_limited">Limited vaccine supply</string>
     <string name="center_vaccine_out">Vaccine out of stock</string>
-    <string name="center_vaccine_unknown">Call to confirm vaccine stock</string>
-    <string name="center_report">Vaccine update · %1$s\nCall to confirm supply.</string>
+    <string name="center_vaccine_unknown">Vaccine status unknown</string>
+    <string name="center_report">Clinic update · %1$s</string>
     <string name="center_verified">Verified %1$s</string>
     <string name="map_note">Approximate locations only. Confirm the address before you go.</string>
     <string name="osm_credit" translatable="false">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
@@ -75,4 +75,12 @@
     <string name="area_allow">Allow</string>
     <string name="area_unavailable">Location unavailable</string>
     <string name="area_found">Town found</string>
+    <string name="stock_awaiting">No vaccine update yet</string>
+    <string name="stock_unavailable">Vaccine update unavailable</string>
+    <string name="stock_expired">Vaccine update expired</string>
+    <string name="stock_last">Last report · %1$s</string>
+    <string name="stock_note_confirmed">The clinic confirmed supply.</string>
+    <string name="stock_note_call">Call before visiting.</string>
+    <string name="stock_note_alternatives">Check other nearby clinics.</string>
+    <string name="stock_note_unknown">No current supply report.</string>
 </resources>

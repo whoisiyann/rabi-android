@@ -17,7 +17,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.navGraphViewModels
-import androidx.navigation.fragment.findNavController
 import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.ui.onboarding.tryOpenLink
@@ -132,7 +131,7 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
             model.startDirections(center)
             val parent = requireParentFragment()
             dismiss()
-            if (parent is ClinicDetailsFragment) parent.findNavController().popBackStack()
+            if (parent is ClinicDetailsFragment) parent.dismiss()
         }
         actionConfirm.setOnClickListener {
             if (!canConfirm(details)) return@setOnClickListener

@@ -39,11 +39,6 @@
         <item name="drawableTint">@color/rabi_brown</item>
         <item name="android:focusable">true</item>
     </style>
-    <style name="Widget.Rabi.LocatorAction.MapPrimary">
-        <item name="android:backgroundTint">@color/map_accent</item>
-        <item name="android:textColor">@color/map_button_ink</item>
-        <item name="drawableTint">@color/map_button_ink</item>
-    </style>
     <style name="Widget.Rabi.ClinicButton" parent="Widget.Rabi.ClinicAction">
         <item name="android:paddingHorizontal">4dp</item>
         <item name="android:textSize">13sp</item>

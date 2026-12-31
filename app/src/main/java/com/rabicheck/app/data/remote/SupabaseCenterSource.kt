@@ -42,6 +42,7 @@ internal data class VaccineDto(
     val reportedAt: String,
     val expiresAt: String,
     val isStale: Boolean,
+    val note: JsonElement? = null,
 )
 
 internal object SupabaseCenterSource {

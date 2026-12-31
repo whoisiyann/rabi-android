@@ -165,6 +165,33 @@ class CenterListViewModelTest {
         assertEquals(2, calls)
     }
 
+    @Test fun stockUpdatesKeepTheRouteUntilTheDestinationMoves() = runTest {
+        val clinic = first.copy(point = ClinicPoint(16.05, 120.35))
+        data = listOf(clinic)
+        val screen = CenterListViewModel(load = { if (offline) throw IOException() else data }, now = { now },
+            route = { start, end -> RoadRoute(listOf(start, end), 1700.0, 180.0) })
+        screen.open(null)
+        backgroundScope.launch { screen.watchReports() }
+        testScheduler.runCurrent()
+        screen.startDirections(clinic)
+        screen.onPosition(ClinicPoint(16.04, 120.34), 5.0, true)
+        testScheduler.runCurrent()
+        val road = requireNotNull(screen.state.value.trip.road)
+        val report = VaccineReport(VaccineStatus.LIMITED, now, now.plusSeconds(3600))
+        data = listOf(clinic.copy(vaccine = report))
+        testScheduler.advanceTimeBy(60_001)
+        assertEquals(road, screen.state.value.trip.road)
+        assertEquals(report, screen.state.value.selectedRow?.status?.report)
+        offline = true
+        testScheduler.advanceTimeBy(60_001)
+        assertEquals(road, screen.state.value.trip.road)
+        assertNull(screen.state.value.selectedRow?.status?.report)
+        offline = false
+        data = listOf(clinic.copy(point = ClinicPoint(16.06, 120.35)))
+        testScheduler.advanceTimeBy(60_001)
+        assertNull(screen.state.value.trip.destination)
+    }
+
     @Test fun firstLocationDuringRefreshStillStartsOneRoute() = runTest {
         val here = ClinicPoint(16.04, 120.34)
         val clinic = first.copy(point = ClinicPoint(16.05, 120.35))
@@ -333,6 +360,46 @@ class CenterListViewModelTest {
         now = now.plusSeconds(5)
         testScheduler.advanceTimeBy(5001)
         assertNull(ui.rows.single().status.report)
+        assertEquals(report.reportedAt, ui.rows.single().status.lastReportAt)
+    }
+
+    @Test fun staffStatusChangesReachTheListAndOpenSheetTogether() = runTest {
+        model.open(null)
+        model.openDetails(first.id)
+        testScheduler.runCurrent()
+        for (stock in VaccineStatus.entries) {
+            val report = VaccineReport(stock, now.minusSeconds(20), now.plusSeconds(30))
+            data = listOf(first.copy(vaccine = report))
+            model.refresh()
+            testScheduler.runCurrent()
+            assertEquals(report, ui.details?.status?.report)
+            assertEquals(ui.details?.status, ui.selectedRow?.status)
+        }
+    }
+
+    @Test fun openSheetPicksUpStaffChangesAndReleasesItsSelection() = runTest {
+        model.open(null)
+        model.openDetails(first.id)
+        backgroundScope.launch { model.watchReports() }
+        testScheduler.runCurrent()
+        val report = VaccineReport(VaccineStatus.OUT_OF_STOCK, now, now.plusSeconds(3600))
+        data = listOf(first.copy(vaccine = report), data.last())
+        testScheduler.advanceTimeBy(60_001)
+        assertEquals(report, ui.details?.status?.report)
+        assertEquals(report, ui.selectedRow?.status?.report)
+        offline = true
+        testScheduler.advanceTimeBy(60_001)
+        assertNull(ui.details?.status?.report)
+        assertTrue(ui.details?.status?.reportUnavailable == true)
+        assertEquals(2, ui.rows.size)
+        offline = false
+        testScheduler.advanceTimeBy(60_001)
+        assertEquals(report, ui.details?.status?.report)
+        assertFalse(requireNotNull(ui.details).status.reportUnavailable)
+        model.closeDetails(first.id)
+        model.select("b")
+        assertNull(ui.details)
+        assertEquals("b", ui.selectedId)
     }
 
     @Test fun detailsKeepIdentityAfterClosingAndDropWithdrawnClinics() = runTest {

@@ -102,6 +102,7 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.open(preferences.selected)
                 launch { model.watchTime() }
+                launch { model.watchReports() }
                 model.state.collect { state ->
                     val unavailable = state.failed && !state.stale && !state.loading && !state.mapMode
                     val adapter = if (unavailable && isOffline()) offlineSection else sections

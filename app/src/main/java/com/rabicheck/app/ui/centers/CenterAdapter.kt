@@ -12,8 +12,6 @@ import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.databinding.ItemCenterBinding
 import com.rabicheck.app.viewmodel.centers.CenterRow
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 // Persistent directory section
 internal class DirectorySection(private val view: View) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -53,10 +51,6 @@ internal class CenterAdapter(
         val center = row.center
         val status = row.status
         val context = root.context
-        val locale = root.resources.configuration.locales[0]
-        val date = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-            .withLocale(locale)
-            .withZone(Center.MANILA)
         clinicName.text = center.name
         clinicArea.text = center.town.name
         clinicType.text = context.clinicType(center)
@@ -69,15 +63,8 @@ internal class CenterAdapter(
         val listed = center.listing?.hoursText != null && !row.stale
         if (center.listing != null) clinicHours.setText(R.string.clinic_no_hours)
         clinicHours.isVisible = !listed
-        val report = status.report
-        clinicVaccine.showStock(report?.status, center.phone != null)
-        clinicReport.isVisible = report != null
-        clinicReport.text = if (report == null) {
-            null
-        } else {
-            val reportDate = date.format(report.reportedAt)
-            context.getString(R.string.center_report, reportDate)
-        }
+        clinicVaccine.showStock(status)
+        clinicReport.showReport(status)
 
         clinicAddress.text = center.address.removeSuffix(", Pangasinan").removeSuffix(", " + center.town.name)
             .ifBlank { context.getString(R.string.address_unknown) }

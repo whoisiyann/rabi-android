@@ -17,8 +17,7 @@
     <string name="detail_closed">Closed</string>
     <string name="detail_range">%1$s – %2$s</string>
     <string name="detail_ask">What to ask</string>
-    <string name="detail_ask_body">Ask about bite assessment, vaccine availability and where to go for care.</string>
-    <string name="detail_confirm">Confirm services directly with the clinic.</string>
+    <string name="detail_ask_body">Ask where to go for a bite assessment and what to bring.</string>
     <string name="detail_search">Find on Google Maps</string>
     <string name="detail_other">Other centers</string>
     <string name="detail_find_another">Find another center</string>

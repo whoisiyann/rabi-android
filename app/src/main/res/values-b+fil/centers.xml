@@ -25,7 +25,7 @@
     <string name="center_info">Tungkol sa listahan</string>
     <string name="center_info_heading">TUNGKOL SA MGA KLINIKA</string>
     <string name="center_info_title">Impormasyon ng klinika</string>
-    <string name="center_info_body">Tiyakin sa klinika ang lokasyon, oras at suplay. Maaaring magbago ang impormasyon.</string>
+    <string name="center_info_body">Mula sa beripikadong kawani ng klinika ang ulat sa bakuna. Valid ito sa loob ng 24 oras. Tingnan ang oras ng ulat bago bumiyahe.</string>
     <string name="center_location_options">Mga opsyon sa lokasyon</string>
     <string name="center_location_detail">Pumili ng bayan</string>
     <string name="center_offline_title">Walang internet</string>
@@ -45,11 +45,11 @@
     <string name="center_area">%1$s · %2$s</string>
     <string name="center_closed">Sarado ngayon</string>
     <string name="center_hours_unknown">Walang tiyak na oras</string>
-    <string name="center_vaccine_available">May ulat na may bakuna</string>
+    <string name="center_vaccine_available">May bakuna</string>
     <string name="center_vaccine_limited">Kaunti ang bakuna</string>
     <string name="center_vaccine_out">Ubos ang bakuna</string>
-    <string name="center_vaccine_unknown">Tumawag para tiyakin ang stock ng bakuna</string>
-    <string name="center_report">Ulat sa bakuna · %1$s\nTumawag para makumpirma ang suplay.</string>
+    <string name="center_vaccine_unknown">Hindi tiyak ang suplay ng bakuna</string>
+    <string name="center_report">Ulat ng klinika · %1$s</string>
     <string name="center_verified">Na-verify noong %1$s</string>
     <string name="map_note">Tantiya lang ang lokasyon. Tiyakin ang address bago pumunta.</string>
     <string name="map_no_points">Walang pin para sa mga klinikang ito</string>
@@ -69,4 +69,12 @@
     <string name="area_allow">Payagan</string>
     <string name="area_unavailable">Hindi matukoy ang lokasyon</string>
     <string name="area_found">Nahanap ang bayan</string>
+    <string name="stock_awaiting">Wala pang ulat sa bakuna</string>
+    <string name="stock_unavailable">Hindi makuha ang ulat sa bakuna</string>
+    <string name="stock_expired">Luma na ang ulat sa bakuna</string>
+    <string name="stock_last">Huling ulat · %1$s</string>
+    <string name="stock_note_confirmed">Kinumpirma ng klinika ang suplay.</string>
+    <string name="stock_note_call">Tumawag bago pumunta.</string>
+    <string name="stock_note_alternatives">Tingnan ang ibang kalapit na klinika.</string>
+    <string name="stock_note_unknown">Walang kasalukuyang ulat sa suplay.</string>
 </resources>

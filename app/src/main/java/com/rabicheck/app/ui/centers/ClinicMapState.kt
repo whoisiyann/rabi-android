@@ -86,23 +86,26 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
         else -> getString(R.string.clinic_map_label)
     }
     mapBack.contentDescription = getString(if (route) R.string.clear_route else R.string.clinic_map_back)
-    mapPanel.show(center != null || empty || error != null || here, center?.id.takeUnless { here }, route)
+    mapPanel.show(center != null || empty || error != null || here, center?.id.takeUnless { here }, trip)
     mapDetails.isVisible = center != null && !route && !here
     mapDetails.text = center?.let { getString(R.string.center_area, clinicType(it), getString(R.string.clinic_more)) }
     mapsFallback.isVisible = center != null && !here
     mapsFallback.isEnabled = !state.loading
     mapTitle.isVisible = (road == null && (center != null || empty || here)) || trip.following
     mapBody.isVisible = mapTitle.isVisible && !trip.following
-    mapInfo.isVisible = row != null && !route && !here
-    mapStock.isVisible = mapInfo.isVisible
-    if (mapStock.isVisible) mapStock.showStock(row?.status?.report?.status, center?.phone != null)
+    mapStock.isVisible = row != null && !route && !here
+    mapInfo.isVisible = mapStock.isVisible && row?.meters != null
+    if (mapStock.isVisible && row != null) {
+        mapStock.showStock(row.status)
+        mapReport.showReport(row.status)
+    } else mapReport.isVisible = false
     if (here) {
         mapTitle.setText(R.string.clinic_map_location)
         mapBody.setText(if (trip.status == LocationStatus.APPROXIMATE) R.string.pin_imprecise else R.string.pin_ready)
     } else if (center != null) {
         mapTitle.text = center.name
         mapBody.text = center.address.ifBlank { getString(R.string.address_unknown) }
-        mapInfo.text = distanceLabel(row, state.nearestId) ?: getString(R.string.distance_pending)
+        mapInfo.text = distanceLabel(row, state.nearestId)
     } else {
         val message = when {
             state.loading -> R.string.center_loading to R.string.map_note
@@ -141,9 +144,12 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
     mapCall.isEnabled = !state.loading
     mapCall.showPhone(center?.phone != null)
     routeFollow.isVisible = road != null
-    routeFollow.setText(if (trip.following) R.string.clinic_route_end else R.string.clinic_route_follow)
-    if (road != null && !trip.following) routeFollow.smallIcon(R.drawable.ic_rabi_navigation)
-    else routeFollow.setCompoundDrawablesRelative(null, null, null, null)
+    if (trip.following) {
+        routeFollow.setText(R.string.clinic_route_end)
+        routeFollow.icon = null
+    } else if (road != null) {
+        routeFollow.showAction(R.string.clinic_route_follow, R.drawable.ic_rabi_navigation)
+    }
     routeSteps.isVisible = road?.steps?.isNotEmpty() == true
     mapMissing.isVisible = empty && state.rows.isNotEmpty() && !state.failed && center == null
     mapClear.isVisible = center == null && state.filtered && empty
