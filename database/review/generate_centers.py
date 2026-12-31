@@ -28,7 +28,7 @@ def values():
         towns = {row["source_number"]: row["town_id"] for row in csv.DictReader(file)}
     with (REVIEW / "centers.csv").open(encoding="utf-8-sig", newline="") as file:
         rows = csv.DictReader(file, strict=True)
-        if tuple(rows.fieldnames) != FIELDS:
+        if tuple(rows.fieldnames) != FIELDS + ("pin_source", "pin_precision"):
             raise ValueError("unexpected centers.csv header")
         ids, names, sources = set(), set(), set()
         for row in rows:
@@ -50,6 +50,15 @@ def values():
                 if field == "checked_on" or row[field]:
                     if date.fromisoformat(row[field]).isoformat() != row[field]:
                         raise ValueError(f"invalid date on line {rows.line_num}")
+            if bool(row["latitude"]) != bool(row["longitude"]):
+                raise ValueError(f"incomplete coordinates on line {rows.line_num}")
+            if row["latitude"]:
+                if row["pin_precision"] not in {"GATE", "FACILITY_NODE", "FACILITY_GROUNDS"}:
+                    raise ValueError(f"unknown pin precision on line {rows.line_num}")
+                if not re.fullmatch(r"https://www\.openstreetmap\.org/(node|way|relation)/[0-9]+", row["pin_source"]):
+                    raise ValueError(f"missing OSM reference on line {rows.line_num}")
+            elif row["pin_source"] or row["pin_precision"]:
+                raise ValueError(f"unexpected map metadata on line {rows.line_num}")
             data = [row["id"], "2026-09-30" if number else ""]
             data.extend(row[field] for field in FIELDS[1:-1])
             yield "  (" + ", ".join(map(literal, data)) + ", true)"

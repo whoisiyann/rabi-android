@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(20);
+select plan(21);
 
 select ok((select relrowsecurity from pg_class where oid='private.center_listings'::regclass),
   'listing storage uses RLS');
@@ -15,6 +15,11 @@ select is((select count(*) from private.center_listings where source_date='2026-
 select ok(exists(select from private.center_listings where id = 'ph-46'
   and latitude = 16.0368299 and longitude = 120.3472826),
   'Villaflor uses the mapped hospital gate');
+
+select is((select count(*) from private.center_listings
+  where (id, latitude, longitude) in (('ph-100', 15.8425471, 120.2600525),
+    ('ph-111', 16.2678352, 119.8789296)) and clinic_id is null and is_published),
+  2::bigint, 'Aguilar and Bolinao keep distinct public facility points');
 
 -- Exercise the public paging contract without assuming a fixed total.
 create temporary view all_listings as
