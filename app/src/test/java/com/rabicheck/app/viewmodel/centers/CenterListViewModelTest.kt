@@ -35,6 +35,44 @@ class CenterListViewModelTest {
     private val ids get() = ui.rows.map { it.center.id }
     private val pinIds get() = ui.pins.map { it.id }
 
+    @Test fun mapFollowsFirstFixWithoutOverridingManualChoices() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        data = listOf(first.copy(point = here))
+        model.open(null)
+        testScheduler.runCurrent()
+        model.showMap(true)
+        model.locate(focus = false)
+        model.onPosition(here, 6.0, true)
+        assertTrue(ui.focusUser)
+        model.selectPin(first.id)
+        model.onPosition(ClinicPoint(16.041, 120.34), 8.0, true)
+        assertFalse(ui.focusUser)
+        assertEquals(first.id, ui.selectedId)
+        model.overview(true)
+        model.locate()
+        assertFalse(ui.overview)
+        assertTrue(ui.focusUser)
+        model.pauseCamera()
+        model.onPosition(here, 5.0, true)
+        assertFalse(ui.focusUser)
+        model.showMap(false)
+        model.chooseTown(north)
+        model.showMap(true)
+        assertFalse(ui.focusUser)
+    }
+
+    @Test fun lateFirstFixStillRecentersAfterTimeout() = runTest {
+        model.showMap(true)
+        model.locate()
+        model.locationStatus(LocationStatus.FINDING)
+        model.locationStatus(LocationStatus.UNAVAILABLE)
+        val here = ClinicPoint(16.04, 120.34)
+        model.onPosition(here, 12.0, true)
+        assertEquals(here, ui.trip.position)
+        assertTrue(ui.focusUser)
+        assertEquals(LocationStatus.READY, ui.trip.status)
+    }
+
     @Test fun panningPausesCameraButKeepsDistancesAndCanRecenter() = runTest {
         val here = ClinicPoint(16.04, 120.34)
         data = listOf(first.copy(point = here))

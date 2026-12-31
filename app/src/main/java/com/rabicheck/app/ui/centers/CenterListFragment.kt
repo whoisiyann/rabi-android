@@ -107,13 +107,19 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
                     val adapter = if (unavailable && isOffline()) offlineSection else sections
                     if (list.adapter !== adapter) list.adapter = adapter
                     back.isEnabled = state.mapMode
+                    val switching = map.root.isVisible != state.mapMode
                     list.isVisible = !state.mapMode
                     map.root.isVisible = state.mapMode
-                    header.render(state)
-                    header.renderLocation(state)
-                    if (state.mapMode) map.render(state)
-                    footer.render(state)
-                    rows.submitList(state.rows)
+                    if (state.mapMode) {
+                        map.render(state)
+                        if (switching) map.root.revealClinic(0)
+                    } else {
+                        header.render(state)
+                        header.renderLocation(state)
+                        footer.render(state)
+                        rows.submitList(state.rows)
+                        if (switching) list.revealClinic(8)
+                    }
                 }
             }
         }
@@ -147,7 +153,8 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
             insets
         }
         val adjustOverview = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            map.clinicMap.setMapArea(map.mapTop.bottom, map.mapBottom.top)
+            val bottom = map.mapBottom.top + if (map.mapPanel.isVisible) map.osmCredit.top else 0
+            map.clinicMap.setMapArea(map.mapTop.bottom, bottom)
         }
         map.mapTop.addOnLayoutChangeListener(adjustOverview)
         map.mapBottom.addOnLayoutChangeListener(adjustOverview)
@@ -327,6 +334,11 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         findArea.smallIcon(R.drawable.ic_rabi_search)
         val config = resources.configuration
         if (config.screenWidthDp < 360 || config.fontScale > 1.15f) {
+            if (config.screenWidthDp / config.fontScale < 234) pinActions.stackButtons()
+            else {
+                mapDirections.textSize = 13f
+                mapCall.textSize = 13f
+            }
             mapQuery.setHint(R.string.map_find)
             mapQuery.setPaddingRelative((6 * resources.displayMetrics.density).roundToInt(), 0, 0, 0)
             for (button in listOf(mapList, mapTown, findArea, mapRecenter)) {

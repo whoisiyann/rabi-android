@@ -5,6 +5,7 @@ import androidx.core.view.isVisible
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.RoadStep
 import com.rabicheck.app.databinding.ViewCenterMapBinding
+import com.rabicheck.app.viewmodel.centers.CameraMode
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.LocationStatus
 import kotlin.math.ceil
@@ -33,7 +34,7 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
     val trip = state.trip
     val road = trip.road
     val route = trip.destination != null
-    val here = state.focusUser && trip.position != null && !route
+    val here = state.camera == CameraMode.RECENTER && trip.position != null && !route
     val browsing = !here && center == null && !state.overview
     val empty = state.pins.isEmpty()
     val pending = trip.status in listOf(LocationStatus.REQUEST, LocationStatus.PERMISSION, LocationStatus.FINDING)
@@ -50,7 +51,11 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
     mapRhu.isSelected = state.type == com.rabicheck.app.data.model.CenterType.RHU
     mapNearest.isSelected = state.focusUser
     mapTown.isSelected = state.town != null
-    myLocation.isSelected = state.focusUser
+    val following = state.focusUser && trip.position != null
+    if (myLocation.isSelected != following) {
+        myLocation.isSelected = following
+        myLocation.setImageResource(if (following) R.drawable.ic_location_tracking else R.drawable.ic_rabi_crosshair)
+    }
     mapProgress.isVisible = state.loading || pending
     browseControls.isVisible = browsing
     browseBottom.isVisible = center == null && !here && !empty
@@ -81,7 +86,7 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
         else -> getString(R.string.clinic_map_label)
     }
     mapBack.contentDescription = getString(if (route) R.string.clear_route else R.string.clinic_map_back)
-    mapPanel.isVisible = center != null || empty || error != null || here
+    mapPanel.show(center != null || empty || error != null || here, center?.id.takeUnless { here }, route)
     mapDetails.isVisible = center != null && !route && !here
     mapDetails.text = center?.let { getString(R.string.center_area, clinicType(it), getString(R.string.clinic_more)) }
     mapsFallback.isVisible = center != null && !here
@@ -130,16 +135,15 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
     routeClear.isVisible = route && !trip.following
     pinActions.isVisible = center != null && !here
     mapDirections.isVisible = !route || failed || error != null
-    mapDirections.setText(when {
-        failed -> R.string.town_retry
-        center?.point == null -> R.string.clinic_no_pin
-        else -> R.string.detail_directions
-    })
+    if (failed) mapDirections.showAction(R.string.town_retry, R.drawable.ic_clinic_directions)
+    else mapDirections.showDirections(center?.point != null)
     mapDirections.isEnabled = !state.loading
     mapCall.isEnabled = !state.loading
-    mapCall.setText(if (center?.phone == null) R.string.clinic_no_call else R.string.pin_call)
+    mapCall.showPhone(center?.phone != null)
     routeFollow.isVisible = road != null
     routeFollow.setText(if (trip.following) R.string.clinic_route_end else R.string.clinic_route_follow)
+    if (road != null && !trip.following) routeFollow.smallIcon(R.drawable.ic_rabi_navigation)
+    else routeFollow.setCompoundDrawablesRelative(null, null, null, null)
     routeSteps.isVisible = road?.steps?.isNotEmpty() == true
     mapMissing.isVisible = empty && state.rows.isNotEmpty() && !state.failed && center == null
     mapClear.isVisible = center == null && state.filtered && empty

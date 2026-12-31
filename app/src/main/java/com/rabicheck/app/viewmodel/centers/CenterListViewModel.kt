@@ -6,6 +6,7 @@ import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterStatus
 import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
+import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.data.model.RoadRoute
 import com.rabicheck.app.data.model.distanceMeters
 import com.rabicheck.app.data.remote.OsrmClient
@@ -36,6 +37,8 @@ internal data class ClinicDetails(val center: Center, val status: CenterStatus, 
         status.open != false && status.report?.status == VaccineStatus.AVAILABLE
 }
 
+internal enum class CameraMode { BROWSE, AUTO, RECENTER }
+
 internal data class CenterListState(
     val town: Town? = null,
     val query: String = "",
@@ -55,10 +58,12 @@ internal data class CenterListState(
     val rows: List<CenterRow> = emptyList(),
     val details: ClinicDetails? = null,
     val trip: TripState = TripState(),
-    val focusUser: Boolean = false,
+    val camera: CameraMode = CameraMode.BROWSE,
     val focusChange: Int = 0,
 ) {
     val filtered get() = query.isNotBlank() || type != null || town != null || openOnly || allDay
+    val focusUser get() = camera == CameraMode.RECENTER ||
+        (camera == CameraMode.AUTO && !filtered && trip.position?.let(Pangasinan::contains) == true)
     val mapTown get() = town ?: mappedTowns.keys.find { it.name == "Dagupan City" } ?: mappedTowns.keys.firstOrNull()
     val nearestId get() = rows.firstOrNull { it.meters != null }?.center?.id
     val selectedRow get() = rows.find { it.expanded && !stale }
@@ -166,7 +171,8 @@ internal class CenterListViewModel(
     fun showMap(show: Boolean) {
         if (!show) clearRoute()
         render(current.value.copy(mapMode = show, overview = false,
-            focusUser = false, returnToList = false))
+            camera = if (show && !current.value.filtered && current.value.selectedId == null) CameraMode.AUTO else CameraMode.BROWSE,
+            returnToList = false))
     }
 
     // Open the selected map card
@@ -174,7 +180,7 @@ internal class CenterListViewModel(
         if (current.value.rows.none { it.center.id == id && !it.stale }) return
         select(id)
         val screen = current.value
-        current.value = screen.copy(mapMode = true, focusUser = false, overview = false,
+        current.value = screen.copy(mapMode = true, camera = CameraMode.BROWSE, overview = false,
             returnToList = screen.returnToList || !screen.mapMode, focusChange = screen.focusChange + 1)
     }
 
@@ -182,7 +188,7 @@ internal class CenterListViewModel(
     fun overview(show: Boolean) {
         clearRoute()
         val screen = current.value
-        render(screen.copy(overview = show, focusUser = false, selectedId = null,
+        render(screen.copy(overview = show, camera = CameraMode.BROWSE, selectedId = null,
             returnToList = false, focusChange = screen.focusChange + 1))
     }
 
@@ -191,7 +197,7 @@ internal class CenterListViewModel(
         val screen = current.value
         when {
             screen.trip.destination != null -> clearRoute()
-            screen.focusUser -> render(screen.copy(focusUser = false, focusChange = screen.focusChange + 1))
+            screen.camera == CameraMode.RECENTER -> render(screen.copy(camera = CameraMode.BROWSE, focusChange = screen.focusChange + 1))
             screen.returnToList -> showMap(false)
             screen.selectedRow != null || screen.overview -> overview(false)
             else -> showMap(false)
@@ -201,7 +207,7 @@ internal class CenterListViewModel(
     fun followRoad() {
         val screen = current.value
         if (screen.trip.road == null) return
-        current.value = screen.copy(trip = screen.trip.copy(following = true), focusUser = true,
+        current.value = screen.copy(trip = screen.trip.copy(following = true), camera = CameraMode.RECENTER,
             focusChange = screen.focusChange + 1)
     }
 
@@ -209,7 +215,7 @@ internal class CenterListViewModel(
     fun browseTown(town: Town?) {
         clearRoute()
         val screen = current.value
-        render(screen.copy(town = town, selectedId = null, overview = false, focusUser = false,
+        render(screen.copy(town = town, selectedId = null, overview = false, camera = CameraMode.BROWSE,
             returnToList = false, focusChange = screen.focusChange + 1))
     }
 
@@ -222,19 +228,20 @@ internal class CenterListViewModel(
     // Find nearby clinics on request
     fun locate(focus: Boolean = true) {
         val screen = current.value
+        val next = if (focus) screen.copy(camera = CameraMode.RECENTER, overview = false,
+            focusChange = screen.focusChange + 1) else screen
         val trip = screen.trip
-        if (trip.tracking && (trip.position != null || trip.status == LocationStatus.FINDING)) {
-            if (focus) current.value = screen.copy(focusUser = true, focusChange = screen.focusChange + 1)
+        if (trip.tracking && trip.status != LocationStatus.UNAVAILABLE) {
+            current.value = next
             return
         }
-        render(screen.copy(trip = TripState(LocationStatus.REQUEST, destination = trip.destination),
-            focusUser = focus, focusChange = screen.focusChange + if (focus) 1 else 0))
+        render(next.copy(trip = TripState(LocationStatus.REQUEST, destination = trip.destination)))
     }
 
     // Keep tracking after manual panning
     fun pauseCamera() {
         val screen = current.value
-        if (screen.focusUser) current.value = screen.copy(focusUser = false)
+        if (screen.camera != CameraMode.BROWSE) current.value = screen.copy(camera = CameraMode.BROWSE)
     }
 
     // Start only after sharing approval
@@ -243,21 +250,23 @@ internal class CenterListViewModel(
         if (screen.loading || clinic !in screen.pins) return
         routeRequest?.cancel()
         val trip = TripState(LocationStatus.REQUEST, destination = clinic)
-        render(screen.copy(mapMode = true, selectedId = clinic.id, trip = trip, focusUser = false))
+        render(screen.copy(mapMode = true, selectedId = clinic.id, trip = trip, camera = CameraMode.BROWSE))
     }
 
     // Explain why location is missing
-    fun locationStatus(status: LocationStatus, focus: Boolean = current.value.focusUser) {
+    fun locationStatus(status: LocationStatus, focus: Boolean = current.value.camera == CameraMode.RECENTER) {
         val screen = current.value
         routeRequest?.cancel()
-        render(screen.copy(trip = TripState(status, destination = screen.trip.destination), focusUser = focus))
+        render(screen.copy(trip = TripState(status, destination = screen.trip.destination),
+            camera = if (focus) CameraMode.RECENTER else screen.camera, overview = !focus && screen.overview))
     }
 
     // Remove location when leaving Centers
     fun stopLocation() {
         routeRequest?.cancel()
         val screen = current.value
-        render(screen.copy(trip = TripState(), focusUser = false, focusChange = screen.focusChange + 1))
+        val camera = if (screen.mapMode && screen.trip.destination == null) screen.camera else CameraMode.BROWSE
+        render(screen.copy(trip = TripState(), camera = camera, focusChange = screen.focusChange + 1))
     }
 
     // Stop sending location updates
@@ -395,7 +404,7 @@ internal class CenterListViewModel(
         val destination = trip.destination
         if (destination != null && (input.failed || destination.id != visibleSelection || destination !in directory)) {
             routeRequest?.cancel()
-            render(input.copy(trip = TripState(), focusUser = false))
+            render(input.copy(trip = TripState(), camera = CameraMode.BROWSE))
             return
         }
 

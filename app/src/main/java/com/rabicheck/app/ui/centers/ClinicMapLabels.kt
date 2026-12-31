@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.graphics.withTranslation
 import androidx.core.view.isVisible
@@ -97,13 +98,18 @@ internal fun ViewCenterMapBinding.labelPins(
     selected: String?,
     dot: android.graphics.PointF?,
     target: Int,
+    labels: MutableMap<String, TextView>,
 ) {
+    val visible = mutableSetOf<String>()
     val gap = target / 12
     val top = mapTop.bottom - gap * 2
     val controls = myLocation.parent as View
     val bottom = controls.top + if (browseBottom.isVisible) browseBottom.top else osmCredit.top
     val area = LabelBox(gap, top + gap, streetMap.width - 2 * gap, bottom - top - 2 * gap)
-    if (area.width < target || area.height < target) return
+    if (area.width < target || area.height < target) {
+        labels.values.forEach { it.isVisible = false }
+        return
+    }
     val markers = groups.map { group ->
         LabelBox(group.x - target / 2, group.y - markerAnchor(group, selected, target), target, target)
     }
@@ -116,8 +122,12 @@ internal fun ViewCenterMapBinding.labelPins(
     for ((index, group) in groups.withIndex()) {
         val id = selected?.takeIf { it in group.ids } ?: group.ids.singleOrNull() ?: continue
         val clinic = clinics[id] ?: continue
-        val label = ClinicLabel(root.context, selected = selected == id)
-        label.text = clinic.name
+        val label = labels.getOrPut(id) {
+            ClinicLabel(root.context, selected = selected == id).apply {
+                text = clinic.name
+                setOnClickListener { clinicMap.onChoose(listOf(clinic)) }
+            }
+        }
         val limit = minOf(area.width, target * 7 / 2)
         label.measure(View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -128,11 +138,15 @@ internal fun ViewCenterMapBinding.labelPins(
             box.x >= marker.right -> Gravity.START
             else -> Gravity.CENTER_HORIZONTAL
         }
-        label.setOnClickListener { clinicMap.onChoose(listOf(clinic)) }
-        overlay.addView(label, FrameLayout.LayoutParams(box.width, box.height).apply {
-            leftMargin = box.x
-            topMargin = box.y
-        })
+        visible += id
+        if (label.parent == null) {
+            overlay.addView(label, FrameLayout.LayoutParams(box.width, box.height))
+        } else if (label.layoutParams.width != box.width || label.layoutParams.height != box.height) {
+            label.layoutParams = FrameLayout.LayoutParams(box.width, box.height)
+        }
+        label.translationX = box.x.toFloat()
+        label.translationY = box.y.toFloat()
         occupied.add(box)
     }
+    labels.forEach { (id, label) -> label.isVisible = id in visible }
 }

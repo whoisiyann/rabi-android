@@ -22,7 +22,7 @@
     <string name="pin_off">I-on ang lokasyon at subukan ulit.</string>
     <string name="pin_imprecise">Tantiya lang ang layo. Payagan ang eksaktong lokasyon sa Mga Setting para sa ruta.</string>
     <string name="pin_ready">Nakaayos ayon sa layo sa tuwid na linya. Tumawag para tiyakin ang oras at bakuna.</string>
-    <string name="pin_timeout">Hindi makita ang lokasyon. Lumabas at subukan ulit.</string>
+    <string name="pin_timeout">Hinahanap pa ang lokasyon mo. Subukang lumabas para sa mas malakas na signal.</string>
     <string name="search_address">Maghanap ng klinika, bayan o address</string>
     <string name="search_tap">Pumili ng resulta para makita ang klinika.</string>
     <string name="pin_missing">Wala pang pin. Tingnan ang address sa Google Maps bago bumiyahe.</string>

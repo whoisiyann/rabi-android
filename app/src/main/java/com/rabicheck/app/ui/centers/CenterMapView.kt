@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageButton
@@ -31,6 +32,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     private val target = (48 * density).roundToInt()
     private var clinics = emptyMap<String, Center>()
     private var selectedId: String? = null
+    private var highlight = false
     private var viewport: MapViewport? = null
     private var topEdge = 0
     private var bottomEdge = 0
@@ -59,16 +61,24 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     fun render(pins: List<Center>, selected: String?, nearest: String?, journey: TripState) {
         val next = pins.associateBy { it.id }
         if (next == clinics && selected == selectedId && trip == journey && nearest == nearestId) return
+        val rebuild = next != clinics || selected != selectedId || nearest != nearestId ||
+            trip.road != null || journey.road != null
+        highlight = selected != null && selected != selectedId && isShown
         nearestId = nearest
         trip = journey
-        drawing.moveTo(trip.position) {
+        drawing.moveTo(trip.position, animate = isShown) {
             viewport?.let { map -> projectTrip(map) }
             invalidate()
         }
         clinics = next
         selectedId = selected
-        viewport = null
-        requestLayout()
+        if (rebuild || viewport == null) {
+            viewport = null
+            requestLayout()
+        } else {
+            viewport?.let(::projectTrip)
+            invalidate()
+        }
     }
 
     private fun projectTrip(map: MapViewport) {
@@ -84,7 +94,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
 
     // Fit province between floating controls
     fun setMapArea(top: Int, bottom: Int) {
-        if (bottom - top < 2 * target || top == topEdge && bottom == bottomEdge) return
+        if (bottom - top < target || top == topEdge && bottom == bottomEdge) return
         topEdge = top
         bottomEdge = bottom
         viewport = null
@@ -116,8 +126,10 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
             projectTrip(map)
             removeAllViews()
             for (group in map.groups(points, selectedId)) {
-                addPin(this, group, clinics, selectedId)
+                val pin = addPin(this, group, clinics, selectedId)
+                if (highlight && pin.isSelected) pin.highlightClinic(target)
             }
+            highlight = false
             base.prepare(map, mapWidth, mapHeight, this)
             invalidate()
         }
@@ -126,7 +138,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     }
 
     // Place clinic pin
-    fun addPin(layer: FrameLayout, group: PinGroup, centers: Map<String, Center>, selectedId: String?) {
+    fun addPin(layer: FrameLayout, group: PinGroup, centers: Map<String, Center>, selectedId: String?): View {
         val choices = group.ids.map { id -> centers.getValue(id) }
         val selected = selectedId in group.ids
         val pin = markerView(choices, selected, nearestId in group.ids)
@@ -135,6 +147,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         position.leftMargin = group.x - target / 2
         position.topMargin = group.y - markerAnchor(group, selectedId, target)
         layer.addView(pin, position)
+        return pin
     }
 
     // Create pin button

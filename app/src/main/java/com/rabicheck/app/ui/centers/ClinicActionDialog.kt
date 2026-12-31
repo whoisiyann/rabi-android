@@ -40,6 +40,7 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
     // Set up the clinic options
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogClinicActionBinding.bind(view)
+        binding.sheet.revealClinic()
         binding.prepareSheet()
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             binding.applyInsets(insets)
@@ -110,7 +111,8 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         val hasPoint = center.point != null
         sheetHeading.title.setText(if (hasPoint) R.string.detail_directions_heading else R.string.clinic_missing_pin)
         routeConfirm.isVisible = hasPoint || details.phone != null
-        routeConfirm.setText(if (hasPoint) R.string.show_route else R.string.clinic_call_title)
+        if (hasPoint) routeConfirm.showAction(R.string.show_route, R.drawable.ic_clinic_directions)
+        else routeConfirm.showAction(R.string.clinic_call_title, R.drawable.ic_clinic_call)
         destination.clinicTown.isVisible = !hasPoint
         actionConfirm.setText(if (hasPoint) R.string.maps_fallback else R.string.detail_search)
         destination.routeNotice.text = if (hasPoint) {
@@ -149,7 +151,7 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         cancel.isVisible = phone != null
         actionValue.isVisible = phone != null
         if (phone == null) {
-            actionConfirm.setCompoundDrawablesRelative(null, null, null, null)
+            actionConfirm.icon = null
             actionTitle.setText(R.string.detail_no_contact)
             actionHelp.setText(R.string.detail_no_phone_help)
             actionConfirm.setText(R.string.queue_close)
@@ -159,10 +161,10 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
 
         actionTitle.text = details.center.name
         actionHelp.setText(R.string.clinic_call_tip)
-        actionConfirm.setText(R.string.clinic_call_action)
+        actionConfirm.showAction(R.string.clinic_call_action, R.drawable.ic_clinic_call)
         actionConfirm.backgroundTintList = requireContext().getColorStateList(R.color.rabi_brown)
         actionConfirm.setTextColor(requireContext().getColor(R.color.rabi_surface))
-        actionConfirm.smallIcon(R.drawable.ic_rabi_phone)
+        actionConfirm.iconTint = actionConfirm.textColors
         actionConfirm.setOnClickListener {
             if (!canConfirm(details)) return@setOnClickListener
             finishAction(openDialer(phone), R.string.detail_no_dialer)

@@ -1,14 +1,19 @@
 package com.rabicheck.app.ui.centers
 
+import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Canvas
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.net.toUri
 import androidx.core.view.doOnLayout
+import androidx.core.view.doOnPreDraw
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Pangasinan
@@ -25,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -75,6 +81,34 @@ internal class MapLibreClinicMap(
     private val overlay = object : FrameLayout(context) {
         init { layoutDirection = View.LAYOUT_DIRECTION_LTR }
 
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var dragging = false
+
+        // Pass marker drags to the map
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                downX = event.x
+                downY = event.y
+                dragging = false
+            } else if (!dragging && event.actionMasked == MotionEvent.ACTION_MOVE &&
+                event.pointerCount == 1 && (abs(event.x - downX) > slop || abs(event.y - downY) > slop)) {
+                dragging = true
+                val start = MotionEvent.obtain(event)
+                try {
+                    start.action = MotionEvent.ACTION_CANCEL
+                    super.dispatchTouchEvent(start)
+                    start.action = MotionEvent.ACTION_DOWN
+                    start.setLocation(downX, downY)
+                    surface.dispatchTouchEvent(start)
+                } finally {
+                    start.recycle()
+                }
+            }
+            return if (dragging) surface.dispatchTouchEvent(event) else super.dispatchTouchEvent(event)
+        }
+
         // Draw province overview
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -90,6 +124,11 @@ internal class MapLibreClinicMap(
     private val scope = MainScope()
     private var clinics = emptyMap<String, Center>()
     private var selected: String? = null
+    private val markers = mutableMapOf<List<String>, View>()
+    private val labels = mutableMapOf<String, TextView>()
+    private var highlight: String? = null
+    private var manualPan = false
+    private var renderPending = false
     private lateinit var overview: CameraPosition
     private var closed = false
     private var resumed = false
@@ -121,6 +160,17 @@ internal class MapLibreClinicMap(
                 fail()
             }
         }
+        // Read final panel and header bounds
+        fun scheduleRender(map: MapLibreMap) {
+            if (renderPending || closed) return
+            renderPending = true
+            surface.doOnPreDraw {
+                renderPending = false
+                guarded { render(map, state.value) }
+            }
+            surface.invalidate()
+        }
+
         // Set up map controls
         fun configureMap(map: MapLibreMap) {
             map.setLatLngBoundsForCameraTarget(provinceBounds)
@@ -139,7 +189,10 @@ internal class MapLibreClinicMap(
             map.addOnCameraMoveListener { guarded { drawPins(map, moving = true) } }
             map.addOnCameraIdleListener { guarded { settle(map) } }
             map.addOnMoveListener(object : MapLibreMap.OnMoveListener {
-                override fun onMoveBegin(detector: MoveGestureDetector) = view.clinicMap.onPan()
+                override fun onMoveBegin(detector: MoveGestureDetector) {
+                    manualPan = true
+                    view.clinicMap.onPan()
+                }
                 override fun onMove(detector: MoveGestureDetector) = Unit
                 override fun onMoveEnd(detector: MoveGestureDetector) = Unit
             })
@@ -157,22 +210,17 @@ internal class MapLibreClinicMap(
                 guarded {
                     map.setStyle(Style.Builder().fromJson(json)) { guarded { drawPins(map) } }
                 }
-                state.collect { current -> guarded { render(map, current) } }
+                state.collect { scheduleRender(map) }
             }
         }
 
         // Reposition when the preview changes
         fun observeInsets(map: MapLibreMap) {
             val listener = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                if (top != oldTop || bottom != oldBottom) surface.post {
-                    guarded {
-                        val screen = state.value
-                        if (screen.selectedId != null || screen.focusUser) {
-                            lastFocus = -1
-                            render(map, screen)
-                        } else drawPins(map)
-                    }
-                }
+                if (top == oldTop && bottom == oldBottom) return@OnLayoutChangeListener
+                val screen = state.value
+                if (!manualPan && (screen.selectedId != null || screen.focusUser)) lastFocus = -1
+                scheduleRender(map)
             }
             view.mapBottom.addOnLayoutChangeListener(listener)
             view.mapTop.addOnLayoutChangeListener(listener)
@@ -260,6 +308,7 @@ internal class MapLibreClinicMap(
     private fun render(map: MapLibreMap, screen: CenterListState) {
         val next = screen.pins.associateBy { it.id }
         val focusChanged = lastFocus != screen.focusChange || (next != clinics && !screen.focusUser)
+        if (focusChanged) manualPan = false
         val trip = screen.trip
         val road = trip.road
         val newRoad = road != null && (road != lastTrip.road || lastFocus == -1)
@@ -267,9 +316,16 @@ internal class MapLibreClinicMap(
         if (!focusChanged && next == clinics && screen.selectedId == selected &&
             trip == lastTrip && lastNearest == screen.nearestId) return
 
+        if (selected != screen.selectedId || next != clinics || lastNearest != screen.nearestId) {
+            if (selected != screen.selectedId) highlight = screen.selectedId
+            overlay.removeAllViews()
+            markers.clear()
+            labels.clear()
+        }
+        val firstFix = lastTrip.position == null
         lastTrip = trip
         drawing.moveTo(trip.position) {
-            drawing.project(trip) { point -> map.projection.toScreenLocation(point.position()) }
+            drawing.projectDot { point -> map.projection.toScreenLocation(point.position()) }
             overlay.invalidate()
         }
         lastFocus = screen.focusChange
@@ -279,22 +335,31 @@ internal class MapLibreClinicMap(
         val pin = clinics[selected]?.point
         val top = view.mapTop.bottom.coerceAtMost(surface.height / 3)
         val bottom = (surface.height - view.mapBottom.top - target).coerceIn(0, surface.height / 2)
-        fun center(point: ClinicPoint, zoom: Double, smooth: Boolean) {
+        fun move(update: CameraUpdate, tracking: Boolean = false) {
+            if (!view.streetMap.interactive || !ValueAnimator.areAnimatorsEnabled()) {
+                map.moveCamera(update)
+            } else if (tracking) {
+                map.easeCamera(update, FIX_MILLIS.toInt(), false)
+            } else {
+                map.easeCamera(update, CAMERA_MILLIS)
+            }
+        }
+
+        fun center(point: ClinicPoint, zoom: Double, tracking: Boolean = false) {
             val camera = CameraPosition.Builder()
                 .target(point.position())
                 .zoom(zoom)
                 .padding(0.0, top.toDouble(), 0.0, bottom.toDouble())
                 .build()
-            val update = CameraUpdateFactory.newCameraPosition(camera)
-            if (smooth) map.easeCamera(update, 550) else map.moveCamera(update)
+            move(CameraUpdateFactory.newCameraPosition(camera), tracking)
         }
 
         // Fit the whole driving route
         when {
             screen.focusUser && (focusChanged || moved) && trip.position != null -> {
-                val zoom = if (!focusChanged && map.cameraPosition.zoom > 12) map.cameraPosition.zoom
-                    else if (trip.following) 16.0 else 15.0
-                center(trip.position, zoom, smooth = true)
+                val tracking = !firstFix && !focusChanged
+                val zoom = if (tracking) map.cameraPosition.zoom else if (trip.following) 16.0 else 15.0
+                center(trip.position, zoom, tracking)
             }
             newRoad -> {
                 val bounds = LatLngBounds.Builder()
@@ -302,22 +367,22 @@ internal class MapLibreClinicMap(
                 trip.position?.let { bounds.include(it.position()) }
                 pin?.let { bounds.include(it.position()) }
                 val inset = minOf(target, surface.width / 4)
-                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), inset, top, inset, bottom))
+                move(CameraUpdateFactory.newLatLngBounds(bounds.build(), inset, top, inset, bottom))
             }
-            focusChanged && screen.overview -> map.moveCamera(CameraUpdateFactory.newCameraPosition(overview))
+            focusChanged && screen.overview -> move(CameraUpdateFactory.newCameraPosition(overview))
             focusChanged && pin != null -> {
-                center(pin, 16.0, smooth = false)
+                center(pin, 16.0)
             }
             focusChanged && !screen.focusUser -> {
                 val places = clinics.values.filter { it.town == screen.mapTown }.mapNotNull { it.point }
                 if (places.isNotEmpty() && places.distinct().size == 1) {
-                    center(places.first(), 15.0, smooth = false)
+                    center(places.first(), 15.0)
                 } else if (places.isNotEmpty()) {
                     val bounds = LatLngBounds.Builder()
                     places.forEach { bounds.include(it.position()) }
                     val vertical = minOf(target * 4, surface.height / 3)
-                    map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), target, vertical, target, vertical))
-                } else map.moveCamera(CameraUpdateFactory.newCameraPosition(overview))
+                    move(CameraUpdateFactory.newLatLngBounds(bounds.build(), target, vertical, target, vertical))
+                } else move(CameraUpdateFactory.newCameraPosition(overview))
             }
         }
         drawPins(map)
@@ -334,13 +399,30 @@ internal class MapLibreClinicMap(
         drawing.project(state.value.trip) { point -> projection.toScreenLocation(point.position()) }
         overlay.setWillNotDraw(drawing.dot == null && state.value.trip.road == null)
         overlay.invalidate()
-        overlay.removeAllViews()
+        // Translate existing views during camera motion
+        val visible = groups.mapTo(mutableSetOf()) { it.ids }
+        markers.keys.removeAll { ids ->
+            if (ids in visible) false else {
+                overlay.removeView(markers[ids])
+                true
+            }
+        }
         for (group in groups) {
-            view.clinicMap.addPin(overlay, group, clinics, selected)
+            val pin = markers.getOrPut(group.ids) {
+                view.clinicMap.addPin(overlay, group, clinics, selected)
+            }
+            val params = pin.layoutParams as FrameLayout.LayoutParams
+            pin.translationX = (group.x - target / 2 - params.leftMargin).toFloat()
+            pin.translationY = (group.y - markerAnchor(group, selected, target) - params.topMargin).toFloat()
+            if (highlight in group.ids) {
+                pin.highlightClinic(target)
+                highlight = null
+            }
         }
-        if (!moving && !state.value.overview && state.value.trip.destination == null) {
-            view.labelPins(overlay, groups, clinics, selected, drawing.dot, target)
-        }
+        val screen = state.value
+        val showLabels = (!moving || screen.focusUser) && !screen.overview && screen.trip.destination == null
+        if (showLabels) view.labelPins(overlay, groups, clinics, selected, drawing.dot, target, labels)
+        else labels.values.forEach { it.visibility = View.INVISIBLE }
         overlay.visibility = View.VISIBLE
     }
 

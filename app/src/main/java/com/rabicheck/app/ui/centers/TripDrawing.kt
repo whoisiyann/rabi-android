@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.view.animation.LinearInterpolator
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.viewmodel.centers.TripState
 
@@ -25,17 +26,19 @@ internal class TripDrawing(private val density: Float) {
     private var motion: ValueAnimator? = null
 
     // Interpolate between fresh nearby fixes
-    fun moveTo(point: ClinicPoint?, redraw: () -> Unit) {
+    fun moveTo(point: ClinicPoint?, animate: Boolean = true, redraw: () -> Unit) {
         if (point == destination) return
         motion?.cancel()
         val start = displayed
         destination = point
-        if (start == null || point == null || com.rabicheck.app.data.model.distanceMeters(start, point) > 200) {
+        if (!animate || !ValueAnimator.areAnimatorsEnabled() || start == null || point == null ||
+            com.rabicheck.app.data.model.distanceMeters(start, point) > 200) {
             displayed = point
             return
         }
         motion = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 550
+            duration = FIX_MILLIS
+            interpolator = LinearInterpolator()
             addUpdateListener {
                 val t = it.animatedFraction
                 displayed = ClinicPoint(start.latitude + (point.latitude - start.latitude) * t,
@@ -56,9 +59,13 @@ internal class TripDrawing(private val density: Float) {
         intArrayOf(0xC43383FF.toInt(), 0x783383FF, 0x003383FF),
         floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP)
 
+    fun projectDot(pixel: (ClinicPoint) -> PointF) {
+        dot = displayed?.let(pixel)
+    }
+
     // Follow the returned road points
     fun project(trip: TripState, pixel: (ClinicPoint) -> PointF) {
-        dot = displayed?.let(pixel)
+        projectDot(pixel)
         path.rewind()
         trip.road?.points?.forEachIndexed { index, point ->
             val position = pixel(point)

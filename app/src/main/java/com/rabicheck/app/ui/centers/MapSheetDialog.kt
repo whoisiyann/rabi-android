@@ -31,6 +31,7 @@ class MapSheetDialog : DialogFragment(R.layout.dialog_map_sheet) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogMapSheetBinding.bind(view)
+        binding.mapSheet.revealClinic()
         binding.root.setOnClickListener { dismiss() }
         binding.sheetHeading.close.setOnClickListener { dismiss() }
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->

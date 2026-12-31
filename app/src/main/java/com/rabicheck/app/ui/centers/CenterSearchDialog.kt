@@ -33,6 +33,7 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = DialogCenterSearchBinding.bind(view)
+        binding.sheet.revealClinic()
         binding.sheetHeading.title.setText(R.string.search_centers)
         ViewCompat.setAccessibilityHeading(binding.sheetHeading.title, true)
         // Outside tap dismissal

@@ -359,11 +359,10 @@
                     android:layout_marginTop="10dp"
                     android:baselineAligned="false"
                     android:gravity="center_vertical">
-                    <com.google.android.material.textview.MaterialTextView
+                    <com.google.android.material.button.MaterialButton
                         android:layout_width="0dp"
                         android:id="@+id/map_directions"
-                        android:background="@drawable/bg_map_pill"
-                        style="@style/Widget.Rabi.LocatorAction.MapPrimary"
+                        style="@style/Widget.Rabi.ClinicButton.Map.Primary"
                         android:layout_weight="1"
                         android:text="@string/detail_directions" />
                     <com.google.android.material.textview.MaterialTextView
@@ -379,12 +378,9 @@
                         style="@style/Widget.Rabi.LocatorAction"
                         android:layout_marginStart="8dp"
                         android:text="@string/clinic_route_steps" />
-                    <com.google.android.material.textview.MaterialTextView
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/map_call"
-                        android:backgroundTint="@color/map_soft"
-                        android:textColor="@color/map_brown"
-                        android:background="@drawable/bg_map_pill"
-                        style="@style/Widget.Rabi.LocatorAction"
+                        style="@style/Widget.Rabi.ClinicButton.Map"
                         android:layout_marginStart="8dp"
                         android:text="@string/pin_call" />
                 </LinearLayout>

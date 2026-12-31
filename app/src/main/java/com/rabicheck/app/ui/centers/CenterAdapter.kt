@@ -84,10 +84,10 @@ internal class CenterAdapter(
         clinicSchedule.isVisible = listed
         if (listed) clinicSchedule.text = context.scheduleLabel(center)
         val pinned = !row.stale && center.point != null
-        clinicPin.setText(if (pinned) R.string.detail_directions else R.string.clinic_no_pin)
+        clinicPin.showDirections(pinned)
         clinicPin.isEnabled = !row.stale
         clinicCall.isEnabled = !row.stale
-        clinicCall.setText(if (center.phone != null) R.string.pin_call else R.string.clinic_no_call)
+        clinicCall.showPhone(center.phone != null)
         clinicCall.setOnClickListener { call(center.id) }
         clinicPin.setOnClickListener { showPin(center.id) }
         for (button in listOf(clinicCall, clinicPin)) {

@@ -83,17 +83,17 @@
             android:accessibilityLiveRegion="polite"
             android:visibility="gone" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/route_confirm"
-            style="@style/Widget.Rabi.LocatorAction.Primary"
+            style="@style/Widget.Rabi.ClinicButton.Primary"
             android:layout_width="match_parent"
             android:layout_weight="0"
             android:text="@string/show_route"
             android:visibility="gone" />
 
-        <androidx.appcompat.widget.AppCompatButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/action_confirm"
-            style="@style/Widget.Rabi.LocatorAction"
+            style="@style/Widget.Rabi.ClinicButton"
             android:layout_weight="0"
             android:layout_marginTop="6dp"
             android:breakStrategy="balanced"

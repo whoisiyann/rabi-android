@@ -441,17 +441,7 @@ class CenterListTest {
             }
             var longitude = 0.0
             scenario.onActivity { longitude = checkNotNull(map.cameraPosition.target).longitude }
-            // Timed drag gesture
-            val bounds = android.graphics.Rect()
-            scenario.onActivity {
-                val frame = it.findViewById<View>(R.id.street_map)
-                check(frame.hasWindowFocus() && frame.getGlobalVisibleRect(bounds))
-            }
-            val start = bounds.centerX() + bounds.width() / 5
-            val end = bounds.centerX() - bounds.width() / 5
-            val y = bounds.centerY()
-            val gesture = instrumentation.uiAutomation.executeShellCommand("input swipe $start $y $end $y 470")
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
+            dragMap(scenario)
             awaitScreen(scenario, "Eastward pan did not move the camera") {
                 val layer = it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1)
                 layer.isShown && checkNotNull(map.cameraPosition.target).longitude > longitude + 0.01
@@ -477,6 +467,19 @@ class CenterListTest {
             }
             onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
         }
+    }
+
+    private fun dragMap(scenario: ActivityScenario<MainActivity>) {
+        val bounds = android.graphics.Rect()
+        scenario.onActivity {
+            val frame = it.findViewById<View>(R.id.street_map)
+            check(frame.hasWindowFocus() && frame.getGlobalVisibleRect(bounds))
+        }
+        val start = bounds.centerX() + bounds.width() / 5
+        val end = bounds.centerX() - bounds.width() / 5
+        val y = bounds.centerY()
+        val gesture = instrumentation.uiAutomation.executeShellCommand("input swipe $start $y $end $y 470")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
     }
 
     private fun openStreetMap(scenario: ActivityScenario<MainActivity>, source: StreetMapSource) {
@@ -652,6 +655,14 @@ class CenterListTest {
         capture("clinic")
     }
 
+    private fun assertActionWithIcon(activity: MainActivity, id: Int) {
+        val button = activity.findViewById<TextView>(id)
+        assertTrue("Action must stay visible", button.isShown)
+        assertNotNull("Missing action icon", button.compoundDrawablesRelative[0])
+        assertTrue("Action target too small", button.height >= 48 * button.resources.displayMetrics.density)
+        assertTrue("Clipped action label", (0 until button.lineCount).all { button.layout.getEllipsisCount(it) == 0 })
+    }
+
     @Test fun badgeFollowsVerifiedStockAndButtonsStayBalanced() = withHome { scenario ->
         clinics = listOf(clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED), phone = "0750000000",
             point = ClinicPoint(16.04, 120.34)))
@@ -659,6 +670,8 @@ class CenterListTest {
         reveal(scenario, R.id.clinic_actions)
         onView(withId(R.id.clinic_vaccine)).check(matches(withText(R.string.center_vaccine_limited)))
         scenario.onActivity { activity ->
+            assertActionWithIcon(activity, R.id.clinic_pin)
+            assertActionWithIcon(activity, R.id.clinic_call)
             val actions = activity.findViewById<android.widget.LinearLayout>(R.id.clinic_actions)
             val gap = (8 * actions.resources.displayMetrics.density).toInt()
             for (i in 1..2) {
@@ -672,6 +685,20 @@ class CenterListTest {
         onView(withId(R.id.clinic_pin)).perform(click())
         browseWithoutLocation()
         onView(withId(R.id.map_stock)).check(matches(withText(R.string.center_vaccine_limited)))
+        awaitScreen(scenario, "Preview did not settle") {
+            val panel = it.findViewById<View>(R.id.map_panel)
+            panel.isShown && panel.alpha == 1f && panel.translationY == 0f
+        }
+        scenario.onActivity {
+            assertActionWithIcon(it, R.id.map_directions)
+            assertActionWithIcon(it, R.id.map_call)
+            val overview = it.findViewById<android.view.ViewGroup>(R.id.clinic_map)
+            if (overview.isShown) {
+                val pin = overview.getChildAt(0)
+                val bottom = it.findViewById<View>(R.id.map_bottom).top + it.findViewById<View>(R.id.osm_credit).top
+                assertTrue("Pin hidden by preview", pin.bottom <= bottom)
+            }
+        }
         capture("limited")
         onView(withId(R.id.map_details)).perform(click())
         onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_limited)))
@@ -1341,6 +1368,53 @@ class CenterListTest {
         onView(withId(R.id.center_town)).check(matches(withText("Elsewhere")))
     }
 
+    // Feed moving coordinates on the emulator
+    @Test fun movingGpsFollowsUntilDragAndRecenter() {
+        assumeTrue(args.getString("movingGps") == "true")
+        withHome { scenario ->
+            clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
+            openStreetMap(scenario, osmStreetMaps)
+            lateinit var model: CenterListViewModel
+            lateinit var map: MapLibreMap
+            scenario.onActivity { activity ->
+                val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+                val owner = host.navController.getViewModelStoreOwner(R.id.onboarding)
+                model = ViewModelProvider(owner)[CenterListViewModel::class.java]
+                val frame = activity.findViewById<android.view.ViewGroup>(R.id.street_map)
+                (frame.getChildAt(0) as MapView).getMapAsync { map = it }
+            }
+            fun centered(activity: MainActivity): Boolean {
+                val point = model.state.value.trip.position ?: return false
+                val layer = activity.findViewById<View>(R.id.street_map)
+                val target = (48 * layer.resources.displayMetrics.density).toInt()
+                val top = activity.findViewById<View>(R.id.map_top).bottom.coerceAtMost(layer.height / 3)
+                val panel = activity.findViewById<View>(R.id.map_bottom)
+                val bottom = (layer.height - panel.top - target).coerceIn(0, layer.height / 2)
+                val pixel = map.projection.toScreenLocation(LatLng(point.latitude, point.longitude))
+                val dx = pixel.x - layer.width / 2f
+                val dy = pixel.y - (layer.height + top - bottom) / 2f
+                val zoom = map.cameraPosition.zoom
+                return zoom > 14 && kotlin.math.abs(dx) < target / 8 && kotlin.math.abs(dy) < target / 8
+            }
+            awaitScreen(scenario, "Camera missed initial fix") { centered(it) }
+            val first = model.state.value.trip.position
+            awaitScreen(scenario, "Camera missed a moving fix") {
+                first != model.state.value.trip.position && centered(it)
+            }
+            capture("moving")
+            dragMap(scenario)
+            awaitScreen(scenario, "Dragging did not release camera") { !model.state.value.focusUser }
+            val paused = model.state.value.trip.position
+            awaitScreen(scenario, "Dragging stopped live updates") {
+                paused != model.state.value.trip.position && !centered(it)
+            }
+            onView(withId(R.id.my_location)).perform(click())
+            awaitScreen(scenario, "Recenter did not resume tracking") {
+                model.state.value.focusUser && centered(it)
+            }
+        }
+    }
+
     @Test fun mockPositionSortsAndRecenters() {
         assumeTrue(args.getString("mockLocation") == "road")
         withHome { scenario ->
@@ -1372,6 +1446,9 @@ class CenterListTest {
             capture("nearest")
             onView(withId(R.id.center_map)).perform(click())
             browseWithoutLocation()
+            awaitScreen(scenario, "Map did not follow first fix") {
+                it.findViewById<View>(R.id.my_location).isSelected && it.findViewById<View>(R.id.map_list).isShown
+            }
             onView(withId(R.id.my_location)).perform(click())
             awaitScreen(scenario, "Could not center on location") {
                 it.findViewById<TextView>(R.id.map_title)?.text == it.getString(R.string.clinic_map_location)

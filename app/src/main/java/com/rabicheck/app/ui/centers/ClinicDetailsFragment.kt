@@ -121,6 +121,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
                 else -> R.string.detail_removed
             }
             detailMessage.setText(message)
+            detailPrimary.setCompoundDrawablesRelative(null, null, null, null)
             detailPrimary.setText(R.string.town_retry)
             detailPrimary.setOnClickListener { model.refresh() }
             return
@@ -226,12 +227,13 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             }
             detailContact.isVisible = true
             detailDirections.isVisible = false
-            detailContact.setText(if (details.phone == null) R.string.clinic_no_call else R.string.pin_call)
+            detailContact.showPhone(details.phone != null)
             return
         }
         val closed = details.status.open == false
         val noStock = details.status.report?.status == VaccineStatus.OUT_OF_STOCK
         val alternatives = closed || noStock
+        detailContact.showPhone(details.phone != null)
         detailContact.isVisible = alternatives
         detailDirections.isVisible = alternatives
         detailMap.isVisible = !alternatives
@@ -243,6 +245,8 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             else -> R.string.detail_search
         }
         detailPrimary.setText(primary)
+        if (primary == R.string.detail_directions) detailPrimary.smallIcon(R.drawable.ic_clinic_directions)
+        else detailPrimary.setCompoundDrawablesRelative(null, null, null, null)
         detailPrimary.setOnClickListener {
             when {
                 details.stale -> model.refresh()

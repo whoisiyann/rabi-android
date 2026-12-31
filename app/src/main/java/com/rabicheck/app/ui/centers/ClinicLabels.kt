@@ -2,6 +2,9 @@ package com.rabicheck.app.ui.centers
 
 import android.content.Context
 import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.google.android.material.button.MaterialButton
 import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
@@ -89,6 +92,24 @@ internal fun android.widget.TextView.smallIcon(icon: Int) {
     image?.setBounds(0, 0, size, size)
     image?.setTint(currentTextColor)
     setCompoundDrawablesRelative(image, null, null, null)
+}
+
+// Keep icons beside centered labels
+internal fun MaterialButton.showAction(@StringRes label: Int, @DrawableRes symbol: Int) {
+    val title = context.getString(label)
+    if (text == title && icon != null) return
+    text = title
+    setIconResource(symbol)
+}
+
+internal fun MaterialButton.showPhone(available: Boolean) {
+    if (available) showAction(R.string.pin_call, R.drawable.ic_clinic_call)
+    else showAction(R.string.clinic_no_call, R.drawable.ic_rabi_info)
+}
+
+internal fun MaterialButton.showDirections(mapped: Boolean) {
+    if (mapped) showAction(R.string.detail_directions, R.drawable.ic_clinic_directions)
+    else showAction(R.string.clinic_no_pin, R.drawable.ic_rabi_info)
 }
 
 // Use only current verified reports

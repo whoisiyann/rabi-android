@@ -8,11 +8,13 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 
 internal fun Context.hasLocation(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
@@ -28,9 +30,14 @@ internal fun Context.watchPosition(): Flow<Location> = callbackFlow {
         close()
         return@callbackFlow
     }
+    val fixes = LocationFixes()
     val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            trySend(location)
+            val precise = hasLocation(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (fixes.accept(location.elapsedRealtimeNanos, SystemClock.elapsedRealtimeNanos(),
+                    location.accuracy.takeIf { location.hasAccuracy() }, precise)) {
+                trySend(location)
+            }
         }
 
         override fun onProviderDisabled(provider: String) {
@@ -48,15 +55,18 @@ internal fun Context.watchPosition(): Flow<Location> = callbackFlow {
 
     // Use available foreground location providers
     var listening = false
+    val cached = mutableListOf<Location>()
     for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
         if (!manager.isProviderEnabled(provider)) continue
         try {
-            manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
+            manager.requestLocationUpdates(provider, 500L, 0f, listener, Looper.getMainLooper())
             listening = true
+            manager.getLastKnownLocation(provider)?.let(cached::add)
         } catch (_: SecurityException) {
             continue
         }
     }
     if (!listening) close()
+    cached.sortedBy { it.elapsedRealtimeNanos }.forEach(listener::onLocationChanged)
     awaitClose { manager.removeUpdates(listener) }
-}
+}.conflate()

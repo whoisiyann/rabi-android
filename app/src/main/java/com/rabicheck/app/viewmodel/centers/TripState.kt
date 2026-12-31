@@ -23,6 +23,7 @@ internal data class TripState(
 ) {
     val tracking get() = status in listOf(
         LocationStatus.FINDING, LocationStatus.READY, LocationStatus.APPROXIMATE, LocationStatus.ROUTING,
+        LocationStatus.UNAVAILABLE,
     )
 
     // Avoid repeated requests near one spot

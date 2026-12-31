@@ -155,9 +155,6 @@ internal class CenterLocation(
         }
         context.watchPosition().collect { fix ->
             val precise = context.hasLocation(ACCESS_FINE_LOCATION)
-            val age = android.os.SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos
-            if (age > 30_000_000_000L) return@collect
-            if (precise && (!fix.hasAccuracy() || fix.accuracy > 100f)) return@collect
             timeout.cancel()
             val point = ClinicPoint(fix.latitude, fix.longitude)
             if (model().state.value.trip.destination != null && screen.isOffline()) {
@@ -185,7 +182,7 @@ internal class CenterLocation(
             screen.startActivity(intent)
         } catch (_: android.content.ActivityNotFoundException) {
             pendingFocus = null
-            model().locationStatus(LocationStatus.UNAVAILABLE)
+            model().locationStatus(status)
         }
     }
 }
