@@ -88,16 +88,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="15dp"
-                    android:minHeight="250dp"
+                    android:id="@+id/search_panel"
                     android:orientation="vertical"
                     android:gravity="center"
                     android:paddingVertical="20dp"
-                    android:paddingHorizontal="25dp"
+                    android:paddingHorizontal="12dp"
                     android:background="@drawable/bg_home_surface"
                     android:backgroundTint="@color/rabi_panel">
 
                     <androidx.appcompat.widget.AppCompatImageView
-                        style="@style/Widget.Rabi.IconTile"
+                        android:id="@+id/search_icon"
+                    style="@style/Widget.Rabi.IconTile"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:padding="9.4dp"

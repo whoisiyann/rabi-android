@@ -1,6 +1,8 @@
 package com.rabicheck.app.ui.centers
 
 import android.content.Context
+import android.widget.TextView
+import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
 import com.rabicheck.app.data.model.CenterType
@@ -31,9 +33,9 @@ internal fun Context.clinicSource(center: Center): String {
 internal fun Context.scheduleLabel(center: Center): String {
     val listing = center.listing
     if (listing != null) {
-        val hours = listing.hoursText ?: getString(R.string.call_confirm)
+        val hours = listing.hoursText?.let { displayHours(it) } ?: getString(R.string.call_confirm)
         val schedule = listing.schedule ?: return hours
-        return getString(R.string.bite_schedule, hours, schedule)
+        return getString(R.string.bite_schedule, hours, displayHours(schedule))
     }
     val today = java.time.LocalDate.now(Center.MANILA).dayOfWeek
     val slots = center.hours[today] ?: return getString(R.string.call_confirm)
@@ -49,4 +51,59 @@ internal fun Context.distanceLabel(row: CenterRow, nearest: String?): String? {
     val meters = row.meters ?: return null
     val label = if (row.center.id == nearest) R.string.nearest_distance else R.string.direct_distance
     return getString(label, meters / 1000)
+}
+
+
+// Preserve schedule exceptions and cutoffs
+internal fun Context.displayHours(raw: String): String {
+    val locale = resources.configuration.locales[0]
+    val days = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    return raw.replace(" / ", "\n")
+        .replace("excl. holidays", getString(R.string.clinic_except_holidays))
+        .replace("cutoff", getString(R.string.clinic_cutoff))
+        .replace(Regex("\\b(Mo|Tu|We|Th|Fr|Sa|Su)\\b")) {
+            java.time.DayOfWeek.of(days.indexOf(it.value) + 1)
+                .getDisplayName(java.time.format.TextStyle.SHORT, locale)
+        }
+        .replace(Regex("\\b(?:[01]\\d|2[0-3]):[0-5]\\d\\b")) {
+            java.time.LocalTime.parse(it.value).format(DateTimeFormatter.ofPattern("h:mm a", locale))
+        }
+}
+
+internal fun android.widget.LinearLayout.stackButtons() {
+    orientation = android.widget.LinearLayout.VERTICAL
+    for (index in 0 until childCount) {
+        val button = getChildAt(index)
+        val params = button.layoutParams as android.widget.LinearLayout.LayoutParams
+        params.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        params.weight = 0f
+        params.topMargin = params.marginStart
+        params.marginStart = 0
+        button.layoutParams = params
+    }
+}
+
+internal fun android.widget.TextView.smallIcon(icon: Int) {
+    val size = (17 * resources.displayMetrics.density).toInt()
+    val image = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, icon)?.mutate()
+    image?.setBounds(0, 0, size, size)
+    image?.setTint(currentTextColor)
+    setCompoundDrawablesRelative(image, null, null, null)
+}
+
+// Use only current verified reports
+internal fun TextView.showStock(stock: VaccineStatus?, hasPhone: Boolean) {
+    val (label, ink, fill) = when (stock) {
+        VaccineStatus.AVAILABLE -> Triple(R.string.center_vaccine_available, R.color.rabi_green, R.color.rabi_mint)
+        VaccineStatus.LIMITED -> Triple(R.string.center_vaccine_limited, R.color.rabi_ochre, R.color.rabi_butter)
+        VaccineStatus.OUT_OF_STOCK -> Triple(R.string.center_vaccine_out, R.color.rabi_ochre, R.color.rabi_butter)
+        else -> Triple(if (hasPhone) R.string.center_vaccine_unknown else R.string.stock_no_phone,
+            R.color.rabi_sub, null)
+    }
+    setText(label)
+    setTextColor(context.getColor(ink))
+    backgroundTintList = null
+    setBackgroundResource(if (fill == null) R.drawable.bg_stock_unknown else R.drawable.bg_map_pill)
+    if (fill != null) backgroundTintList = context.getColorStateList(fill)
+    smallIcon(R.drawable.ic_rabi_shield)
 }

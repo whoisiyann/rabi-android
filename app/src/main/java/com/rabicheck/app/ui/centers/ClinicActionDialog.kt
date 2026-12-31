@@ -5,14 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup.MarginLayoutParams
 import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.Lifecycle
@@ -29,7 +27,6 @@ import com.rabicheck.app.ui.onboarding.tryOpenCenterMap
 import com.rabicheck.app.viewmodel.centers.CenterListState
 import com.rabicheck.app.viewmodel.centers.CenterListViewModel
 import com.rabicheck.app.viewmodel.centers.ClinicDetails
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 internal enum class ClinicAction { CONTACT, DIRECTIONS }
@@ -65,20 +62,13 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         contact.isVisible = !directions
         destination.root.isVisible = directions
         if (!directions) {
-            sheetHeading.title.setText(R.string.detail_contact_heading)
+            sheetHeading.title.setText(R.string.clinic_call_title)
             return
         }
 
         sheetHeading.title.setText(R.string.detail_directions_heading)
         actionConfirm.setText(R.string.detail_open_maps)
         cancel.setText(R.string.detail_map_cancel)
-        cancel.textSize = 15f
-        val margin = resources.getDimensionPixelSize(R.dimen.directions_button_inset)
-        actionConfirm.updateLayoutParams<MarginLayoutParams> {
-            marginStart = margin
-            marginEnd = margin
-        }
-        cancel.updateLayoutParams<MarginLayoutParams> { bottomMargin = margin }
     }
 
     // Wait for the latest clinic
@@ -118,15 +108,25 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         destination.clinicName.text = center.name
         destination.clinicTown.text = town
         val hasPoint = center.point != null
-        routeConfirm.isVisible = hasPoint
+        sheetHeading.title.setText(if (hasPoint) R.string.detail_directions_heading else R.string.clinic_missing_pin)
+        routeConfirm.isVisible = hasPoint || details.phone != null
+        routeConfirm.setText(if (hasPoint) R.string.show_route else R.string.clinic_call_title)
+        destination.clinicTown.isVisible = !hasPoint
+        actionConfirm.setText(if (hasPoint) R.string.maps_fallback else R.string.detail_search)
         destination.routeNotice.text = if (hasPoint) {
             val service = java.net.URI(BuildConfig.OSRM_BASE_URL).host
-            getString(R.string.route_notice, service)
+            getString(R.string.clinic_route_share, service)
         } else {
-            getString(R.string.pin_missing)
+            listOf(center.address, getString(R.string.pin_missing)).filter { it.isNotBlank() }.joinToString("\n")
         }
         routeConfirm.setOnClickListener {
             if (!canConfirm(details)) return@setOnClickListener
+            if (!hasPoint) {
+                val manager = parentFragmentManager
+                dismiss()
+                create(ClinicAction.CONTACT).show(manager, "clinicAction")
+                return@setOnClickListener
+            }
             model.startDirections(center)
             val parent = requireParentFragment()
             dismiss()
@@ -145,8 +145,11 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         val number = phone ?: getString(R.string.detail_no_phone)
         if (actionValue.text.toString() != number) actionError.isVisible = false
         actionValue.text = number
+        sheetHeading.title.setText(if (phone == null) R.string.clinic_no_number else R.string.clinic_call_title)
         cancel.isVisible = phone != null
+        actionValue.isVisible = phone != null
         if (phone == null) {
+            actionConfirm.setCompoundDrawablesRelative(null, null, null, null)
             actionTitle.setText(R.string.detail_no_contact)
             actionHelp.setText(R.string.detail_no_phone_help)
             actionConfirm.setText(R.string.queue_close)
@@ -155,8 +158,11 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         }
 
         actionTitle.text = details.center.name
-        actionHelp.setText(R.string.detail_dial_help)
-        actionConfirm.setText(R.string.detail_dial)
+        actionHelp.setText(R.string.clinic_call_tip)
+        actionConfirm.setText(R.string.clinic_call_action)
+        actionConfirm.backgroundTintList = requireContext().getColorStateList(R.color.rabi_brown)
+        actionConfirm.setTextColor(requireContext().getColor(R.color.rabi_surface))
+        actionConfirm.smallIcon(R.drawable.ic_rabi_phone)
         actionConfirm.setOnClickListener {
             if (!canConfirm(details)) return@setOnClickListener
             finishAction(openDialer(phone), R.string.detail_no_dialer)
@@ -206,13 +212,7 @@ class ClinicActionDialog : DialogFragment(R.layout.dialog_clinic_action) {
         val bars = insets.getInsets(edges)
         val maxWidth = resources.getDimensionPixelSize(R.dimen.onboarding_max_width)
         val side = maxOf(bars.left, bars.right, (root.width - maxWidth) / 2)
-        val height = if (directions) R.dimen.directions_sheet_height else R.dimen.contact_sheet_height
-        val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
-        val extra = if (routeConfirm.isVisible) resources.getDimension(R.dimen.directions_outside_space) * 3 else 0f
-        val sheetHeight = ((resources.getDimension(height) + extra) * fontScale).roundToInt()
-        // Keep space to tap outside
-        val outside = if (directions) resources.getDimensionPixelSize(R.dimen.directions_outside_space) else 0
-        val top = maxOf(bars.top + outside, root.height - sheetHeight)
+        val top = maxOf(bars.top, root.height / 16)
         root.updatePadding(left = side, top = top, right = side)
         sheet.updatePadding(bottom = maxOf(bars.bottom, resources.getDimensionPixelSize(R.dimen.picker_bottom)))
     }

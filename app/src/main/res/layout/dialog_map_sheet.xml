@@ -1,0 +1,29 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:id="@+id/map_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="@drawable/bg_town_sheet"
+        android:paddingHorizontal="22dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="18dp"
+        android:clickable="true">
+        <include android:id="@+id/sheet_heading" layout="@layout/view_center_sheet_heading" />
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/sheet_intro"
+            style="@style/Widget.Rabi.TopicDetail"
+            android:layout_marginBottom="12dp" />
+        <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout
+                android:id="@+id/choices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

@@ -68,6 +68,8 @@ class MapSessionTest {
             runMapSession(online, { Layer().also(layers::add) }) { live = it }
         }
         advanceTimeBy(12_001)
+        assertFalse(layers.single().closed)
+        advanceTimeBy(33_000)
         val expired = layers.single()
         assertTrue(expired.closed)
         online.value = false

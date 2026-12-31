@@ -17,10 +17,14 @@ import kotlinx.coroutines.flow.callbackFlow
 internal fun Context.hasLocation(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+internal fun LocationManager.canLocate(): Boolean =
+    LocationManagerCompat.isLocationEnabled(this) &&
+        (isProviderEnabled(LocationManager.GPS_PROVIDER) || isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+
 // Stop updates when Centers closes
 internal fun Context.watchPosition(): Flow<Location> = callbackFlow {
     val manager = getSystemService(LocationManager::class.java)
-    if (manager == null || !LocationManagerCompat.isLocationEnabled(manager)) {
+    if (manager == null || !manager.canLocate()) {
         close()
         return@callbackFlow
     }
@@ -30,7 +34,7 @@ internal fun Context.watchPosition(): Flow<Location> = callbackFlow {
         }
 
         override fun onProviderDisabled(provider: String) {
-            if (!LocationManagerCompat.isLocationEnabled(manager)) close()
+            if (!manager.canLocate()) close()
         }
 
         override fun onProviderEnabled(provider: String) = Unit
@@ -47,11 +51,10 @@ internal fun Context.watchPosition(): Flow<Location> = callbackFlow {
     for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
         if (!manager.isProviderEnabled(provider)) continue
         try {
-            manager.requestLocationUpdates(provider, 4000L, 10f, listener, Looper.getMainLooper())
+            manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
             listening = true
         } catch (_: SecurityException) {
-            close()
-            break
+            continue
         }
     }
     if (!listening) close()

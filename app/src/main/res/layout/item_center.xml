@@ -1,77 +1,107 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:minHeight="206dp"
-    android:gravity="center_vertical"
     android:orientation="vertical"
-    android:paddingHorizontal="19dp"
-    android:paddingVertical="20dp"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="16dp"
     android:background="@drawable/bg_home_surface">
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_name"
-        style="@style/Widget.Rabi.OnboardingText.Strong"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="18sp" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_area"
-        style="@style/Widget.Rabi.TopicDetail"
-        android:layout_marginTop="9dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
-        android:baselineAligned="false"
-        android:gravity="center_vertical">
-
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
         <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/clinic_hours"
-            style="@style/Widget.Rabi.CenterStatus" />
-
+            android:id="@+id/clinic_area"
+            style="@style/Widget.Rabi.TopicLabel"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:textColor="@color/rabi_brown"
+            android:textSize="14sp"
+            app:drawableStartCompat="@drawable/ic_rabi_map_pin"
+            app:drawableTint="@color/rabi_brown"
+            android:drawablePadding="5dp" />
         <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/clinic_vaccine"
-            android:layout_marginStart="8dp"
-            style="@style/Widget.Rabi.CenterStatus" />
+            android:id="@+id/clinic_type"
+            style="@style/Widget.Rabi.TopicLabel"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="6dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:textSize="12sp"
+            android:textColor="@color/rabi_sub"
+            android:background="@drawable/bg_nav_icon" />
     </LinearLayout>
-
     <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_report"
-        style="@style/Widget.Rabi.TopicDetail"
-        android:layout_marginTop="9dp"
-        android:visibility="gone" />
-
+        android:id="@+id/clinic_name"
+        style="@style/Widget.Rabi.TopicLabel"
+        android:layout_marginTop="5dp"
+        android:textSize="18sp"
+        app:lineHeight="23sp" />
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/clinic_address"
         style="@style/Widget.Rabi.TopicDetail"
-        android:layout_marginTop="9dp"
-        android:textColor="@color/rabi_ink" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_phone"
-        style="@style/Widget.Rabi.TopicDetail" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_schedule"
-        style="@style/Widget.Rabi.TopicDetail" />
-
+        android:layout_marginTop="2dp"
+        android:textSize="14sp"
+        app:lineHeight="19sp" />
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/clinic_distance"
         style="@style/Widget.Rabi.TopicDetail"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:textColor="@color/rabi_blue" />
-
     <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/clinic_verified"
+        android:id="@+id/clinic_hours"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:layout_width="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textSize="13sp"
+        app:drawableStartCompat="@drawable/ic_rabi_clock"
+        app:drawableTint="@color/rabi_brown"
+        android:drawablePadding="5dp" />
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/clinic_schedule"
         style="@style/Widget.Rabi.TopicDetail"
         android:layout_marginTop="6dp"
-        android:textColor="@color/rabi_brown" />
-
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:textColor="@color/rabi_brown"
+        android:background="@drawable/bg_icon_tile"
+        android:backgroundTint="@color/rabi_soft" />
     <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/center_view"
-        style="@style/Widget.Rabi.CenterAction"
-        android:text="@string/center_view" />
+        android:id="@+id/clinic_vaccine"
+        style="@style/Widget.Rabi.Stock" />
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/clinic_report"
+        style="@style/Widget.Rabi.TopicDetail"
+        android:layout_marginTop="3dp" />
+    <LinearLayout
+        android:id="@+id/clinic_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="0dp"
+            android:id="@+id/clinic_pin"
+            style="@style/Widget.Rabi.LocatorAction"
+            android:layout_weight="1"
+            android:text="@string/detail_directions" />
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/clinic_call"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            style="@style/Widget.Rabi.LocatorAction.Primary"
+            android:layout_marginStart="8dp"
+            android:text="@string/pin_call" />
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/center_view"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            style="@style/Widget.Rabi.LocatorAction"
+            android:backgroundTint="@color/rabi_surface"
+            android:layout_marginStart="8dp"
+            android:text="@string/clinic_more" />
+    </LinearLayout>
 </LinearLayout>

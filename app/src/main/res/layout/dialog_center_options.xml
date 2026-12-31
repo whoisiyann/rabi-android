@@ -69,6 +69,14 @@
                         android:layout_marginTop="20dp" />
 
                     <include
+                        android:id="@+id/rabi_option"
+                        layout="@layout/view_center_option"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="4dp"
+                        android:layout_marginTop="20dp" />
+
+                    <include
                         android:id="@+id/maps_option"
                         layout="@layout/view_center_option"
                         android:layout_width="match_parent"

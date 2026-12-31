@@ -10,7 +10,6 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
-import com.rabicheck.app.data.model.VaccineStatus
 import com.rabicheck.app.databinding.ItemCenterBinding
 import com.rabicheck.app.viewmodel.centers.CenterRow
 import java.time.format.DateTimeFormatter
@@ -30,6 +29,7 @@ internal class DirectorySection(private val view: View) : RecyclerView.Adapter<R
 
 internal class CenterAdapter(
     private val openClinic: (String) -> Unit,
+    private val call: (String) -> Unit,
     private val showPin: (String) -> Unit,
 ) :
     ListAdapter<CenterRow, CenterAdapter.Holder>(Diff) {
@@ -40,6 +40,10 @@ internal class CenterAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemCenterBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         ViewCompat.setAccessibilityHeading(binding.clinicName, true)
+        binding.clinicArea.smallIcon(R.drawable.ic_rabi_map_pin)
+        binding.clinicHours.smallIcon(R.drawable.ic_rabi_clock)
+        val config = parent.resources.configuration
+        if (config.screenWidthDp / config.fontScale < 354) binding.clinicActions.stackButtons()
         return Holder(binding)
     }
 
@@ -54,24 +58,19 @@ internal class CenterAdapter(
             .withLocale(locale)
             .withZone(Center.MANILA)
         clinicName.text = center.name
-        clinicArea.text = context.getString(R.string.center_area, center.town.name, context.clinicType(center))
+        clinicArea.text = center.town.name
+        clinicType.text = context.clinicType(center)
         val hoursLabel = when (status.open) {
             true -> R.string.center_open
             false -> R.string.center_closed
             null -> R.string.center_hours_unknown
         }
         clinicHours.setText(hoursLabel)
-        clinicHours.isVisible = center.listing == null
-        clinicVaccine.isVisible = center.listing == null
-
+        val listed = center.listing?.hoursText != null && !row.stale
+        if (center.listing != null) clinicHours.setText(R.string.clinic_no_hours)
+        clinicHours.isVisible = !listed
         val report = status.report
-        val vaccineLabel = when (report?.status) {
-            VaccineStatus.AVAILABLE -> R.string.center_vaccine_available
-            VaccineStatus.LIMITED -> R.string.center_vaccine_limited
-            VaccineStatus.OUT_OF_STOCK -> R.string.center_vaccine_out
-            else -> R.string.center_vaccine_unknown
-        }
-        clinicVaccine.setText(vaccineLabel)
+        clinicVaccine.showStock(report?.status, center.phone != null)
         clinicReport.isVisible = report != null
         clinicReport.text = if (report == null) {
             null
@@ -80,15 +79,24 @@ internal class CenterAdapter(
             context.getString(R.string.center_report, reportDate)
         }
 
-        clinicAddress.text = center.address.ifBlank { context.getString(R.string.address_unknown) }
-        clinicPhone.text = context.getString(R.string.phone_value, center.phone ?: context.getString(R.string.detail_unavailable))
-        val hours = if (row.stale) context.getString(R.string.call_confirm) else context.scheduleLabel(center)
-        clinicSchedule.text = context.getString(R.string.hours_value, hours)
-        clinicVerified.text = context.clinicSource(center)
+        clinicAddress.text = center.address.removeSuffix(", Pangasinan").removeSuffix(", " + center.town.name)
+            .ifBlank { context.getString(R.string.address_unknown) }
+        clinicSchedule.isVisible = listed
+        if (listed) clinicSchedule.text = context.scheduleLabel(center)
+        val pinned = !row.stale && center.point != null
+        clinicPin.setText(if (pinned) R.string.detail_directions else R.string.clinic_no_pin)
+        clinicPin.isEnabled = !row.stale
+        clinicCall.isEnabled = !row.stale
+        clinicCall.setText(if (center.phone != null) R.string.pin_call else R.string.clinic_no_call)
+        clinicCall.setOnClickListener { call(center.id) }
+        clinicPin.setOnClickListener { showPin(center.id) }
+        for (button in listOf(clinicCall, clinicPin)) {
+            button.contentDescription = context.getString(R.string.center_area, button.text, center.name)
+        }
         clinicDistance.isVisible = row.meters != null
         clinicDistance.text = context.distanceLabel(row, if (row.nearest) center.id else null)
         root.setOnClickListener {
-            if (center.point == null || row.stale) openClinic(center.id) else showPin(center.id)
+            if (!pinned) openClinic(center.id) else showPin(center.id)
         }
         centerView.contentDescription = context.getString(R.string.center_area, centerView.text, center.name)
         centerView.setOnClickListener { openClinic(center.id) }

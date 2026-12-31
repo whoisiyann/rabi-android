@@ -1,10 +1,21 @@
 <resources>
-    <color name="map_water">#203F54</color>
-    <color name="map_land">#282F35</color>
-    <color name="map_street">#475057</color>
-    <color name="map_highway">#986D42</color>
+    <color name="map_water">#15283C</color>
+    <color name="map_land">#1C1C1E</color>
+    <color name="map_street">#323236</color>
+    <color name="map_highway">#705746</color>
     <color name="map_pin">#E7C7A8</color>
     <color name="map_selected">#94E2CB</color>
-    <color name="map_sage">#244037</color>
+    <color name="map_sage">#1E2E24</color>
     <color name="map_gulf_label">#AAD5EA</color>
+    <color name="map_fade">#B3141210</color>
+    <color name="map_clear">#00141210</color>
+    <color name="map_bg">#141210</color>
+    <color name="map_surface">#201D1A</color>
+    <color name="map_ink">#F5F2EE</color>
+    <color name="map_sub">#C8BFB5</color>
+    <color name="map_line">#494139</color>
+    <color name="map_soft">#322B24</color>
+    <color name="map_brown">#EBD2B7</color>
+    <color name="map_accent">#EBD2B7</color>
+    <color name="map_button_ink">#1C1917</color>
 </resources>

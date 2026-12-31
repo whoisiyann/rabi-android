@@ -41,6 +41,11 @@ internal data class CenterListState(
     val query: String = "",
     val type: CenterType? = null,
     val openOnly: Boolean = false,
+    val allDay: Boolean = false,
+    val missingTown: Boolean = false,
+    val overview: Boolean = false,
+    val mappedTowns: Map<Town, Int> = emptyMap(),
+    val returnToList: Boolean = false,
     val selectedId: String? = null,
     val mapMode: Boolean = false,
     val loading: Boolean = false,
@@ -53,6 +58,8 @@ internal data class CenterListState(
     val focusUser: Boolean = false,
     val focusChange: Int = 0,
 ) {
+    val filtered get() = query.isNotBlank() || type != null || town != null || openOnly || allDay
+    val mapTown get() = town ?: mappedTowns.keys.find { it.name == "Dagupan City" } ?: mappedTowns.keys.firstOrNull()
     val nearestId get() = rows.firstOrNull { it.meters != null }?.center?.id
     val selectedRow get() = rows.find { it.expanded && !stale }
 
@@ -145,6 +152,11 @@ internal class CenterListViewModel(
         render(filters.copy(openOnly = !filters.openOnly))
     }
 
+    // Filter published all day schedules
+    fun toggleAllDay() {
+        render(current.value.copy(allDay = !current.value.allDay))
+    }
+
     // Visible clinic selection
     fun select(id: String) {
         render(current.value.copy(selectedId = id))
@@ -153,25 +165,76 @@ internal class CenterListViewModel(
     // Map view toggle
     fun showMap(show: Boolean) {
         if (!show) clearRoute()
-        current.value = current.value.copy(mapMode = show)
+        render(current.value.copy(mapMode = show, overview = false,
+            focusUser = false, returnToList = false))
     }
 
     // Open the selected map card
     fun showResult(id: String) {
-        if (current.value.pins.none { it.id == id }) return
+        if (current.value.rows.none { it.center.id == id && !it.stale }) return
         select(id)
         val screen = current.value
-        current.value = screen.copy(mapMode = true, focusUser = false, focusChange = screen.focusChange + 1)
+        current.value = screen.copy(mapMode = true, focusUser = false, overview = false,
+            returnToList = screen.returnToList || !screen.mapMode, focusChange = screen.focusChange + 1)
+    }
+
+    // Zoom out without losing filters
+    fun overview(show: Boolean) {
+        clearRoute()
+        val screen = current.value
+        render(screen.copy(overview = show, focusUser = false, selectedId = null,
+            returnToList = false, focusChange = screen.focusChange + 1))
+    }
+
+    // Return to the previous map
+    fun backFromMap() {
+        val screen = current.value
+        when {
+            screen.trip.destination != null -> clearRoute()
+            screen.focusUser -> render(screen.copy(focusUser = false, focusChange = screen.focusChange + 1))
+            screen.returnToList -> showMap(false)
+            screen.selectedRow != null || screen.overview -> overview(false)
+            else -> showMap(false)
+        }
+    }
+
+    fun followRoad() {
+        val screen = current.value
+        if (screen.trip.road == null) return
+        current.value = screen.copy(trip = screen.trip.copy(following = true), focusUser = true,
+            focusChange = screen.focusChange + 1)
+    }
+
+    // Browse another mapped town
+    fun browseTown(town: Town?) {
+        clearRoute()
+        val screen = current.value
+        render(screen.copy(town = town, selectedId = null, overview = false, focusUser = false,
+            returnToList = false, focusChange = screen.focusChange + 1))
+    }
+
+    fun findAlternatives() {
+        clear()
+        showMap(false)
+        locate()
     }
 
     // Find nearby clinics on request
-    fun locate() {
+    fun locate(focus: Boolean = true) {
         val screen = current.value
-        if (screen.trip.position != null && screen.trip.tracking) {
-            current.value = screen.copy(focusUser = true, focusChange = screen.focusChange + 1)
-        } else {
-            render(screen.copy(trip = TripState(LocationStatus.REQUEST), focusUser = true))
+        val trip = screen.trip
+        if (trip.tracking && (trip.position != null || trip.status == LocationStatus.FINDING)) {
+            if (focus) current.value = screen.copy(focusUser = true, focusChange = screen.focusChange + 1)
+            return
         }
+        render(screen.copy(trip = TripState(LocationStatus.REQUEST, destination = trip.destination),
+            focusUser = focus, focusChange = screen.focusChange + if (focus) 1 else 0))
+    }
+
+    // Keep tracking after manual panning
+    fun pauseCamera() {
+        val screen = current.value
+        if (screen.focusUser) current.value = screen.copy(focusUser = false)
     }
 
     // Start only after sharing approval
@@ -184,16 +247,17 @@ internal class CenterListViewModel(
     }
 
     // Explain why location is missing
-    fun locationStatus(status: LocationStatus) {
+    fun locationStatus(status: LocationStatus, focus: Boolean = current.value.focusUser) {
         val screen = current.value
         routeRequest?.cancel()
-        render(screen.copy(trip = TripState(status, destination = screen.trip.destination)))
+        render(screen.copy(trip = TripState(status, destination = screen.trip.destination), focusUser = focus))
     }
 
     // Remove location when leaving Centers
     fun stopLocation() {
         routeRequest?.cancel()
-        render(current.value.copy(trip = TripState(), focusUser = false))
+        val screen = current.value
+        render(screen.copy(trip = TripState(), focusUser = false, focusChange = screen.focusChange + 1))
     }
 
     // Stop sending location updates
@@ -202,7 +266,7 @@ internal class CenterListViewModel(
     }
 
     // Update distances and check the road
-    fun onPosition(point: ClinicPoint, accuracy: Double, precise: Boolean) {
+    fun onPosition(point: ClinicPoint, accuracy: Double, precise: Boolean, course: Float? = null) {
         val screen = current.value
         val trip = screen.trip
         if (!trip.tracking && trip.status != LocationStatus.REQUEST) return
@@ -212,7 +276,7 @@ internal class CenterListViewModel(
             else -> LocationStatus.READY
         }
         val updated = if (precise) {
-            trip.copy(position = point, status = status, accuracy = accuracy)
+            trip.copy(position = point, status = status, accuracy = accuracy, course = course)
         } else {
             routeRequest?.cancel()
             TripState(status, point, trip.destination)
@@ -238,14 +302,15 @@ internal class CenterListViewModel(
             val latest = current.value
             if (latest.trip.status != LocationStatus.ROUTING || latest.trip.destination != trip.destination) return@launch
             val status = if (road == null) LocationStatus.FAILED else LocationStatus.READY
-            current.value = latest.copy(trip = latest.trip.copy(status = status, road = road))
+            current.value = latest.copy(trip = latest.trip.copy(status = status, road = road,
+                following = road != null && latest.trip.following))
         }
     }
 
     // Visible pin selection
     fun selectPin(id: String) {
         val visible = current.value.pins.any { center -> center.id == id }
-        if (visible) select(id)
+        if (visible) showResult(id)
     }
 
     // Clinic filter reset
@@ -255,6 +320,7 @@ internal class CenterListViewModel(
             town = null,
             type = null,
             openOnly = false,
+            allDay = false,
         )
         render(cleared)
     }
@@ -293,19 +359,23 @@ internal class CenterListViewModel(
         val selectedId = detailId ?: input.selectedId
         var visibleSelection: String? = null
         var details: ClinicDetails? = null
+        val mapped = mutableMapOf<Town, Int>()
         for (center in directory) {
             // Details across filters
             if (center.id == detailId) {
                 val status = if (input.failed) CenterStatus() else center.statusAt(time)
                 details = ClinicDetails(center, status, input.failed)
             }
-            if (input.town != null && center.town.id != input.town.id) continue
             val privateClinic = input.type == CenterType.ABTC && center.type == CenterType.PRIVATE_ABC
             if (input.type != null && center.type != input.type && !privateClinic) continue
             if (!matchesSearch(center, query)) continue
 
             val status = if (input.failed) CenterStatus() else center.statusAt(time)
             if (input.openOnly && status.open != true) continue
+
+            if (input.allDay && !center.isAllDay()) continue
+            if (center.point != null && !input.failed) mapped[center.town] = mapped.getOrDefault(center.town, 0) + 1
+            if (input.town != null && center.town.id != input.town.id) continue
 
             val expanded = center.id == selectedId
             if (expanded) visibleSelection = center.id
@@ -316,25 +386,35 @@ internal class CenterListViewModel(
             rows.add(CenterRow(center, status, expanded, meters, stale = input.failed))
         }
 
+        rows.sortWith(compareBy({ it.center.town.name }, { it.center.name }))
         if (input.trip.position != null) {
             rows.sortBy { it.meters ?: Double.MAX_VALUE }
             if (rows.firstOrNull()?.meters != null) rows[0] = rows.first().copy(nearest = true)
         }
-        var trip = input.trip
+        val trip = input.trip
         val destination = trip.destination
         if (destination != null && (input.failed || destination.id != visibleSelection || destination !in directory)) {
             routeRequest?.cancel()
-            trip = TripState()
+            render(input.copy(trip = TripState(), focusUser = false))
+            return
         }
 
         current.value = input.copy(
             trip = trip,
             rows = rows,
+            mappedTowns = mapped,
+            missingTown = !input.failed && directory.isNotEmpty() && input.town != null &&
+                directory.none { it.town.id == input.town.id },
             details = details,
             selectedId = visibleSelection,
             stale = input.failed && directory.isNotEmpty(),
             noMatches = rows.isEmpty() && directory.isNotEmpty(),
         )
+    }
+
+    private fun Center.isAllDay(): Boolean {
+        if (listing != null) return listing.hoursText == "24/7"
+        return verifiedAt != null && hours.size == 7 && hours.values.all { it.singleOrNull() == 0 until 1440 }
     }
 
     // Search names and street addresses

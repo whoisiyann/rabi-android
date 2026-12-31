@@ -1,7 +1,7 @@
 package com.rabicheck.app.ui.centers
 
 import android.content.Context
-import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -12,12 +12,14 @@ import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.FrameLayout
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.graphics.PathParser
 import androidx.core.view.forEach
 import com.rabicheck.app.R
 import com.rabicheck.app.data.model.Center
+import com.rabicheck.app.data.model.CenterType
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.Pangasinan
 import com.rabicheck.app.viewmodel.centers.TripState
@@ -30,10 +32,20 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
     private var clinics = emptyMap<String, Center>()
     private var selectedId: String? = null
     private var viewport: MapViewport? = null
+    private var topEdge = 0
+    private var bottomEdge = 0
     private var nearestId: String? = null
     private var trip = TripState()
     private val drawing = TripDrawing(density)
+    var heading: Float? = null
+        set(value) {
+            field = value
+            if (isShown) postInvalidateOnAnimation()
+            onHeadingChanged?.invoke()
+        }
+    var onHeadingChanged: (() -> Unit)? = null
     private val base by lazy { RegionalMap(context) }
+    var onPan: () -> Unit = {}
     var onChoose: (List<Center>) -> Unit = {}
     var limitHeight: ((preferred: Int, target: Int) -> Int)? = null
 
@@ -49,8 +61,32 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         if (next == clinics && selected == selectedId && trip == journey && nearest == nearestId) return
         nearestId = nearest
         trip = journey
+        drawing.moveTo(trip.position) {
+            viewport?.let { map -> projectTrip(map) }
+            invalidate()
+        }
         clinics = next
         selectedId = selected
+        viewport = null
+        requestLayout()
+    }
+
+    private fun projectTrip(map: MapViewport) {
+        drawing.project(trip) { point ->
+            android.graphics.PointF(map.x(point.longitude).toFloat(), map.y(point.latitude).toFloat())
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        drawing.stop()
+        super.onDetachedFromWindow()
+    }
+
+    // Fit province between floating controls
+    fun setMapArea(top: Int, bottom: Int) {
+        if (bottom - top < 2 * target || top == topEdge && bottom == bottomEdge) return
+        topEdge = top
+        bottomEdge = bottom
         viewport = null
         requestLayout()
     }
@@ -62,17 +98,24 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         val limit = if (clinics.isEmpty()) 300 else 420
         val preferred = minOf(mapWidth * 418 / 402, (limit * density).roundToInt())
         val heightLimit = limitHeight
-        val mapHeight = if (heightLimit == null) preferred else heightLimit(preferred, target)
+        val mapHeight = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else heightLimit?.invoke(preferred, target) ?: preferred
         val resized = mapWidth != measuredWidth || mapHeight != measuredHeight
-        if (mapWidth >= target && (viewport == null || resized)) {
+        if (mapWidth >= target && mapHeight >= target && (viewport == null || resized)) {
             val points = clinics.mapValues { entry -> checkNotNull(entry.value.point) }
-            val map = MapViewport.province(mapWidth, mapHeight, target)
-            viewport = map
-            drawing.project(trip) { point ->
-                android.graphics.PointF(map.x(point.longitude).toFloat(), map.y(point.latitude).toFloat())
+            val road = trip.road
+            val map = if (road == null) {
+                MapViewport.province(mapWidth, mapHeight, target, topEdge, bottomEdge.takeIf { it > topEdge } ?: mapHeight)
+            } else {
+                val path = road.points + listOfNotNull(trip.position, trip.destination?.point)
+                val focus = if (trip.following && trip.position != null) listOfNotNull(trip.position) else path
+                MapViewport.route(mapWidth, mapHeight, target, focus)
             }
+            viewport = map
+            projectTrip(map)
             removeAllViews()
-            for (group in map.groups(points)) {
+            for (group in map.groups(points, selectedId)) {
                 addPin(this, group, clinics, selectedId)
             }
             base.prepare(map, mapWidth, mapHeight, this)
@@ -90,48 +133,74 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         pin.setOnClickListener { onChoose(choices) }
         val position = LayoutParams(target, target, Gravity.TOP or Gravity.START)
         position.leftMargin = group.x - target / 2
-        position.topMargin = group.y - target / 2
+        position.topMargin = group.y - markerAnchor(group, selectedId, target)
         layer.addView(pin, position)
     }
 
     // Create pin button
     private fun markerView(choices: List<Center>, selected: Boolean, nearest: Boolean): android.view.View {
-        val ink = context.getColor(R.color.rabi_surface)
         val pin = if (choices.size == 1) {
             AppCompatImageButton(context).apply {
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                setImageResource(R.drawable.ic_rabi_map_pin)
-                imageTintList = ColorStateList.valueOf(ink)
-                contentDescription = choices.single().name
+                val center = choices.single()
+                if (selected) {
+                    setImageResource(R.drawable.ic_clinic_destination)
+                    val x = (5 * density).roundToInt()
+                    val y = density.roundToInt()
+                    setPadding(x, y, x, y)
+                    background = null
+                } else {
+                    val color = when (center.type) {
+                        CenterType.ABTC -> Color.rgb(0, 119, 112)
+                        CenterType.RHU -> Color.rgb(54, 99, 162)
+                        CenterType.PRIVATE_ABC -> Color.rgb(146, 81, 42)
+                    }
+                    val disc = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(color)
+                        setStroke((2 * density).roundToInt(), Color.WHITE)
+                    }
+                    background = InsetDrawable(disc, (10 * density).roundToInt())
+                    setImageResource(R.drawable.ic_clinic_marker)
+                    val inset = (16 * density).roundToInt()
+                    setPadding(inset, inset, inset, inset)
+                    elevation = 3 * density
+                }
+                contentDescription = center.name
             }
         } else {
             AppCompatTextView(context).apply {
                 gravity = Gravity.CENTER
-                setTextColor(ink)
+                setTextColor(Color.WHITE)
                 setTypeface(typeface, Typeface.BOLD)
-                textSize = 15f
-                val locale = resources.configuration.locales[0]
-                val count = NumberFormat.getIntegerInstance(locale).format(choices.size)
+                textSize = 14f
+                val count = NumberFormat.getIntegerInstance(resources.configuration.locales[0]).format(choices.size)
                 text = count
                 contentDescription = resources.getString(R.string.map_group_size, count)
+                val inset = (5 * density).roundToInt()
+                if (selected) {
+                    val destination = AppCompatResources.getDrawable(context, R.drawable.ic_clinic_destination)
+                    background = InsetDrawable(destination, inset, 0, inset, 0)
+                    setPadding(0, 0, 0, (11 * density).roundToInt())
+                    val name = choices.firstOrNull { it.id == selectedId }?.name.orEmpty()
+                    contentDescription = resources.getString(R.string.center_area, name, contentDescription)
+                } else {
+                    val disc = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.rgb(0, 105, 100))
+                        setStroke((2 * density).roundToInt(), Color.WHITE)
+                    }
+                    background = InsetDrawable(disc, inset)
+                    elevation = density * 3
+                }
             }
+        }
+        if (nearest && !selected) {
+            pin.contentDescription = resources.getString(R.string.center_area,
+                pin.contentDescription, resources.getString(R.string.sort_distance))
         }
         pin.isSelected = selected
         pin.isFocusable = true
-        val disc = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(context.getColor(if (selected) R.color.map_selected else R.color.map_pin))
-            val border = if (nearest) R.color.rabi_blue else R.color.rabi_surface
-            val width = if (nearest) 4 else 2
-            setStroke((width * density).roundToInt(), context.getColor(border))
-        }
-        val marginDp = if (selected) 1 else 3
-        pin.background = InsetDrawable(disc, (marginDp * density).roundToInt())
-        if (choices.size == 1) {
-            val inset = (12 * density).roundToInt()
-            pin.setPadding(inset, inset, inset, inset)
-        }
-        pin.elevation = density * 2
         return pin
     }
 
@@ -143,6 +212,7 @@ internal class CenterMapView(context: Context, attrs: AttributeSet) : FrameLayou
         super.onDraw(canvas)
         drawOverview(canvas)
         drawing.drawRoad(canvas)
+        drawing.drawHeading(canvas, heading ?: trip.course)
     }
 
     override fun dispatchDraw(canvas: Canvas) {

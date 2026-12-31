@@ -9,26 +9,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OsmTilesTest {
-    @Test fun dayAndNightUseOneKeylessRasterSourceAndDifferentPaint() {
-        fun paint(dark: Boolean): String {
-            val style = Json.parseToJsonElement(osmStyle(dark)).jsonObject
+    private fun style(dark: Boolean): String {
+        val name = if (dark) "dark" else "light"
+        return osmStyle(java.io.File("src/main/assets/style_$name.json").readText())
+    }
+
+    @Test fun dayAndNightUseVectorStreetsWithoutRasterLayers() {
+        for (dark in listOf(false, true)) {
+            val style = Json.parseToJsonElement(style(dark)).jsonObject
             val source = style.getValue("sources").jsonObject.getValue("osm").jsonObject
-            assertEquals("raster", source.getValue("type").jsonPrimitive.content)
-            assertEquals("256", source.getValue("tileSize").jsonPrimitive.content)
-            assertEquals("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                source.getValue("tiles").jsonArray.single().jsonPrimitive.content)
-            assertTrue(source.getValue("attribution").jsonPrimitive.content.contains("OpenStreetMap"))
-            return style.getValue("layers").jsonArray.first { it.jsonObject["source"]?.jsonPrimitive?.content == "osm" }
-                .jsonObject.getValue("paint").toString()
+            assertEquals("vector", source.getValue("type").jsonPrimitive.content)
+            assertEquals("https://tiles.openfreemap.org/planet", source.getValue("url").jsonPrimitive.content)
+            val layers = style.getValue("layers").jsonArray
+            assertFalse(layers.any { it.jsonObject["type"]?.jsonPrimitive?.content == "raster" })
+            val colors = if (dark) listOf("#1C1C1E", "#15283C", "#1E2E24", "#323236")
+                else listOf("#F6F5F0", "#AADAFF", "#CBEBB6", "#FFFFFF")
+            colors.forEach { assertTrue(layers.toString().contains(it)) }
         }
-        assertNotEquals(paint(false), paint(true))
     }
 
     @Test fun opaqueExteriorAndOutlineCoverTheStreetsInBothThemes() {
         for (dark in listOf(false, true)) {
-            val style = Json.parseToJsonElement(osmStyle(dark)).jsonObject
+            val style = Json.parseToJsonElement(style(dark)).jsonObject
             val layers = style.getValue("layers").jsonArray.map { it.jsonObject }
-            assertEquals(listOf("streets", "outside", "outline"),
+            assertEquals(listOf("towns", "outside", "outline"),
                 layers.takeLast(3).map { it.getValue("id").jsonPrimitive.content })
             val fill = layers[layers.lastIndex - 1]
             assertEquals("fill", fill.getValue("type").jsonPrimitive.content)

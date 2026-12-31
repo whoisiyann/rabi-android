@@ -30,7 +30,10 @@ class OsrmClientTest {
     private val end = ClinicPoint(16.001, 120.005)
     private val url = "https://routing.example.org/map/"
     private val reply = """
-        {"code":"Ok","routes":[{"distance":725.3,"duration":97.5,"legs":[],
+        {"code":"Ok","routes":[{"distance":725.3,"duration":97.5,"legs":[{"steps":[
+            {"maneuver":{"type":"depart"},"distance":380.0,"name":"Test Road"},
+            {"maneuver":{"type":"turn","modifier":"left"},"distance":345.3,"name":"Test Lane"},
+            {"maneuver":{"type":"arrive"},"distance":0,"name":""}]}],
         "geometry":{"type":"LineString","coordinates":[[120,16],[120.003,16.002],[120.005,16.001]]}}],
         "waypoints":[]}
     """.trimIndent()
@@ -49,6 +52,10 @@ class OsrmClientTest {
             request.url.encodedPath,
         )
         assertEquals("full", request.url.queryParameter("overview"))
+        assertEquals("true", request.url.queryParameter("steps"))
+        assertEquals("Test Road", route.currentStep(start)?.name)
+        assertEquals("left", route.currentStep(route.points[1])?.modifier)
+        assertEquals("arrive", route.currentStep(end)?.type)
         assertEquals("geojson", request.url.queryParameter("geometries"))
         assertTrue(request.header("User-Agent").orEmpty().contains("com.rabicheck.app"))
         assertTrue(request.cacheControl.noStore)

@@ -3,6 +3,7 @@ package com.rabicheck.app.data.remote
 import com.rabicheck.app.BuildConfig
 import com.rabicheck.app.data.model.ClinicPoint
 import com.rabicheck.app.data.model.RoadRoute
+import com.rabicheck.app.data.model.RoadStep
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -93,6 +94,7 @@ internal class OsrmClient(
             .addPathSegments("route/v1/driving")
             .addPathSegment("${start.coordinates()};${destination.coordinates()}")
             .addQueryParameter("overview", "full")
+            .addQueryParameter("steps", "true")
             .addQueryParameter("geometries", "geojson")
             .build()
         return Request.Builder()
@@ -149,7 +151,19 @@ private fun readRoute(body: String): RoadRoute {
     val distance = route.getValue("distance").number()
     val duration = route.getValue("duration").number()
     require(distance > 0 && duration > 0)
-    return RoadRoute(points, distance, duration)
+    val steps = route["legs"]?.jsonArray.orEmpty().flatMap { leg ->
+        leg.jsonObject["steps"]?.jsonArray.orEmpty().map { element ->
+            val step = element.jsonObject
+            val maneuver = step.getValue("maneuver").jsonObject
+            RoadStep(
+                maneuver.getValue("type").jsonPrimitive.content,
+                maneuver["modifier"]?.jsonPrimitive?.content.orEmpty(),
+                step["name"]?.jsonPrimitive?.content.orEmpty(),
+                step.getValue("distance").number().also { require(it >= 0) },
+            )
+        }
+    }
+    return RoadRoute(points, distance, duration, steps)
 }
 
 private fun ClinicPoint.requireValidPoint() {

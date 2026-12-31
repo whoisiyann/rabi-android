@@ -47,27 +47,22 @@
     <string name="center_no_matches_body">Try a different name or clear the filters to see all clinics.</string>
     <string name="center_stale">Previously loaded clinics</string>
     <string name="center_stale_body">The list couldn’t refresh. Addresses may have changed. Hours and supply are unconfirmed.</string>
-    <string name="center_view">View clinic</string>
     <string name="center_area">%1$s · %2$s</string>
     <string name="center_closed">Closed now</string>
     <string name="center_hours_unknown">Hours unknown</string>
     <string name="center_vaccine_available">Vaccine reported available</string>
     <string name="center_vaccine_limited">Limited vaccine supply</string>
     <string name="center_vaccine_out">Vaccine out of stock</string>
-    <string name="center_vaccine_unknown">Vaccine unconfirmed</string>
+    <string name="center_vaccine_unknown">Call to confirm vaccine stock</string>
     <string name="center_report">Vaccine update · %1$s\nCall to confirm supply.</string>
     <string name="center_verified">Verified %1$s</string>
-    <string name="map_search">Search nearby on Google Maps</string>
-    <string name="map_recenter">Show all of Pangasinan</string>
-    <string name="map_tap">Tap a pin for details</string>
     <string name="map_note">Approximate locations only. Confirm the address before you go.</string>
-    <string name="osm_credit" translatable="false">© OpenStreetMap contributors</string>
+    <string name="osm_credit" translatable="false">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
     <string name="map_no_points">No pins for these clinics</string>
     <string name="map_no_points_body">Use List to see clinic addresses.</string>
     <string name="map_missing">Some clinics only appear in List.</string>
     <string name="map_group">Choose a clinic</string>
     <string name="map_group_size">Choose from %1$s clinics</string>
-    <string name="map_list">View in list</string>
     <string name="area_title">Search area</string>
     <string name="area_off">Location is off</string>
     <string name="area_help">Choose your town to look for nearby centers.</string>

@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -90,5 +91,8 @@ class LocationFragment : Fragment(R.layout.fragment_location) {
             }
         }
         locationStatus.setText(message)
+        locationStatus.doOnLayout { status ->
+            status.requestRectangleOnScreen(android.graphics.Rect(0, 0, status.width, status.height), true)
+        }
     }
 }

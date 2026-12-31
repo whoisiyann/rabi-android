@@ -17,6 +17,8 @@ internal data class TripState(
     val destination: Center? = null,
     val road: RoadRoute? = null,
     val lastStart: ClinicPoint? = null,
+    val following: Boolean = false,
+    val course: Float? = null,
     val accuracy: Double = 0.0,
 ) {
     val tracking get() = status in listOf(

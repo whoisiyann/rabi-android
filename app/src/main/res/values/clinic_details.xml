@@ -22,14 +22,10 @@
     <string name="detail_search">Find on Google Maps</string>
     <string name="detail_other">Other centers</string>
     <string name="detail_find_another">Find another center</string>
-    <string name="detail_contact">Contact</string>
     <string name="detail_directions">Directions</string>
-    <string name="detail_contact_heading">CONTACT</string>
     <string name="detail_no_contact">Contact unavailable</string>
     <string name="detail_no_phone">No verified phone number</string>
     <string name="detail_no_phone_help">Check the local health office directory.</string>
-    <string name="detail_dial">Open dialer</string>
-    <string name="detail_dial_help">Check the number in the phone app before calling.</string>
     <string name="detail_no_dialer">No phone app is available. You can use the number above on another phone.</string>
     <string name="detail_directions_heading">DIRECTIONS</string>
     <string name="detail_open_maps">Open Google Maps</string>
@@ -37,10 +33,6 @@
     <string name="detail_map_cancel">Cancel</string>
     <string name="detail_map_help">Check the search result in Google Maps before starting directions.</string>
     <string name="detail_removed">This clinic is no longer listed.</string>
-    <string name="detail_available">Available</string>
-    <string name="detail_limited">Limited stock</string>
-    <string name="detail_out">No stock</string>
-    <string name="detail_unknown">No data</string>
     <string name="detail_unknown_hours">Hours unknown</string>
     <string name="detail_contact_action">Contact %1$s</string>
 </resources>

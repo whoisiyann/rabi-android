@@ -38,11 +38,8 @@
                 android:gravity="center">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    style="@style/Widget.Rabi.IconTile"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    style="@style/Widget.Rabi.IconTile.Step"
                     android:backgroundTint="@color/rabi_soft"
-                    android:padding="11.5dp"
                     app:srcCompat="@drawable/ic_rabi_crosshair"
                     app:tint="@color/rabi_brown" />
 

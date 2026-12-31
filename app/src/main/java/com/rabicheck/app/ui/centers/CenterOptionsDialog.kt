@@ -62,15 +62,20 @@ class CenterOptionsDialog : DialogFragment(R.layout.dialog_center_options) {
             dismiss()
             requireParentFragment().openScreen(R.id.center_area_options)
         }
+        rabiOption.label.setText(R.string.clinic_map_open)
+        rabiOption.detail.setText(R.string.clinic_map_help)
+        rabiOption.root.setOnClickListener {
+            dismiss()
+            (requireParentFragment() as CenterListFragment).enterMap()
+        }
+
         mapsOption.label.setText(R.string.center_maps)
-        val detail = if (town == null) R.string.center_maps_province else R.string.center_maps_detail
-        mapsOption.detail.setText(detail)
+        mapsOption.detail.setText(if (town == null) R.string.center_maps_province else R.string.center_maps_detail)
         mapsOption.root.setOnClickListener {
             showingMaps = true
             showPage()
             ViewCompat.requestApplyInsets(root)
         }
-
         area.text = town ?: getString(R.string.location_region)
         abtcOption.bindService(
             R.string.center_abtc_name, R.string.center_abtc_detail,

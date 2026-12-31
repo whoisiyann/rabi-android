@@ -108,7 +108,11 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
 
     private fun DialogCenterSearchBinding.render(state: CenterListState) {
         if (query.text.toString() != state.query) query.setText(state.query)
-        searchDetail.isVisible = !state.loading
+        val matches = state.rows.isNotEmpty() && !state.failed && !state.loading
+        searchPanel.minimumHeight = if (matches) 0 else (250 * resources.displayMetrics.density).toInt()
+        searchIcon.isVisible = !matches
+        searchDetail.isVisible = !state.loading && !matches
+        searchStatus.textSize = if (matches) 14f else 19f
         results.removeAllViews()
         when {
             state.loading -> searchStatus.setText(R.string.center_loading)
@@ -145,12 +149,20 @@ class CenterSearchDialog : DialogFragment(R.layout.dialog_center_search) {
         searchStatus.text = resources.getQuantityString(R.plurals.search_matches, count, count)
         searchDetail.setText(R.string.search_tap)
         val padding = (12 * resources.displayMetrics.density).toInt()
-        for (row in state.rows.take(3)) {
+        for (row in state.rows) {
             val center = row.center
             val item = TextView(requireContext())
             item.setTextAppearance(R.style.Widget_Rabi_OnboardingText_Strong)
-            item.text = getString(R.string.center_area, center.name, center.town.name)
-            item.setTextColor(requireContext().getColor(R.color.rabi_brown))
+            val place = center.address.ifBlank { center.town.name }
+            val pin = if (center.point == null) " · " + getString(R.string.clinic_no_pin) else ""
+            item.text = android.text.SpannableStringBuilder(center.name).apply {
+                val start = length
+                append("\n").append(place).append(pin)
+                setSpan(android.text.style.RelativeSizeSpan(0.86f), start, length, 0)
+                val color = requireContext().getColor(R.color.rabi_sub)
+                setSpan(android.text.style.ForegroundColorSpan(color), start, length, 0)
+            }
+            item.setTextColor(requireContext().getColor(R.color.rabi_ink))
             item.minimumHeight = 4 * padding
             item.gravity = Gravity.CENTER_VERTICAL
             item.setPadding(padding, padding, padding, padding)

@@ -139,14 +139,27 @@ class OnboardingTest {
         }
     }
 
+    private fun captureLocation(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("captureCenters") != "true") return
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.waitForIdleSync()
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        instrumentation.targetContext.cacheDir.resolve("centers-$name.png").outputStream().use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
+    }
+
     @Test
     fun permissionIsOptionalAndManualSearchSurvivesRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.awaitTransition(R.id.splash, R.id.meet)
             scenario.continueToWelcome(R.id.meet)
             tap(R.id.skip_tour)
+            captureLocation("province")
             tap(R.id.allow_location)
             visible(R.string.permission_title)
+            captureLocation("permission")
             tap(R.id.deny)
             visible(R.string.location_denied)
             tap(R.id.manual_location)
@@ -441,7 +454,19 @@ class OnboardingTest {
     }
 
     private fun tap(id: Int) {
-        onView(withId(id)).perform(click())
+        onView(withId(id)).check { view, error ->
+            if (error != null) throw error
+            var parent = view.parent
+            while (parent != null && parent !is androidx.core.widget.NestedScrollView) {
+                parent = parent.parent
+            }
+            if (parent is androidx.core.widget.NestedScrollView) {
+                val bounds = android.graphics.Rect()
+                view.getDrawingRect(bounds)
+                parent.offsetDescendantRectToMyCoords(view, bounds)
+                parent.scrollTo(0, bounds.centerY() - parent.height / 2)
+            }
+        }.perform(click())
     }
 
     private fun visible(text: Int) {

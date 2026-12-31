@@ -35,6 +35,37 @@ class CenterListViewModelTest {
     private val ids get() = ui.rows.map { it.center.id }
     private val pinIds get() = ui.pins.map { it.id }
 
+    @Test fun panningPausesCameraButKeepsDistancesAndCanRecenter() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        data = listOf(first.copy(point = here))
+        model.open(north)
+        testScheduler.runCurrent()
+        model.showMap(true)
+        model.locate()
+        model.onPosition(here, 10.0, precise = true)
+        assertTrue(ui.focusUser)
+        model.pauseCamera()
+        model.onPosition(ClinicPoint(16.041, 120.34), 10.0, precise = true)
+        assertFalse(ui.focusUser)
+        assertTrue(ui.trip.tracking)
+        assertTrue(checkNotNull(ui.rows.single().meters) > 100)
+        model.locate()
+        assertTrue(ui.focusUser)
+    }
+
+    @Test fun mapPositionDoesNotStealSelectedClinicFocus() = runTest {
+        val here = ClinicPoint(16.04, 120.34)
+        data = listOf(first.copy(point = here))
+        model.open(north)
+        testScheduler.runCurrent()
+        model.showResult(first.id)
+        model.locate(focus = false)
+        model.onPosition(here, 5.0, precise = true)
+        assertFalse(ui.focusUser)
+        assertEquals(first.id, ui.selectedRow?.center?.id)
+        assertEquals(0.0, ui.selectedRow?.meters)
+    }
+
     @Test fun nearestSortKeepsUnknownDistancesLast() = runTest {
         val here = ClinicPoint(16.04, 120.34)
         data = listOf(first, first.copy(id = "b", point = ClinicPoint(16.05, 120.35)),
@@ -357,5 +388,46 @@ class CenterListViewModelTest {
         testScheduler.runCurrent()
         assertFalse(ui.failed || ui.noMatches || ui.stale)
         assertTrue(ui.rows.isEmpty())
+    }
+
+    @Test fun publishedSchedulesDoNotConferLiveStatus() = runTest {
+        val listing = com.rabicheck.app.data.model.PublicListing(
+            "Directory", "https://example.org/", java.time.LocalDate.of(2026, 12, 30), "24/7", null,
+        )
+        data = listOf(first.copy(listing = listing, verifiedAt = null, point = ClinicPoint(16.04, 120.34)), data.last())
+        model.open(null)
+        testScheduler.runCurrent()
+        model.toggleAllDay()
+        assertEquals(listOf("a"), ids)
+        assertNull(ui.rows.single().status.open)
+        model.showMap(true)
+        assertEquals(mapOf(north to 1), ui.mappedTowns)
+        model.toggleOpen()
+        assertTrue(ui.rows.isEmpty())
+        assertFalse(ui.missingTown)
+        model.clear()
+        model.browseTown(Town("3", "West"))
+        assertTrue(ui.missingTown)
+        model.findAlternatives()
+        assertFalse(ui.filtered)
+        assertEquals(LocationStatus.REQUEST, ui.trip.status)
+    }
+
+    @Test fun resultBackPreservesFiltersAndMapSelectionCanClose() = runTest {
+        data = listOf(first.copy(point = ClinicPoint(16.04, 120.34)))
+        model.open(north)
+        testScheduler.runCurrent()
+        model.search("Cli")
+        model.showResult("a")
+        model.backFromMap()
+        assertFalse(ui.mapMode)
+        assertEquals("Cli", ui.query)
+        model.overview(true)
+        model.showMap(true)
+        model.selectPin("a")
+        model.backFromMap()
+        assertTrue(ui.mapMode)
+        assertNull(ui.selectedId)
+        assertEquals(north, ui.town)
     }
 }

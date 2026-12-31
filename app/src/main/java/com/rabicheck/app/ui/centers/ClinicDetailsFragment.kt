@@ -58,6 +58,9 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             stackControls()
         }
         up.setOnClickListener { findNavController().popBackStack() }
+        detailClose.setOnClickListener { findNavController().popBackStack() }
+        publicHours.label.setText(R.string.detail_hours)
+        publicHours.icon.setImageResource(R.drawable.ic_rabi_clock)
         detailTown.label.setText(R.string.detail_town)
         detailTown.icon.setImageResource(R.drawable.ic_rabi_map_pin)
         detailPhone.label.setText(R.string.detail_phone)
@@ -76,11 +79,6 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
     }
 
     private fun FragmentClinicDetailsBinding.stackControls() {
-        badges.orientation = LinearLayout.VERTICAL
-        detailSupply.updateLayoutParams<LinearLayout.LayoutParams> {
-            topMargin = marginStart
-            marginStart = 0
-        }
         detailActions.orientation = LinearLayout.VERTICAL
         for (button in listOf(detailMap, detailContact, detailDirections)) {
             button.updateLayoutParams<LinearLayout.LayoutParams> {
@@ -100,7 +98,11 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
     }
 
     private fun returnToMap() {
-        model.showMap(true)
+        val details = model.state.value.details
+        if (details == null || details.stale || details.status.open == false ||
+            details.status.report?.status == VaccineStatus.OUT_OF_STOCK) {
+            model.showMap(true)
+        } else model.showResult(details.center.id)
         findNavController().popBackStack()
     }
 
@@ -126,14 +128,38 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
 
         val center = details.center
         val context = root.context
-        detailVerified.text = getString(R.string.center_area, context.clinicType(center), context.clinicSource(center))
+        val listed = center.listing != null
+        val config = resources.configuration
+        backdrop.isVisible = listed && config.screenHeightDp > 680 && config.fontScale <= 1.15f
+        if (listed && detailHeading.indexOfChild(up) == 0) {
+            detailHeading.removeView(up)
+            detailHeading.removeViewAt(1)
+            detailHeading.addView(up)
+            up.setImageResource(R.drawable.ic_rabi_close)
+            up.setContentDescription(getString(R.string.queue_close))
+            detailTitle.gravity = android.view.Gravity.CENTER_VERTICAL
+            detailTitle.setTextColor(context.getColor(R.color.rabi_brown))
+        }
+        root.setBackgroundColor(context.getColor(if (backdrop.isVisible) R.color.rabi_sub else R.color.rabi_surface))
+        detailClose.isVisible = backdrop.isVisible
+        backdrop.setOnClickListener { findNavController().popBackStack() }
+        detailTitle.setText(if (listed) R.string.clinic_details_heading else R.string.detail_title)
+        detailTitle.textSize = if (listed) 14f else 20f
+        visitQuestions.isVisible = !listed
+        notice.isVisible = !listed || details.stale
+        detailAddress.setTextColor(context.getColor(R.color.rabi_brown))
+        detailTown.label.setText(if (listed) R.string.clinic_address else R.string.detail_town)
+        detailVerified.text = if (listed) {
+            context.clinicSource(center) + "\n" + getString(R.string.clinic_accreditation)
+        } else context.clinicSource(center)
         detailVerified.setOnClickListener {
             center.listing?.let { openLink(it.sourceUrl) }
         }
         detailVerified.isClickable = center.listing != null
         detailName.text = center.name
-        detailAddress.text = center.address.ifBlank { getString(R.string.address_unknown) }
-        detailTown.value.text = center.town.name
+        val address = center.address.ifBlank { getString(R.string.address_unknown) }
+        detailAddress.text = if (listed) context.clinicType(center) else address
+        detailTown.value.text = if (listed) address else center.town.name
         detailPhone.value.text = details.phone ?: getString(R.string.detail_unavailable)
         val action = getString(R.string.detail_contact_action, center.name)
         detailPhone.root.contentDescription = getString(R.string.center_area, action, detailPhone.value.text)
@@ -142,8 +168,9 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
         detailDirections.isEnabled = !state.loading
         prepareSummary.isVisible = details.showSummary && !state.loading
         schedule.isVisible = center.listing == null
-        listedHours.isVisible = center.listing != null
-        listedHours.text = if (details.stale) getString(R.string.call_confirm) else context.scheduleLabel(center)
+        verifiedHours.isVisible = !listed
+        publicHours.root.isVisible = listed
+        publicHours.value.text = if (details.stale) getString(R.string.call_confirm) else context.scheduleLabel(center)
         schedule.showHours(if (details.stale) emptyMap() else center.hours)
         val update = details.status.report
         report.isVisible = update != null
@@ -159,7 +186,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
 
     // Verified clinic status
     private fun FragmentClinicDetailsBinding.showStatus(details: ClinicDetails) {
-        badges.isVisible = details.center.listing == null
+        detailOpen.isVisible = details.center.listing == null
         val rural = details.center.type == CenterType.RHU
         val open = details.status.open
         val stock = details.status.report?.status
@@ -168,14 +195,7 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
             false -> detailOpen.badge(R.string.center_closed, Tone.BROWN)
             null -> detailOpen.badge(R.string.detail_unknown_hours, Tone.GRAY)
         }
-        when {
-            rural -> detailSupply.badge(R.string.center_rhu, Tone.BLUE, R.drawable.ic_rabi_map)
-            stock == VaccineStatus.AVAILABLE -> detailSupply.badge(R.string.detail_available, Tone.GREEN)
-            stock == VaccineStatus.OUT_OF_STOCK -> detailSupply.badge(R.string.detail_out, Tone.GOLD)
-            stock == VaccineStatus.LIMITED -> detailSupply.badge(R.string.detail_limited, Tone.GOLD)
-            stock == VaccineStatus.UNKNOWN -> detailSupply.badge(R.string.center_vaccine_unknown, Tone.GRAY)
-            else -> detailSupply.badge(R.string.detail_unknown, Tone.GRAY)
-        }
+        detailSupply.showStock(stock, details.phone != null)
 
         val tone = when {
             details.stale || open == false || stock == VaccineStatus.OUT_OF_STOCK -> Tone.GOLD
@@ -195,6 +215,20 @@ class ClinicDetailsFragment : Fragment(R.layout.fragment_clinic_details) {
 
     // Clinic action priority
     private fun FragmentClinicDetailsBinding.showActions(details: ClinicDetails) {
+        if (details.center.listing != null && !details.stale) {
+            detailPrimary.isVisible = false
+            detailMap.isVisible = true
+            detailMap.isEnabled = !model.state.value.loading
+            val mapped = details.center.point != null
+            detailMap.setText(if (mapped) R.string.clinic_map_view else R.string.clinic_no_pin)
+            detailMap.setOnClickListener {
+                if (mapped) returnToMap() else openAction(ClinicAction.DIRECTIONS)
+            }
+            detailContact.isVisible = true
+            detailDirections.isVisible = false
+            detailContact.setText(if (details.phone == null) R.string.clinic_no_call else R.string.pin_call)
+            return
+        }
         val closed = details.status.open == false
         val noStock = details.status.report?.status == VaccineStatus.OUT_OF_STOCK
         val alternatives = closed || noStock

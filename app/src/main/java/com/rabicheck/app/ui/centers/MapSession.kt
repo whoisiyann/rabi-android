@@ -43,7 +43,8 @@ internal suspend fun runMapSession(
                     failed.complete(Unit)
                 },
             )
-            val ready = withTimeoutOrNull(12_000) { loaded.await() }
+            // Keep overview interactive while loading
+            val ready = withTimeoutOrNull(45_000) { loaded.await() }
             if (ready == true && !failed.isCompleted) {
                 showStreetMap(true)
                 failed.await()

@@ -28,16 +28,59 @@
         <item name="android:layout_marginTop">10dp</item>
     </style>
 
-    <style name="Widget.Rabi.CenterStatus" parent="Widget.Rabi.TopicLabel">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:minHeight">32dp</item>
-        <item name="android:padding">5dp</item>
+    <style name="Widget.Rabi.LocatorAction" parent="Widget.Rabi.CenterFilter">
         <item name="android:background">@drawable/bg_icon_tile</item>
-        <item name="android:backgroundTint">@color/rabi_panel</item>
+        <item name="android:backgroundTint">@color/rabi_soft</item>
+        <item name="android:textColor">@color/rabi_brown</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="drawableTint">@color/rabi_brown</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Widget.Rabi.LocatorAction.Primary">
+        <item name="android:backgroundTint">@color/rabi_brown</item>
+        <item name="android:textColor">@color/rabi_surface</item>
+        <item name="drawableTint">@color/rabi_surface</item>
+    </style>
+    <style name="Widget.Rabi.LocatorAction.MapPrimary">
+        <item name="android:backgroundTint">@color/map_accent</item>
+        <item name="android:textColor">@color/map_button_ink</item>
+        <item name="drawableTint">@color/map_button_ink</item>
+    </style>
+    <style name="Widget.Rabi.Stock" parent="Widget.Rabi.ClinicBadge">
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:paddingVertical">5dp</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/rabi_sub</item>
-        <item name="lineHeight">17sp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.Rabi.FilterChip" parent="Widget.Rabi.CenterFilter">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:elevation">2dp</item>
+    </style>
+    <style name="Widget.Rabi.FilterChip.Map">
+        <item name="android:textColor">@color/map_ink</item>
+        <item name="android:backgroundTint">@color/map_chip</item>
+    </style>
+    <style name="Widget.Rabi.LocatorAction.Float">
+        <item name="android:textColor">@color/map_brown</item>
+        <item name="android:background">@drawable/bg_map_pill</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:backgroundTint">@color/map_surface</item>
+        <item name="android:elevation">5dp</item>
+    </style>
+    <style name="ThemeOverlay.Rabi.Location" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/rabi_surface</item>
+        <item name="colorOnSurface">@color/rabi_ink</item>
+        <item name="colorOnSurfaceVariant">@color/rabi_sub</item>
+        <item name="colorPrimary">@color/rabi_brown</item>
     </style>
 </resources>

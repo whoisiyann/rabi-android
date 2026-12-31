@@ -22,14 +22,10 @@
     <string name="detail_search">Hanapin sa Google Maps</string>
     <string name="detail_other">Ibang klinika</string>
     <string name="detail_find_another">Maghanap ng ibang klinika</string>
-    <string name="detail_contact">Kontak</string>
     <string name="detail_directions">Direksyon</string>
-    <string name="detail_contact_heading">TELEPONO</string>
     <string name="detail_no_contact">Walang numero</string>
     <string name="detail_no_phone">Walang kumpirmadong numero</string>
     <string name="detail_no_phone_help">Tingnan ang direktoryo ng health office.</string>
-    <string name="detail_dial">Buksan ang dialer</string>
-    <string name="detail_dial_help">Tingnan muna ang numero sa phone app bago tumawag.</string>
     <string name="detail_no_dialer">Walang magagamit na phone app. Gamitin ang numero sa itaas sa ibang telepono.</string>
     <string name="detail_directions_heading">DIREKSYON</string>
     <string name="detail_open_maps">Buksan ang Google Maps</string>
@@ -37,10 +33,6 @@
     <string name="detail_map_cancel">Kanselahin</string>
     <string name="detail_map_help">Tiyakin ang lokasyon sa Google Maps bago sundan ang direksyon.</string>
     <string name="detail_removed">Wala na ang klinikang ito sa listahan.</string>
-    <string name="detail_available">May bakuna</string>
-    <string name="detail_limited">Kaunti na lang</string>
-    <string name="detail_out">Ubos na</string>
-    <string name="detail_unknown">Walang ulat</string>
     <string name="detail_unknown_hours">Di tiyak ang oras</string>
     <string name="detail_contact_action">Kontakin ang %1$s</string>
 </resources>

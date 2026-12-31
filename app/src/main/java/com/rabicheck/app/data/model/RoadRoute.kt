@@ -9,7 +9,42 @@ internal data class RoadRoute(
     val points: List<ClinicPoint>,
     val distanceMeters: Double,
     val durationSeconds: Double,
-)
+    val steps: List<RoadStep> = emptyList(),
+) {
+    // Follow the closest road segment
+    fun currentStep(position: ClinicPoint): RoadStep? {
+        if (steps.isEmpty()) return null
+        if (distanceMeters(position, points.last()) <= 1.0 && steps.last().type == "arrive") {
+            return steps.last()
+        }
+        var nearest = Double.MAX_VALUE
+        var along = 0.0
+        var total = 0.0
+        for (i in 1 until points.size) {
+            val start = points[i - 1]
+            val end = points[i]
+            val length = distanceMeters(start, end)
+            if (length == 0.0) continue
+            val a = distanceMeters(position, start)
+            val b = distanceMeters(position, end)
+            val progress = ((a * a + length * length - b * b) / (2 * length)).coerceIn(0.0, length)
+            val distance = a * a - progress * progress
+            if (distance < nearest) {
+                nearest = distance
+                along = total + progress
+            }
+            total += length
+        }
+        var remaining = along * distanceMeters / total.coerceAtLeast(1.0)
+        for (step in steps) {
+            if (remaining < step.meters) return step.copy(meters = step.meters - remaining)
+            remaining -= step.meters
+        }
+        return steps.last()
+    }
+}
+
+internal data class RoadStep(val type: String, val modifier: String, val name: String, val meters: Double)
 
 private const val EARTH_RADIUS_METERS = 6_371_000.0
 private const val REROUTE_METERS = 75.0

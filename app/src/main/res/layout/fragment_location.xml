@@ -58,18 +58,17 @@
                 android:minHeight="120dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
-                    style="@style/Widget.Rabi.IconTile"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    style="@style/Widget.Rabi.IconTile.Step"
                     app:srcCompat="@drawable/ic_rabi_map_pin"
                     android:backgroundTint="@color/rabi_soft"
                     app:tint="@color/rabi_brown" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:layout_marginStart="13dp">
+                    android:layout_marginStart="12dp">
 
                     <com.google.android.material.textview.MaterialTextView
                         style="@style/Widget.Rabi.OnboardingText.Caption"
@@ -110,6 +109,16 @@
                 app:backgroundTint="@color/rabi_soft"
                 app:icon="@drawable/ic_rabi_crosshair" />
 
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/location_status"
+                style="@style/Widget.Rabi.OnboardingText.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/manual_location"
                 style="@style/Widget.Rabi.TextButton.Small"
@@ -134,18 +143,17 @@
             android:minHeight="140dp">
 
             <androidx.appcompat.widget.AppCompatImageView
-                style="@style/Widget.Rabi.IconTile"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                style="@style/Widget.Rabi.IconTile.Step"
                 app:srcCompat="@drawable/ic_rabi_info"
                 android:backgroundTint="@color/rabi_soft"
                 app:tint="@color/rabi_brown" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginStart="13dp">
+                android:layout_marginStart="12dp">
 
                 <com.google.android.material.textview.MaterialTextView
                     style="@style/Widget.Rabi.OnboardingText.Strong"
@@ -164,16 +172,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/location_status"
-            style="@style/Widget.Rabi.OnboardingText.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center"
-            android:visibility="gone" />
-
         <Space
             android:layout_width="1dp"
             android:layout_height="0dp"
@@ -188,20 +186,18 @@
             android:minHeight="40dp">
 
             <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                style="@style/Widget.Rabi.IconTile.Step"
                 app:srcCompat="@drawable/ic_rabi_map_pin"
                 android:contentDescription="@null"
-                app:tint="@color/rabi_sub" />
+                app:tint="@color/rabi_brown" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/selected_town"
                 style="@style/Widget.Rabi.OnboardingText.Caption"
                 android:layout_width="wrap_content"
-                android:minWidth="158dp"
                 android:layout_height="wrap_content"
                 android:text="@string/location_region"
-                android:layout_marginStart="7dp"
+                android:layout_marginStart="12dp"
                 android:gravity="center"
                 android:textStyle="bold" />
         </LinearLayout>

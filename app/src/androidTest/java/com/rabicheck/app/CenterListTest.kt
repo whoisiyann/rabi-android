@@ -88,6 +88,7 @@ class CenterListTest {
         mapOf(DayOfWeek.MONDAY to listOf(480 until 960)), null)
     private var clinics = listOf(clinic, clinic.copy(id = "2", name = "Example Rural Health Unit",
         type = CenterType.RHU, town = Town("b", "South"), hours = emptyMap()))
+    private var pickerTowns = listOf(town, Town("b", "South"))
     private var serverError = false
     private var disconnected = false
 
@@ -137,7 +138,7 @@ class CenterListTest {
 
     @Test fun clinicSearchClearKeepsFiltersAndClearFiltersKeepsHome() = withHome(town) {
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_rhu)).perform(click())
+        onView(withId(R.id.center_rhu)).perform(scrollTo(), click())
         onView(withId(R.id.center_query)).perform(click())
         onView(withId(R.id.query)).perform(replaceText("South"))
         onView(withId(R.id.clear)).perform(click())
@@ -154,7 +155,8 @@ class CenterListTest {
 
     @Test fun clinicSearchRetriesStaleHoursWithoutClearingOpenNow() = withHome { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_open)).perform(click())
+        onView(withId(R.id.center_open)).perform(scrollTo(), click())
+        browseWithoutLocation()
         scenario.onActivity { serverError = true }
         scenario.recreate()
         onView(withId(R.id.center_query)).perform(click())
@@ -187,13 +189,13 @@ class CenterListTest {
 
     private fun searchClinics(query: String) {
         onView(withId(R.id.center_query)).perform(click())
-        onView(withId(R.id.query)).perform(replaceText(query))
+        onView(withId(R.id.query)).perform(replaceText(query), closeSoftKeyboard())
         onView(withId(R.id.show_results)).perform(click())
     }
 
     @Test fun searchAreaOpensFromTownAndBackCancels() = withHome(town) {
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.center_town)).perform(scrollTo(), click())
         onView(withId(R.id.up)).check(matches(isDisplayed()))
         onView(withText(R.string.town_title)).check(matches(isDisplayed()))
         capture("area")
@@ -204,7 +206,7 @@ class CenterListTest {
     @Test fun areaDraftSurvivesRecreationAndApplyKeepsHomeAndQuery() = withHome(town) { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
         searchClinics("Example")
-        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.center_town)).perform(scrollTo(), click())
         onView(withId(R.id.area_picker)).perform(click())
         onView(withId(R.id.open_search)).perform(click())
         onView(withId(R.id.query)).perform(replaceText(" sou"))
@@ -247,8 +249,8 @@ class CenterListTest {
     @Test fun applyingProvinceFromPickerKeepsQueryAndType() = withHome(Town("a", "San Carlos City")) { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
         searchClinics("Example")
-        onView(withId(R.id.center_abtc)).perform(click())
-        onView(withId(R.id.center_town)).perform(click())
+        onView(withId(R.id.center_abtc)).perform(scrollTo(), click())
+        onView(withId(R.id.center_town)).perform(scrollTo(), click())
         onView(withId(R.id.area_town)).check(matches(allOf(withText("San Carlos City"), isCompletelyDisplayed())))
         capture("area-long")
         onView(withId(R.id.area_picker)).perform(click())
@@ -264,18 +266,17 @@ class CenterListTest {
         onView(withId(R.id.centers_tab)).perform(click())
         searchClinics("Example")
         onView(withId(R.id.center_map)).perform(click())
-        onView(withContentDescription(clinic.name)).perform(click())
-        scenario.onActivity { it.findViewById<RecyclerView>(R.id.center_list).scrollToPosition(0) }
-        onView(withId(R.id.center_region)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.find_area)).perform(click())
         onView(withId(R.id.area_picker)).perform(click())
         onView(withText("South")).perform(click())
         onView(withId(R.id.up)).perform(click())
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
-        onView(withContentDescription(clinic.name)).check(matches(isSelected()))
-        onView(withId(R.id.center_region)).perform(click())
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
+        onView(withContentDescription(clinic.name)).check(matches(isDisplayed()))
+        onView(withId(R.id.find_area)).perform(click())
         onView(withId(R.id.area_town)).check(matches(withText("North")))
         areaAction(scenario, R.id.area_all)
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
         pressBack()
         onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
         onView(withId(R.id.center_query)).check(matches(withText("")))
@@ -327,7 +328,7 @@ class CenterListTest {
         assumeTrue(args.getString("disabledLocation") == "true")
         withHome(town) { scenario ->
             onView(withId(R.id.centers_tab)).perform(click())
-            onView(withId(R.id.center_town)).perform(click())
+            onView(withId(R.id.center_town)).perform(scrollTo(), click())
             onView(withId(R.id.area_locate)).perform(click())
             onView(withText(R.string.location_failed)).check(matches(isDisplayed()))
             onView(withId(R.id.area_town)).check(matches(withText("North")))
@@ -367,11 +368,12 @@ class CenterListTest {
             }
             onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
             scenario.onActivity { activity ->
-                val street = android.graphics.Rect()
+                val marker = android.graphics.Rect()
                 val credit = android.graphics.Rect()
-                assertTrue(activity.findViewById<View>(R.id.street_map).getGlobalVisibleRect(street))
+                val pins = activity.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1) as android.view.ViewGroup
+                assertTrue(pins.getChildAt(0).getGlobalVisibleRect(marker))
                 assertTrue(activity.findViewById<View>(R.id.osm_credit).getGlobalVisibleRect(credit))
-                assertFalse("Credit covers the southern part of the map", android.graphics.Rect.intersects(street, credit))
+                assertFalse("Credit covers the clinic", android.graphics.Rect.intersects(marker, credit))
             }
             capture("south")
             onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
@@ -388,18 +390,19 @@ class CenterListTest {
             onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
             onView(withId(R.id.map_body)).check(matches(withText("Block A")))
             capture("osm")
-            onView(withId(R.id.map_recenter)).perform(click())
+            onView(withId(R.id.map_all)).perform(click())
             // Camera idle pins
             val pin = allOf(withContentDescription(clinic.name), isDisplayed())
             awaitScreen(scenario, "Pin did not return after recentering") {
                 hasDescendant(pin).matches(it.findViewById<View>(R.id.street_map))
             }
-            onView(pin).check(matches(isSelected()))
+            onView(pin).check(matches(not(isSelected()))).perform(click())
             scenario.onActivity { network.value = false }
             onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
             onView(isAssignableFrom(MapView::class.java)).check(doesNotExist())
             onView(withContentDescription(clinic.name)).check(matches(allOf(isDisplayed(), isSelected())))
             capture("regional")
+            pressBack()
             pressBack()
             onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
         }
@@ -454,11 +457,11 @@ class CenterListTest {
                 layer.isShown && checkNotNull(map.cameraPosition.target).longitude > longitude + 0.01
             }
             capture("osm-pan")
-            onView(withId(R.id.map_recenter)).perform(click())
-            awaitScreen(scenario, "Overview not restored") { kotlin.math.abs(map.cameraPosition.zoom - initialZoom) < 0.01 }
-            awaitScreen(scenario, "Regional labels should return at overview zoom") {
-                !it.findViewById<android.view.ViewGroup>(R.id.street_map).getChildAt(1).willNotDraw()
+            scenario.onActivity {
+                map.moveCamera(CameraUpdateFactory.zoomTo(initialZoom))
             }
+            awaitScreen(scenario, "Overview not restored") { kotlin.math.abs(map.cameraPosition.zoom - initialZoom) < 0.01 }
+
             scenario.onActivity {
                 val center = checkNotNull(map.cameraPosition.target)
                 assertEquals(120.335, center.longitude, 0.01)
@@ -484,10 +487,15 @@ class CenterListTest {
             fragment.streetMaps = source
         }
         onView(withId(R.id.center_map)).perform(click())
-        awaitScreen(scenario, "No fully rendered OSM tiles") {
+        browseWithoutLocation()
+        awaitStreets(scenario)
+        onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
+    }
+
+    private fun awaitStreets(scenario: ActivityScenario<MainActivity>) {
+        awaitScreen(scenario, "No fully rendered OSM tiles", 55_000) {
             it.findViewById<View>(R.id.clinic_map).visibility == View.INVISIBLE
         }
-        onView(withId(R.id.osm_credit)).check(matches(isCompletelyDisplayed()))
     }
 
     private fun awaitScreen(
@@ -533,24 +541,24 @@ class CenterListTest {
             }
         }
         onView(withId(R.id.center_map)).perform(click())
+        browseWithoutLocation()
         onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
         scenario.onActivity { loaded() }
         onView(withId(R.id.clinic_map)).check(matches(withEffectiveVisibility(Visibility.INVISIBLE)))
         scenario.onActivity {
-            val list = it.findViewById<RecyclerView>(R.id.center_list)
             val street = it.findViewById<View>(R.id.street_map)
-            assertTrue(list.clipToPadding)
-            val usableHeight = list.height - list.paddingTop - list.paddingBottom
-            assertTrue(street.height <= usableHeight - 48 * street.resources.displayMetrics.density)
+            val screen = it.findViewById<View>(android.R.id.content)
+            assertTrue(street.height >= screen.height * 0.70f)
         }
         onView(withContentDescription("Street marker")).perform(click())
         onView(withId(R.id.map_body)).check(matches(withText("Block A")))
         scenario.onActivity { network.value = false }
         onView(withContentDescription(clinic.name)).check(matches(allOf(isDisplayed(), isSelected())))
-        scenario.onActivity { assertFalse(it.findViewById<RecyclerView>(R.id.center_list).clipToPadding) }
         scenario.onActivity { network.value = true }
         onView(withId(R.id.clinic_map)).check(matches(isDisplayed()))
         scenario.onActivity { loaded() }
+        pressBack()
+        onView(withId(R.id.map_list)).check(matches(isDisplayed()))
         pressBack()
         onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
         assertEquals(2, closed)
@@ -571,18 +579,19 @@ class CenterListTest {
     @Test fun filtersSurviveRecreationAndClearLeavesHomeUntouched() = withHome(town) { scenario ->
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_town)).check(matches(withText("North")))
-        onView(withId(R.id.center_rhu)).perform(click())
+        onView(withId(R.id.center_rhu)).perform(scrollTo(), click())
         onView(withId(R.id.state_title)).check(matches(withText(R.string.center_no_matches)))
-        onView(withId(R.id.center_rhu)).perform(click())
+        onView(withId(R.id.center_rhu)).perform(scrollTo(), click())
         searchClinics("CLIN")
-        onView(withId(R.id.center_open)).perform(click())
+        onView(withId(R.id.center_open)).perform(scrollTo(), click())
+        browseWithoutLocation()
         scenario.recreate()
         onView(withId(R.id.center_query)).check(matches(withText("CLIN")))
         onView(withId(R.id.center_open)).check(matches(isSelected()))
         onView(withText("Example Clinic")).check(matches(isDisplayed()))
         onView(withId(R.id.center_view)).perform(click())
         onView(withId(R.id.up)).check(matches(isDisplayed()))
-        onView(withText("Block A")).check(matches(isDisplayed()))
+        onView(withId(R.id.detail_address)).check(matches(allOf(withText("Block A"), isDisplayed())))
         pressBack()
         awaitScreen(scenario, "Clinic list did not return") {
             it.findViewById<View>(R.id.center_query)?.isShown == true
@@ -590,7 +599,7 @@ class CenterListTest {
         onView(withId(R.id.center_query)).check(matches(withText("CLIN")))
         onView(withId(R.id.center_open)).check(matches(isSelected()))
         onView(withId(R.id.centers_tab)).perform(click())
-        onView(withId(R.id.center_rhu)).perform(click())
+        onView(withId(R.id.center_rhu)).perform(scrollTo(), click())
         onView(withId(R.id.center_clear)).perform(click())
         onView(withId(R.id.center_query)).check(matches(withText("")))
         onView(withId(R.id.center_town)).check(matches(withText(R.string.center_all)))
@@ -603,10 +612,76 @@ class CenterListTest {
         onView(withId(R.id.home_tab)).check(matches(isSelected()))
     }
 
+    private fun needsLocationPrompt(): Boolean {
+        val context = instrumentation.targetContext
+        val location = context.getSystemService(android.location.LocationManager::class.java)!!
+        return !androidx.core.location.LocationManagerCompat.isLocationEnabled(location) ||
+            context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun browseWithoutLocation() {
+        if (needsLocationPrompt()) {
+            onView(withText(R.string.center_manual)).inRoot(isDialog()).perform(click())
+        }
+    }
+
+    @Test fun manualBrowsingAndLocationRetry() = withHome { scenario ->
+        assumeTrue(needsLocationPrompt())
+        clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34), phone = "0750000000"))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.clinic_vaccine)).check(matches(withText(R.string.center_vaccine_unknown)))
+        capture("directory")
+        onView(withId(R.id.nearest)).perform(scrollTo(), click())
+        browseWithoutLocation()
+        onView(withId(R.id.center_open)).perform(scrollTo(), click())
+        browseWithoutLocation()
+        onView(withId(R.id.center_map)).perform(click())
+        onView(withText(R.string.center_manual)).inRoot(isDialog()).check(matches(isDisplayed()))
+        capture("access")
+        browseWithoutLocation()
+        onView(withId(R.id.my_location)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.map_town)).perform(scrollTo())
+        capture("browse")
+        onView(allOf(withContentDescription(clinic.name), isDisplayed())).perform(click())
+        onView(withId(R.id.map_stock)).check(matches(withText(R.string.center_vaccine_unknown)))
+        assertAboveDock(scenario, R.id.map_panel)
+        capture("preview")
+        onView(withId(R.id.map_details)).perform(click())
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_unknown)))
+        capture("clinic")
+    }
+
+    @Test fun badgeFollowsVerifiedStockAndButtonsStayBalanced() = withHome { scenario ->
+        clinics = listOf(clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED), phone = "0750000000",
+            point = ClinicPoint(16.04, 120.34)))
+        onView(withId(R.id.centers_tab)).perform(click())
+        reveal(scenario, R.id.clinic_actions)
+        onView(withId(R.id.clinic_vaccine)).check(matches(withText(R.string.center_vaccine_limited)))
+        scenario.onActivity { activity ->
+            val actions = activity.findViewById<android.widget.LinearLayout>(R.id.clinic_actions)
+            val gap = (8 * actions.resources.displayMetrics.density).toInt()
+            for (i in 1..2) {
+                val left = actions.getChildAt(i - 1)
+                val right = actions.getChildAt(i)
+                assertTrue(kotlin.math.abs(left.width - right.width) <= 1)
+                if (actions.orientation == android.widget.LinearLayout.HORIZONTAL) assertEquals(gap, right.left - left.right)
+                else assertEquals(gap, right.top - left.bottom)
+            }
+        }
+        onView(withId(R.id.clinic_pin)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.map_stock)).check(matches(withText(R.string.center_vaccine_limited)))
+        capture("limited")
+        onView(withId(R.id.map_details)).perform(click())
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_limited)))
+    }
+
     @Test fun mapOpensInPlaceAndBackRestoresList() = withHome {
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_map)).perform(click())
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        browseWithoutLocation()
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
         onView(withId(R.id.map_title)).check(matches(withText(R.string.map_no_points)))
         pressBack()
         onView(withId(R.id.center_list_mode)).check(matches(isSelected()))
@@ -618,26 +693,38 @@ class CenterListTest {
         clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)), clinics.last())
         onView(withId(R.id.centers_tab)).perform(click())
         searchClinics("CLIN")
-        onView(withId(R.id.center_open)).perform(click())
+        onView(withId(R.id.center_open)).perform(scrollTo(), click())
+        browseWithoutLocation()
         onView(withId(R.id.center_map)).perform(click())
+        browseWithoutLocation()
         onView(withContentDescription(clinic.name)).check { view, _ ->
             val dp = view.resources.displayMetrics.density
             assertTrue(view.width >= 48 * dp)
-            assertTrue(view.width - view.paddingLeft - view.paddingRight <= 25 * dp)
+            assertTrue(view.height >= 48 * dp)
             val icon = view as android.widget.ImageView
             val bounds = android.graphics.RectF(icon.drawable.bounds)
             icon.imageMatrix.mapRect(bounds)
-            assertTrue(bounds.width() in 20 * dp..25 * dp)
+            assertTrue(bounds.width() in 15 * dp..17 * dp)
+            assertEquals((28 * dp).toInt(), icon.width - 2 * (10 * dp).toInt())
         }.perform(click())
+        onView(withContentDescription(clinic.name)).check { view, _ ->
+            assertTrue(view.isSelected)
+            val image = view as android.widget.ImageView
+            val size = android.graphics.RectF(image.drawable.bounds)
+            image.imageMatrix.mapRect(size)
+            assertTrue(size.width() >= 36 * image.resources.displayMetrics.density)
+        }
         onView(withId(R.id.map_title)).check(matches(withText(clinic.name)))
         onView(withId(R.id.map_body)).check(matches(withText("Block A")))
         scenario.recreate()
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        browseWithoutLocation()
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
         onView(withContentDescription(clinic.name)).check(matches(isSelected()))
-        onView(withId(R.id.center_list_mode)).perform(click())
+        pressBack()
+        onView(withId(R.id.map_list)).perform(click())
         onView(withId(R.id.center_query)).check(matches(withText("CLIN")))
         onView(withId(R.id.center_open)).check(matches(isSelected()))
-        onView(withText("Block A")).check(matches(isDisplayed()))
+        onView(withId(R.id.clinic_address)).check(matches(allOf(withText("Block A"), isDisplayed())))
     }
 
     @Test fun mapShowsFilteredPinsAndGroupsNearbyClinics() = withHome { scenario ->
@@ -652,23 +739,20 @@ class CenterListTest {
         )
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_map)).perform(click())
-        onView(withId(R.id.map_title)).check(matches(withText(R.string.map_tap)))
+        browseWithoutLocation()
+        onView(withId(R.id.map_town)).check(matches(isDisplayed()))
         capture("map")
         onView(allOf(withText("2"), withParent(withId(R.id.clinic_map)))).perform(click())
         onView(withText("Example Rural Health Unit")).perform(click())
         onView(withId(R.id.map_body)).check(matches(allOf(withText("Block B"), isCompletelyDisplayed())))
         capture("map-caption")
         assertAboveDock(scenario, R.id.map_body)
-        scenario.onActivity { activity ->
-            val list = activity.findViewById<RecyclerView>(R.id.center_list)
-            // Compact map overflow
-            list.scrollBy(0, list.height * 2)
-            serverError = true
-        }
-        onView(withId(R.id.map_refresh)).check(matches(isCompletelyDisplayed()))
-        assertAboveDock(scenario, R.id.map_refresh)
+        onView(withId(R.id.map_directions)).check(matches(isCompletelyDisplayed()))
+        assertAboveDock(scenario, R.id.map_call)
         capture("map-selected")
-        onView(withId(R.id.map_refresh)).perform(click())
+        scenario.moveToState(Lifecycle.State.CREATED)
+        serverError = true
+        scenario.moveToState(Lifecycle.State.RESUMED)
         onView(withId(R.id.map_title)).check(matches(withText(R.string.center_stale)))
         scenario.onActivity { activity ->
             assertEquals(0, activity.findViewById<android.view.ViewGroup>(R.id.clinic_map).childCount)
@@ -682,6 +766,7 @@ class CenterListTest {
         clinics = listOf(same, same.copy(id = "2", address = "Block B"))
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_map)).perform(click())
+        browseWithoutLocation()
         for (address in listOf("Block B", "Block A")) {
             onView(allOf(withText("2"), withParent(withId(R.id.clinic_map)))).perform(click())
             onView(withText(org.hamcrest.Matchers.containsString(address))).perform(click())
@@ -697,7 +782,8 @@ class CenterListTest {
             control.getLocationOnScreen(position)
             val bottom = position[1] + control.height
             dock.getLocationOnScreen(position)
-            assertTrue(bottom <= position[1])
+            val screen = activity.window.decorView.height
+            assertTrue(bottom <= if (dock.isShown) position[1] else screen)
         }
     }
 
@@ -706,12 +792,13 @@ class CenterListTest {
         onView(withId(R.id.centers_tab)).perform(click())
         searchClinics("No match")
         onView(withId(R.id.center_map)).perform(click())
+        browseWithoutLocation()
         onView(withId(R.id.map_title)).check(matches(withText(R.string.center_no_matches)))
         assertAboveDock(scenario, R.id.map_clear)
         onView(withId(R.id.map_clear)).perform(click())
         onView(withContentDescription(clinic.name)).check(matches(isDisplayed()))
-        onView(withId(R.id.map_missing)).check(matches(isDisplayed()))
-        onView(withId(R.id.center_list_mode)).perform(click())
+        onView(withId(R.id.map_recenter)).check(matches(withSubstring("1")))
+        onView(withId(R.id.map_list)).perform(click())
         onView(withText("Example Rural Health Unit")).check(matches(isDisplayed()))
     }
 
@@ -762,6 +849,7 @@ class CenterListTest {
             onView(withId(R.id.state_title)).check(matches(withText(R.string.center_unavailable)))
             capture("unavailable")
             onView(withId(R.id.center_map)).perform(click())
+            browseWithoutLocation()
             onView(withId(R.id.map_title)).check(matches(withText(R.string.center_unavailable)))
             pressBack()
             scenario.onActivity {
@@ -770,14 +858,16 @@ class CenterListTest {
             }
             onView(withId(R.id.center_retry)).perform(click())
             onView(withId(R.id.state_title)).check(matches(withText(R.string.center_empty)))
-            capture("empty")
+            capture("empty-directory")
             onView(withId(R.id.center_map)).perform(click())
+            browseWithoutLocation()
             onView(withId(R.id.map_title)).check(matches(withText(R.string.center_empty)))
             capture("map-empty")
-            onView(withId(R.id.map_search)).perform(click())
+            onView(withId(R.id.map_about)).perform(click())
+            onView(withId(R.id.maps_option)).perform(scrollTo(), click())
             onView(withText(R.string.center_map_info)).check(matches(isDisplayed()))
             pressBack()
-            onView(withId(R.id.center_list_mode)).perform(click())
+            onView(withId(R.id.map_list)).perform(click())
             onView(withId(R.id.center_info)).perform(click())
             onView(withText(R.string.center_info_body)).check(matches(isDisplayed()))
             onView(withId(R.id.maps_option)).check(matches(hasDescendant(withText(R.string.center_maps_province))))
@@ -802,10 +892,16 @@ class CenterListTest {
 
     // Check the selected destination
     private fun checkDirections(center: Center, screenshot: String) {
-        onView(withText(R.string.detail_directions_heading)).inRoot(isDialog()).check(matches(isDisplayed()))
+        val heading = if (center.point == null) R.string.clinic_missing_pin else R.string.detail_directions_heading
+        onView(withText(heading)).inRoot(isDialog()).check(matches(isDisplayed()))
         onView(withText(center.name)).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText("${center.town.name}, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
-        onView(withText(R.string.detail_open_maps)).check(matches(isCompletelyDisplayed()))
+        if (center.point == null) {
+            onView(withText("${center.town.name}, Pangasinan")).inRoot(isDialog()).check(matches(isDisplayed()))
+        } else {
+            onView(withId(R.id.route_confirm)).check(matches(isDisplayed()))
+        }
+        val action = if (center.point == null) R.string.detail_search else R.string.maps_fallback
+        onView(withId(R.id.action_confirm)).check(matches(allOf(withText(action), isCompletelyDisplayed())))
         onView(withId(R.id.cancel)).check(matches(isCompletelyDisplayed()))
         capture("directions-$screenshot")
     }
@@ -814,7 +910,7 @@ class CenterListTest {
         interceptLinks { links ->
             val center = clinic.copy(vaccine = clinicReport(VaccineStatus.LIMITED))
             openClinic(scenario, center)
-            onView(withId(R.id.detail_supply)).check(matches(withText(R.string.detail_limited)))
+            onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_limited)))
             capture("limited")
             onView(withId(R.id.schedule)).check { view, _ ->
                 assertEquals(3, (view as android.view.ViewGroup).childCount)
@@ -859,7 +955,7 @@ class CenterListTest {
         interceptLinks { links ->
             openClinic(scenario, clinic)
             onView(withId(R.id.detail_primary)).perform(click())
-            onView(withText(R.string.detail_open_maps)).check(matches(isDisplayed()))
+            onView(withId(R.id.action_confirm)).check(matches(withText(R.string.detail_search)))
             scenario.moveToState(Lifecycle.State.CREATED)
             disconnected = true
             scenario.moveToState(Lifecycle.State.RESUMED)
@@ -877,7 +973,7 @@ class CenterListTest {
         interceptLinks { links ->
             openClinic(scenario, center)
             onView(withId(R.id.detail_primary)).perform(click())
-            onView(withText(R.string.pin_missing)).perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withId(R.id.route_notice)).perform(scrollTo()).check(matches(isDisplayed()))
             onView(withId(R.id.action_confirm)).check(matches(isCompletelyDisplayed()))
             onView(withId(R.id.cancel)).check(matches(isCompletelyDisplayed()))
             capture("directions-long")
@@ -905,7 +1001,7 @@ class CenterListTest {
 
     @Test fun unknownSupplyReportStillShowsItsTimestamp() = withHome { scenario ->
         openClinic(scenario, clinic.copy(vaccine = clinicReport(VaccineStatus.UNKNOWN)))
-        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_vaccine_unknown)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_no_phone)))
         onView(withId(R.id.report)).perform(scrollTo()).check(matches(isDisplayed()))
     }
 
@@ -952,11 +1048,11 @@ class CenterListTest {
             assertTrue(links.isEmpty())
         }
         onView(withId(R.id.detail_contact)).perform(click())
-        onView(withId(R.id.action_value)).check(matches(withText(R.string.detail_no_phone)))
+        onView(withText(R.string.clinic_no_number)).inRoot(isDialog()).check(matches(isDisplayed()))
         capture("contact")
         onView(withId(R.id.action_confirm)).perform(click())
         onView(withId(R.id.detail_primary)).perform(click())
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
     }
 
     @Test fun noStockShowsAlternativesAndHandlesMissingDialer() = withHome { scenario ->
@@ -971,8 +1067,7 @@ class CenterListTest {
             scenario.moveToState(Lifecycle.State.CREATED)
             clinics = listOf(center.copy(phone = null))
             scenario.moveToState(Lifecycle.State.RESUMED)
-            onView(withId(R.id.action_value)).inRoot(isDialog())
-                .check(matches(withText(R.string.detail_no_phone)))
+            onView(withText(R.string.clinic_no_number)).inRoot(isDialog()).check(matches(isDisplayed()))
             onView(withId(R.id.action_error)).check(matches(not(isDisplayed())))
             onView(withId(R.id.action_confirm)).perform(click())
             onView(withId(R.id.detail_name)).check(matches(withText(center.name)))
@@ -996,10 +1091,11 @@ class CenterListTest {
     @Test fun ruralClinicReturnsToSelectedPin() = withHome { scenario ->
         val rural = clinic.copy(type = CenterType.RHU, name = "Example RHU", point = ClinicPoint(16.04, 120.34))
         openClinic(scenario, rural)
-        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.center_rhu)))
+        onView(withId(R.id.detail_supply)).check(matches(withText(R.string.stock_no_phone)))
         capture("rhu")
         onView(withId(R.id.detail_map)).perform(click())
-        onView(withId(R.id.center_map)).check(matches(isSelected()))
+        browseWithoutLocation()
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
         onView(withId(R.id.map_title)).check(matches(withText(rural.name)))
         scenario.onActivity { activity ->
             val list = activity.findViewById<RecyclerView>(R.id.center_list)
@@ -1116,11 +1212,13 @@ class CenterListTest {
         interceptLinks(noHandler = true) {
             onView(withId(R.id.centers_tab)).perform(click())
             onView(withId(R.id.center_map)).perform(click())
-            onView(withId(R.id.map_search)).perform(click())
+            browseWithoutLocation()
+            onView(withId(R.id.map_about)).perform(click())
+            onView(withId(R.id.maps_option)).perform(scrollTo(), click())
             onView(withId(R.id.rhu_option)).perform(scrollTo(), click())
             onView(withText(R.string.aid_no_handler)).check(matches(isDisplayed()))
             onView(withId(R.id.cancel)).perform(click())
-            onView(withId(R.id.center_map)).check(matches(isSelected()))
+            onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
         }
     }
 
@@ -1187,9 +1285,10 @@ class CenterListTest {
         clinics = listOf(clinic.copy(point = ClinicPoint(16.05, 120.36), address = "Barangay Bonuan"))
         onView(withId(R.id.centers_tab)).perform(click())
         onView(withId(R.id.center_map)).perform(click())
-        onView(withId(R.id.center_query)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.map_query)).perform(click())
         onView(withId(R.id.query)).perform(replaceText("bonuan"), closeSoftKeyboard())
-        onView(withText("Example Clinic · North")).inRoot(isDialog()).perform(scrollTo(), click())
+        onView(withSubstring("Barangay Bonuan")).inRoot(isDialog()).perform(scrollTo(), click())
         awaitScreen(scenario, "Missing selected pin") {
             it.findViewById<TextView>(R.id.map_body)?.text == "Barangay Bonuan"
         }
@@ -1210,6 +1309,99 @@ class CenterListTest {
         }
     }
 
+    @Test fun mapFiltersCarryToTheList() = withHome { scenario ->
+        val site = clinic.copy(point = ClinicPoint(16.04, 120.34))
+        clinics = listOf(site, clinics.last().copy(point = ClinicPoint(16.18, 120.12)))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.center_map)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.map_town)).perform(click())
+        onView(withSubstring("North")).inRoot(isDialog()).perform(scrollTo(), click())
+        onView(withId(R.id.map_filter)).perform(click())
+        onView(withText(R.string.center_abtc)).inRoot(isDialog()).perform(scrollTo(), click())
+        onView(withText(R.string.center_open)).inRoot(isDialog()).perform(scrollTo(), click())
+        browseWithoutLocation()
+        scenario.recreate()
+        browseWithoutLocation()
+        onView(withContentDescription(site.name)).check(matches(isDisplayed()))
+        onView(withId(R.id.map_list)).perform(click())
+        onView(withId(R.id.center_town)).check(matches(withText(town.name)))
+        onView(withId(R.id.center_open)).check(matches(isSelected()))
+        onView(withId(R.id.center_abtc)).check(matches(isSelected()))
+        onView(withId(R.id.center_count)).check(matches(withText(instrumentation.targetContext.resources.getQuantityString(R.plurals.clinic_count, 1, 1))))
+    }
+
+    @Test fun townWithoutListingsOffersNearbyClinics() = withHome(Town("missing", "Elsewhere")) {
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.state_title)).check(matches(withSubstring("Elsewhere")))
+        onView(withId(R.id.state_body)).check(matches(withText(R.string.clinic_missing_help)))
+        onView(withId(R.id.center_retry)).check(matches(withText(R.string.find_nearest))).perform(click())
+        onView(withText(R.string.clinic_allow)).inRoot(isDialog()).check(matches(isDisplayed()))
+        pressBack()
+        onView(withId(R.id.center_town)).check(matches(withText("Elsewhere")))
+    }
+
+    @Test fun mockPositionSortsAndRecenters() {
+        assumeTrue(args.getString("mockLocation") == "road")
+        withHome { scenario ->
+            clinics = listOf(clinic.copy(point = ClinicPoint(16.0, 120.0)),
+                clinics.last().copy(point = ClinicPoint(16.04, 120.34)))
+            onView(withId(R.id.centers_tab)).perform(click())
+            onView(withId(R.id.nearest)).perform(scrollTo(), click())
+            if (args.getString("recoverGps") == "true") {
+                check(android.os.Build.MODEL.contains("sdk"))
+                onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
+                val until = SystemClock.elapsedRealtime() + 15_000
+                while (scenario.state == Lifecycle.State.RESUMED && SystemClock.elapsedRealtime() < until) {
+                    SystemClock.sleep(100)
+                }
+                assertNotEquals(Lifecycle.State.RESUMED, scenario.state)
+                val automation = instrumentation.uiAutomation
+                automation.executeShellCommand("cmd location set-location-enabled true").use {
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()
+                }
+                automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                while (scenario.state != Lifecycle.State.RESUMED && SystemClock.elapsedRealtime() < until) {
+                    SystemClock.sleep(100)
+                }
+                assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            }
+            awaitScreen(scenario, "Missing nearest clinic", 22_000) {
+                it.findViewById<TextView>(R.id.clinic_name)?.text == clinics.last().name
+            }
+            capture("nearest")
+            onView(withId(R.id.center_map)).perform(click())
+            browseWithoutLocation()
+            onView(withId(R.id.my_location)).perform(click())
+            awaitScreen(scenario, "Could not center on location") {
+                it.findViewById<TextView>(R.id.map_title)?.text == it.getString(R.string.clinic_map_location)
+            }
+            if (args.getString("streets") == "true") awaitStreets(scenario)
+            if (args.getString("captureCenters") == "true") SystemClock.sleep(1500)
+            capture("centered")
+            if (args.getString("testHeading") == "true") {
+                lateinit var map: com.rabicheck.app.ui.centers.CenterMapView
+                // Hold direction across sensor updates
+                val turn = android.view.ViewTreeObserver.OnPreDrawListener {
+                    if (map.heading != 295f) map.heading = 295f
+                    true
+                }
+                scenario.onActivity { activity ->
+                    map = activity.findViewById(R.id.clinic_map)
+                    map.viewTreeObserver.addOnPreDrawListener(turn)
+                    map.heading = 295f
+                }
+                try {
+                    capture("blue-dot")
+                } finally {
+                    scenario.onActivity { map.viewTreeObserver.removeOnPreDrawListener(turn) }
+                }
+            }
+            pressBack()
+            onView(withId(R.id.map_list)).check(matches(isDisplayed()))
+        }
+    }
+
     @Test fun mockLocationRouteAndClear() {
         assumeTrue(args.containsKey("mockLocation"))
         val mode = args.getString("mockLocation")
@@ -1221,6 +1413,7 @@ class CenterListTest {
             }
             onView(withId(R.id.map_directions)).perform(click())
             onView(withId(R.id.route_confirm)).perform(click())
+            browseWithoutLocation()
             val target = when (mode) {
                 "approximate" -> R.string.pin_imprecise
                 "denied" -> R.string.pin_denied
@@ -1230,10 +1423,10 @@ class CenterListTest {
             }
             if (target != null) {
                 awaitScreen(scenario, "No location recovery action") { activity ->
-                    val id = if (mode == "offline") R.id.route_info else R.id.location_note
+                    val id = if (mode == "offline") R.id.route_info else R.id.map_location_note
                     activity.findViewById<TextView>(id)?.text == activity.getString(target)
                 }
-                val action = if (mode == "offline") R.id.maps_fallback else R.id.location_settings
+                val action = if (mode == "offline") R.id.maps_fallback else R.id.map_location_settings
                 onView(withId(action)).check(matches(isDisplayed()))
             } else {
                 awaitScreen(scenario, "No road from mock location", 45_000) {
@@ -1241,11 +1434,38 @@ class CenterListTest {
                 }
                 onView(withId(R.id.route_clear)).check(matches(isDisplayed()))
                 onView(withId(R.id.route_info)).check(matches(isDisplayed()))
-                onView(withId(R.id.map_info)).check(matches(withSubstring("km")))
+                onView(withId(R.id.route_info)).check(matches(withSubstring("km")))
             }
+            if (mode == "road") SystemClock.sleep(3600)
             capture("location-$mode")
-            reveal(scenario, R.id.route_clear)
-            onView(withId(R.id.route_clear)).perform(click())
+            if (mode == "road") {
+                onView(withId(R.id.route_steps)).perform(click())
+                capture("steps")
+                pressBack()
+                onView(withId(R.id.route_follow)).perform(click())
+                SystemClock.sleep(2200)
+                capture("follow")
+                if (args.getString("reroute") == "true") {
+                    var first = ""
+                    scenario.onActivity { activity ->
+                        first = activity.findViewById<TextView>(R.id.route_info).text.toString()
+                        val host = activity.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment
+                        val owner = host.navController.getViewModelStoreOwner(R.id.onboarding)
+                        val model = ViewModelProvider(owner)[CenterListViewModel::class.java]
+                        model.onPosition(ClinicPoint(16.042, 120.3323), 8.0, true)
+                    }
+                    awaitScreen(scenario, "No new route after leaving road", 40_000) {
+                        it.findViewById<View>(R.id.route_credit)?.isShown == true &&
+                            it.findViewById<TextView>(R.id.route_info).text.toString() != first
+                    }
+                    if (args.getString("captureCenters") == "true") SystemClock.sleep(4500)
+                    capture("rerouted")
+                }
+                onView(withId(R.id.route_follow)).perform(click())
+                onView(withId(R.id.route_info)).check(matches(not(isDisplayed())))
+                return@withHome
+            }
+            onView(withId(R.id.route_clear)).perform(scrollTo(), click())
             onView(withId(R.id.route_credit)).check(matches(not(isDisplayed())))
             onView(withId(R.id.route_clear)).check(matches(not(isDisplayed())))
         }
@@ -1254,6 +1474,12 @@ class CenterListTest {
     @Test fun hostedCentersShowSourcesAndPins() {
         assumeTrue(args.getString("liveSupabase") == "true")
         clinics = runBlocking { CenterRepository().load() }
+        pickerTowns = runBlocking {
+            com.rabicheck.app.data.repository.RemoteTownRepository(
+                com.rabicheck.app.data.remote.SupabaseTownSource::fetch,
+            ).getTowns()
+        }
+        assertEquals(48, pickerTowns.size)
         val listed = clinics.filter { it.listing != null }
         args.getString("expectedCount")?.let { assertEquals(it.toInt(), listed.size) }
         args.getString("expectedPins")?.let { count ->
@@ -1263,19 +1489,83 @@ class CenterListTest {
         val mapped = listed.first { it.point != null && it.address.isNotBlank() }
         withHome { scenario ->
             onView(withId(R.id.centers_tab)).perform(click())
-            onView(withText(clinics.first().name)).check(matches(isDisplayed()))
+            onView(withId(R.id.center_count)).check(matches(isDisplayed()))
+            onView(withId(R.id.center_list)).check(matches(hasDescendant(allOf(withId(R.id.clinic_vaccine), isDisplayed()))))
             capture("hosted")
             onView(withId(R.id.center_query)).perform(click())
             onView(withId(R.id.query)).perform(replaceText(mapped.address), closeSoftKeyboard())
-            val label = "${mapped.name} · ${mapped.town.name}"
-            onView(withText(label)).inRoot(isDialog()).perform(scrollTo(), click())
+            onView(allOf(withSubstring(mapped.address), isDescendantOfA(withId(R.id.results)))).inRoot(isDialog()).perform(scrollTo(), click())
+            browseWithoutLocation()
             awaitScreen(scenario, "Missing clinic address") {
                 it.findViewById<TextView>(R.id.map_body)?.text == mapped.address
             }
             val source = requireNotNull(mapped.listing).sourceName
-            onView(withId(R.id.map_info)).check(matches(withSubstring(source)))
+            onView(withId(R.id.map_info)).check(matches(not(withSubstring(source))))
             onView(withId(R.id.map_directions)).check(matches(isDisplayed()))
+            if (args.getString("streets") == "true") awaitStreets(scenario)
+            onView(withId(R.id.map_stock)).check(matches(isDisplayed()))
             capture("hosted-pin")
+            onView(withId(R.id.map_details)).perform(click())
+            onView(withId(R.id.detail_verified)).check(matches(withSubstring(source)))
+            onView(withId(R.id.detail_supply)).check(matches(isDisplayed()))
+            capture("details")
+            onView(withId(R.id.detail_contact)).perform(click())
+            capture("call")
+            pressBack()
+            pressBack()
+            browseWithoutLocation()
+            pressBack()
+            onView(withId(R.id.center_erase)).perform(click())
+            onView(withId(R.id.center_map)).perform(click())
+            browseWithoutLocation()
+            if (args.getString("streets") == "true") awaitStreets(scenario)
+            capture("streets")
+            onView(withId(R.id.map_town)).perform(click())
+            capture("areas")
+            pressBack()
+            onView(withId(R.id.map_filter)).perform(click())
+            capture("filters")
+            pressBack()
+            onView(withId(R.id.map_recenter)).perform(click())
+            SystemClock.sleep(2600)
+            capture("overview")
+            pressBack()
+            onView(withId(R.id.my_location)).perform(click())
+            capture("locate")
+            pressBack()
+            onView(withId(R.id.map_list)).perform(click())
+            onView(withId(R.id.center_info)).perform(click())
+            capture("about")
+            pressBack()
+            onView(withId(R.id.center_town)).perform(scrollTo(), click())
+            capture("area")
+            onView(withId(R.id.area_picker)).perform(click())
+            capture("picker")
+            onView(withId(R.id.open_search)).perform(click())
+            capture("picker-search")
+            onView(withId(R.id.query)).perform(replaceText("Aguilar"), closeSoftKeyboard())
+            onView(allOf(withText("Aguilar"), not(isAssignableFrom(EditText::class.java)))).inRoot(isDialog()).perform(click())
+            capture("picked-area")
+            pressBack()
+            onView(withId(R.id.center_query)).perform(click())
+            onView(withId(R.id.query)).perform(replaceText("Aguilar"))
+            capture("results")
+            onView(withId(R.id.query)).perform(replaceText("No matching clinic 123"))
+            capture("empty")
+        }
+    }
+
+    @Test fun missingContactAndPinKeepPublicAddressAvailable() = withHome {
+        clinics = listOf(clinic.copy(phone = null, point = null))
+        onView(withId(R.id.centers_tab)).perform(click())
+        onView(withId(R.id.clinic_call)).perform(click())
+        capture("no-phone")
+        onView(withId(R.id.action_confirm)).perform(click())
+        onView(withId(R.id.clinic_pin)).perform(click())
+        capture("no-pin")
+        interceptLinks { links ->
+            onView(withId(R.id.action_confirm)).perform(click())
+            assertTrue(links.single().contains("Block+A"))
         }
     }
 
@@ -1308,7 +1598,7 @@ class CenterListTest {
                             if (f is TownPickerDialog) {
                                 val factory = townDirectoryFactory {
                                     if (serverError || disconnected) throw IOException()
-                                    listOf(town, Town("b", "South"))
+                                    pickerTowns
                                 }
                                 ViewModelProvider(f, factory)[TownDirectoryViewModel::class.java]
                             }
@@ -1317,7 +1607,7 @@ class CenterListTest {
                         override fun onFragmentPreAttached(fm: FragmentManager, f: Fragment, context: android.content.Context) {
                             if (f is CenterListFragment) {
                                 f.isOffline = { disconnected }
-                                if (args.getString("mockLocation") == "road") {
+                                if (args.getString("mockLocation") == "road" || args.getString("streets") == "true") {
                                     f.streetMaps = osmStreetMaps
                                 } else {
                                     f.streetMaps = StreetMapSource({ MutableStateFlow(false) }) { _, _ -> error("Offline") }
