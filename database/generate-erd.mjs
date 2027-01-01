@@ -49,9 +49,9 @@ const position = {
 const erd = {
   $schema:'https://raw.githubusercontent.com/dineug/erd-editor/main/json-schema/schema.json',
   version:'3.0.0',
-  settings:{originX:0,originY:0,zoomLevel:0.32,show:484,database:16,databaseName:'RabiCheck',
+  settings:{originX:123.1312,originY:-118.8933,zoomLevel:1.16,show:417,database:16,databaseName:'RabiCheck',
     canvasType:'ERD',language:1,tableNameCase:8,columnNameCase:8,bracketType:1,
-    relationshipDataTypeSync:false,columnOrder:[1,2,4,8,16,32,64],maxWidthComment:220,lockSettings:0},
+    relationshipDataTypeSync:false,columnOrder:[1,2,4,8,16,32,64],maxWidthComment:200,lockSettings:0},
   doc:{tableIds:[],relationshipIds:[],indexIds:[]},
   collections:{tableEntities:{},tableColumnEntities:{},relationshipEntities:{},indexEntities:{},indexColumnEntities:{}},
 }
