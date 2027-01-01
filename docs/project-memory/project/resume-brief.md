@@ -1,11 +1,9 @@
 # Resume brief
 
-2027-01-01 · RabiCheck appears as Rabi on Android. It helps people in Pangasinan
-access offline first aid, find bite centers and read Health Office information.
+2027-01-01 · RabiCheck helps people in Pangasinan reach care after a dog or cat bite or scratch.
+Use the [development guide](../../README.md) for current documentation.
 
-- Baseline at setup was main, 9dc026c. Check current Git state before relying on it.
-- M1–M3 have working slices. The checker and wound-care screens are debug previews.
-  Ask Rabi holds a question draft. Do not assume a live chat or referral submission.
-- `docs/Roadmap.md` lists M4 incident details H01–H08 next. See [[open-items]].
-  No feature implementation is implied by this memory setup.
-- Read [[status]] for evidence and [[task-file-map]] for entry points.
+Match the request to [R01–R08 or W01–W02](../../PRD.md#feature-status).
+Read the [delivery plan](../../PLAN.md) and [shared dependencies](../../TASKS.md).
+Choose [Android tasks](../../mobile/TASKS.md) or [portal tasks](../../web/TASKS.md).
+Use the [file map](task-file-map.md) for code and test entry points.

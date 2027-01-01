@@ -1,13 +1,11 @@
 # Open items
 
-2027-01-01 · Review `docs/Roadmap.md` for changes before acting.
+2027-01-01 · See [open questions](../../PRD.md#open-questions) for pending decisions.
+Use [shared tasks](../../TASKS.md) to trace dependencies and review gates.
 
-- M4 (R05, R10) is planned. Start H01–H08 with the manual incident summary flow.
-  Check `docs/PRD.md`, privacy, deletion, empty-state and persistence requirements
-  before implementing storage. Keep referral submission and AI drafting separate.
-- Step 3.5 remains under clinical and language review. Keep unapproved outcomes out of
-  release. Consult `docs/ClinicalSafety.md`.
-- M3 needs continuing source, provider and entrance checks. See
-  Centers data ([CENTERS_DATA.md](../../CENTERS_DATA.md)). Field checks are distinct from emulator tests.
-- Verify memory loading in fresh sessions when using each tool. After the selected
-  files are committed, check the shared setup in a fresh clone without local history.
+- Compare the [design system](../../DESIGN_SYSTEM.md) against live Figma visuals
+  when access returns. Use the platform guides for navigation.
+- Before integration, verify which portal revision is deployed and check changes
+  across both clients with synthetic records.
+- Verify the shared setup in a fresh clone without private session history.
+- Verify skill discovery and agent handoffs in each tool before claiming cross-tool coverage.

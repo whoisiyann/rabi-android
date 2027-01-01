@@ -8,7 +8,7 @@ Dates below indicate when the evidence was checked.
   resources and test layout. See [workflow](../../AGENT.md) and
   [Gradle configuration](../../../app/build.gradle.kts).
 - Keep reviewed first aid available while assessment rules await approval.
-  See clinical policy ([ClinicalSafety.md](../../ClinicalSafety.md)) and release FirstAidFallback.kt.
+  See [clinical policy](../../CLINICAL_SAFETY.md) and release FirstAidFallback.kt.
 - Keep public directories separate from staff authorization and vaccine reporting.
   See [database publication migration](../../../supabase/migrations/20261231120000_secure_clinic_publication.sql).
 
@@ -16,7 +16,7 @@ Dates below indicate when the evidence was checked.
 
 The owner requested persistent memory and development rules for the four configured tools.
 Use one [root guide](../../../AGENTS.md) and one [index](../index.md) to avoid conflicting copies.
-Editing local notes does not sync conversations, upload files or change the roadmap.
+Editing local notes does not sync conversations, upload files or change the task order.
 
 ## 2027-01-01 · Selective Git integration
 

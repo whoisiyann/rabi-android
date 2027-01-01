@@ -6,4 +6,4 @@
 - Use backed, reviewed changes. Never overwrite an existing vault with this starter.
 - Run checks appropriate to the change and record actual results.
 - Ask before publishing, sending messages, or taking actions outside the authorized scope.
-- Keep [[index]] current. Append to [[log]] instead of rewriting history.
+- Keep the [index](../index.md) current. Append to the local log without rewriting history.

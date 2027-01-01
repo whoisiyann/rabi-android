@@ -1,5 +1,10 @@
 # Task to file map
 
+| Platform | Source map | Screens | Checks |
+| --- | --- | --- | --- |
+| Android | [Rabi](../../mobile/PLAN.md) | [Mobile flow](../../mobile/SCREENS.md) | [JVM and device](../../mobile/TESTING.md) |
+| Portal | [Separate rabicheck-site checkout](../../web/PLAN.md) | [Staff and Admin flow](../../web/SCREENS.md) | [Browser and roles](../../web/TESTING.md) |
+
 Android paths below start at `app/src/main/java/com/rabicheck/app/` unless indicated.
 Use the same package under `test`, `testDebug` or `androidTest` to find test classes.
 
@@ -15,6 +20,6 @@ Use the same package under `test`, `testDebug` or `androidTest` to find test cla
 | Map and route | ui/centers/MapSession.kt, ui/centers/ClinicActionDialog.kt, data/remote/OsrmClient.kt | MapSessionTest, OsrmClientTest, CenterListTest |
 | Health Office | data/remote/SupabasePostsSource.kt, data/repository/PostsRepository.kt, ui/posts/PostsFragment.kt | PostsRepositoryTest, PostsViewModelTest |
 | Database | supabase/migrations/, database/review/, database/generate-erd.mjs | supabase/tests/database/, local ERD check |
-| Design | app/src/main/res/layout/, values/, values-night/, values-b+fil/ | Design system ([DESIGN_SYSTEM.md](../../DESIGN_SYSTEM.md)), Centers ([CENTERS_PARITY.md](../../CENTERS_PARITY.md)) |
+| Design | app/src/main/res/layout/, values/, values-night/, values-b+fil/ | [Design system](../../DESIGN_SYSTEM.md), [UI skill](../../../.agents/skills/rabi-design/SKILL.md) |
 
-Check `docs/Testing.md` for opt-in arguments and the device matrix.
+See [testing](../../TESTING.md) for device checks and live-test boundaries.

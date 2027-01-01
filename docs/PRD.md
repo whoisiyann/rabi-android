@@ -1,91 +1,64 @@
-# Rabi product requirements
+# RabiCheck product requirements
 
-**Product** · RabiCheck, branded Rabi on Android\
-**Audience** · Pangasinan residents, including guardians helping a child\
-**Goal** · A person can get first-aid guidance, find care and present an accurate account to a nurse even if they decline online registration.
+[Project proposal, sections 2–7](proposal/Y2S2_Project_Proposal.pdf) · [Delivery plan](PLAN.md) · [Tasks](TASKS.md)
 
-The project proposal, sections 4–7, defines the core scope. The current [mobile design](https://www.figma.com/design/BIQ45n6GnmpoA6LMwiVu8a/Rabiiii?node-id=15-2) adds supporting journeys. IDs below connect requirements to [tests](Testing.md) and [milestones](Roadmap.md). They describe target behavior.
+## Problem statement
 
-## People and boundaries
+After a dog or cat bite or scratch, people in Pangasinan may panic, delay washing or try unsafe remedies. They may struggle to judge exposure or find an accredited clinic. Without a summary, staff may have to ask the same questions again.
 
-| Role | Owns | Boundary |
-| --- | --- | --- |
-| Patient or guardian · Android | Checker, care, local summary, clinic selection, consent, own status and questions | No Staff or Admin screens. No required account before help. |
-| ABTC Staff · web | Intake, verification, arrival, queue, own clinic phone and hours | Assigned clinic only. No other clinic’s cases or accreditation changes. |
-| Health Office / System Admin · web | Guide publishing, verified directory, clinic assignments and staff access | Aggregate reporting only for referrals. No routine case narratives or queue controls. |
-| Public website | Android app information and approved release link when available | No patient intake, fake download, unsupported platform or premature availability claim. |
+## Objectives
 
-ABTC means Animal Bite Treatment Center. RHU means Rural Health Unit. An RHU may be listed for care. Only a verified, participating ABTC accepting referrals may receive an online submission.
+1. Help people start first aid immediately, understand Department of Health (DOH) exposure categories and find nearby care.
+2. Let patients check the facts in their summary, choose whether to share it and follow their place in line.
+3. Give clinic staff one intake record to verify. Let authorized offices maintain trustworthy guidance and clinic information.
+4. Answer general rabies questions separately from incident reporting.
 
-## What a patient should be able to do
+## User roles
 
-### R01 · Start, skip and find help
+| User | Access and responsibility |
+| --- | --- |
+| Patient or guardian | Android. Residents, students, commuters and parents helping a child can get help without submitting a report. |
+| Municipal or city Health Office / System Admin | Web. Maintain guides and the directory. The current access rules reserve staff account changes for Admin. |
+| Assigned ABTC staff | Web. Review submissions, check arrivals, manage the queue and update contact details for their own clinic. |
 
-- Fresh install opens one branded splash and an interruptible introduction. Welcome offers English or Filipino. Four short steps cover checking, finding a center, preparing a summary and using shortcuts. Skip and Finish both lead to Location & disclaimer.
-- Give direct first-aid access from the introduction, tour and Home. Let the user decline location and continue. Offer a searchable city or town picker, all Pangasinan, no-result feedback and Clear.
-- A returning user lands on Home with saved preferences. Use the device date and time for the greeting. Only display active queue details from an authorized record. The four destinations are Home, Guide, Summary and Centers. The + control opens quick actions.
-- Settings contains language, appearance, town, replay, privacy, clear history and About. A theme change keeps the current destination. A confirmed history clear must leave the pet log and submitted referrals intact.
+## Scope and limitations
 
-### R02 · Check a bite or scratch
+Cover dog and cat bites and scratches in Pangasinan. Locate accredited Animal Bite Treatment Centers (ABTCs) and Rural Health Units (RHUs). Only participating, eligible ABTCs accept online submissions. The proposal assumes internet access. Keep first aid available offline. Manual town selection needs no GPS. Loading the town list for the first time needs a connection.
 
-- Ask animal → contact → affected area. Request clarification when a lick, skin condition or other answer is ambiguous. Back retains valid previous choices. Changing a parent answer clears incompatible answers.
-- Show educational categories I, II or III only through reviewed rules. Support uncertain answers, a separate mucous membrane route and other animals outside the checker. The user can move to urgent help and Centers at any step.
-- The app never diagnoses, decides treatment or calculates vaccine doses. Follow [clinical safety](ClinicalSafety.md) before enabling category output.
+Guidance is educational. RabiCheck cannot diagnose, calculate vaccine doses or replace medical assessment. Registration is optional. Never delay care for a queue position, AI response or pet observation.
 
-### R03 · Get first aid and guidance
+## Feature status
 
-- Make approved instructions readable immediately. Show a skippable 15-minute skin-wound timer and let the user report their actual washing time separately. The timer cannot block getting help.
-- Guide includes wound care, do’s and don’ts, myths vs facts, pet observation and published Health Office posts with sources. Open the matching guide from a post. Show published, reviewed translations only.
-- The proposal assumes internet access. Provide a small reviewed local fallback for urgent instructions when service is unavailable. Label stale public information. The full service needs connectivity.
+**Done** means implemented in source. **Partial** means some steps exist. **Planned** means the client lacks the workflow. Criteria describe the target. These labels do not certify deployment, testing or clinical approval.
 
-### R04 · Find a Pangasinan center
+### Mobile app
 
-- A patient can search by clinic, town, barangay or address in either view, with type and town filters. Foreground location is optional. Offer straight-line sorting and a nearest marker. Manual selection works after denial. Keep clinics without a pin in List.
-- Label researched listings with their source and check date. Reserve verification, intake and vaccine reports for authorized records. Ask before using a precise location for an in-app driving route. Show a provider notice, distance, time, clear action and Google Maps fallback.
-- A published Staff edit to phone or hours appears after refresh. An inactive listing cannot accept a new referral. Keep an in-person route when online registration is unavailable.
+| ID and requirement | Status | Current evidence | Acceptance criteria |
+| --- | --- | --- | --- |
+| R01 · Immediate access | Done | Welcome, Tour and Home offer First aid. | Open help offline before setup without login or GPS. Skip the tour. Continue without a town or choose one from a loaded list. |
+| R02 · 3-Tap Checker | Partial | [Debug only](../app/src/debug/java/com/rabicheck/app/viewmodel/checker/CheckerViewModel.kt). No released category result. | Select dog/cat, contact and body area. Clarify missing facts. Explain reviewed DOH Category I, II or III when supported. Otherwise direct to assessment without guessing. |
+| R03 · First aid | Partial | [Main](../app/src/main/res/layout/view_aid_steps.xml) prompts care. Quick actions has a timer. Full steps are a [preview](../app/src/debug/res/layout/view_aid_steps.xml). | Follow approved washing steps offline in either language. Reach care immediately. See pet observation reminders separately. |
+| R04 · ABTC/RHU locator | Partial | List, map and directions exist. Listing quality varies. | Find accredited facilities by area without GPS. Show address and hours. Offer calling and directions when available. Flag missing data. |
+| R05 · AI Incident Summary | Planned | No editor or generator. | Describe the incident, review an AI draft, correct and confirm only supplied facts. Allow manual entry. Showing the nurse a summary sends nothing. |
+| R06 · Pre-registration | Planned | [Submission RPC](API.md#sql-available-for-future-clients) only. | Review patient and guardian details, summary, ABTC and notice. Require explicit consent before sending and again after edits. Issue one ticket per submission. |
+| R07 · Queue tracking | Planned | [Information dialog](../app/src/main/java/com/rabicheck/app/ui/onboarding/QueueDialogFragment.kt) only. | See clinic, dated number, current position and status before arrival. Reflect staff changes and label stale information. Never advise waiting for care. |
+| R08 · Ask Rabi | Partial | Local question draft only. [Gemini integration](ASK_RABI.md#release-decision) is **Blocked pending approval**. | Use reviewed DOH and WHO sources for general answers on transmission, prevention, first aid and vaccination. For possible exposure, direct the user to [appropriate washing or rinsing](CLINICAL_SAFETY.md#immediate-help) and to seek care immediately. Never create an incident. |
 
-### R05 · Prepare and show a nurse summary
+### Web dashboard
 
-- Start from a checker result, first aid or Summary. Collect account of the incident, relationship, animal, contact, area, time, pet details and washing history. Preserve uncertainty. Let the user correct structured answers and the draft.
-- Offer optional AI assistance after explaining any transfer. If declined, unavailable or inaccurate, complete manually. Display reminders separately from patient facts.
-- Confirm a reviewed version before saving it to history or preparing a referral. Show a compact in-person card without automatically sharing. Saving locally never sends to a clinic.
+Evidence comes from the [separate portal checkout](web/PLAN.md) and [database contracts](DATABASE.md). Demo screens do not count as working features.
 
-### R06 · Register with consent
+| ID and requirement | Status | Current evidence | Acceptance criteria |
+| --- | --- | --- | --- |
+| W01 · Health Office / Admin | Partial | Clinic publication and Admin account controls exist. Guide editing has SQL support only. | Add, review, publish and withdraw DOH guides, observation tips and verified listings. Mobile reflects changes. Authorized admins can assign and revoke clinic staff. |
+| W02 · ABTC staff | Partial | Staff can update phone and supply. Hours and case management lack portal controls. | Update only the assigned clinic’s hours and phone. Review submitted facts, verify arrival and advance the queue without retyping. Patients see updates. Deny access across clinics. |
 
-- Begin with a confirmed summary. Choose one eligible clinic. Collect the minimum details in [Data.md](Data.md) including guardian for a minor. Show field errors beside the inputs.
-- Show what will be sent, why and to whom. Separate privacy information, consent and the final **Send and join queue** action. A changed destination or payload requires fresh review and consent.
-- Acceptance creates one receipt and one clinic ticket. A lost response opens **Check existing request**. Never claim success from a loading animation. Preserve the walk-in option for all outcomes.
+## Open questions
 
-### R07 · Track the same referral
-
-- My Queue, Home, applicable notifications and the matching saved incident resolve to the same authorized record. Show clinic, reference, stable ticket, current position when available, last update and status.
-- Patient refresh reads server state. Staff verify the patient and guardian at arrival. Staff-only actions stay internal. See the [state table](Data.md).
-- Closing or declining a referral removes its active position and preserves the outcome. A network failure means status is unknown or stale. Never infer rejection, treatment completion or a waiting-time guarantee.
-
-### R08 · Ask Rabi
-
-- Open **+ → Ask Rabi** without creating an incident. Present a free-form composer, optional topics, help, response, failure and retry. Cover general rabies prevention, transmission, first aid and vaccination using reviewed sources.
-- For possible exposure, give a direct route to care. Support English and Filipino. Keep the chat separate from patient records, the summary helper and queue actions. No automated submissions.
-
-### R09 · Observe a known pet
-
-- Optional 14-day diary for a known dog or cat. Select the incident date, record one entry per day, preserve missed days, and show the log for review. No future check-ins. Report a change opens urgent steps and Centers.
-- Clearing this log has its own confirmation. Observation never determines whether to seek or stop care. Calendar details need clinical and veterinary review.
-
-### R10 · Manage personal records
-
-- Begin with empty history. Display confirmed saves newest first. Open the right nurse card by ID. Allow one-record deletion or clear all with a cancel path. Do not silently evict the fourth entry as a Figma demo might.
-- Explain that local deletion cannot retract information already sent. Protect sensitive screens on shared devices. Keep chat and precise location out of incident history.
-
-## Release scope and success checks
-
-The proposal’s objectives 1–3 and 6–8 map to R02–R08. Objectives 4–5 and 7 require the web teams to publish content, manage clinics, authorize Staff and operate the queue. R01, R09 and R10 support the designed Android experience. Vaccine stock, voice input, custom accent editor, push notifications and cross-device recovery are separate decisions. Keep unapproved controls out of release builds.
-
-A supervised acceptance run must show these results with synthetic data.
-
-1. A first-time user can reach first aid with GPS denied and no registration. A service outage leaves an approved fallback.
-2. A guardian can correct a draft, show the card in person or choose a participating ABTC and explicitly send.
-3. A simulated lost response and repeated tap produce one server ticket. Two clients agree after refresh. A different clinic cannot read the record.
-4. No test case produces an invented clinical answer, a real contact from mock data or a raw health record in logs.
-
-Feature acceptance requires [device and integration evidence](Testing.md). Clinical approval and production readiness are tracked separately in [Roadmap](Roadmap.md).
+- Which DOH revision, bilingual steps and extra clarification questions may ship? Earlier notes overstated release coverage. See [clinical review](CLINICAL_SAFETY.md#checker-review).
+- Beyond immediate help and continuing setup, what must work offline despite the proposal’s connectivity assumption?
+- Can the directory include unverified or private listings? Who validates accreditation, contacts and pins?
+- May Health Office users authorize staff as the proposal suggests? SQL restricts this to Admin. Which portal revision is the deployment target?
+- Can guardians submit for adults? SQL currently expects adults to act for themselves. Who approves authority, retention and recovery?
+- Are the old R09 pet diary, R10 history, supply reports and push alerts approved extensions? Observation reminders alone do not imply a diary.
+- Can any Gemini design meet the [provider restrictions](ASK_RABI.md#release-decision) for this audience? Which processor, if any, may draft incident summaries?

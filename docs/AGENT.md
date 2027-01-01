@@ -1,43 +1,18 @@
-# Working on Rabi
+# Contributor workflow
 
-Use this guide for every Android change. [AGENTS.md](AGENTS.md) points here so there is only one workflow to maintain. Give the project owner concise Taglish updates. Keep technical documents and code identifiers in English. Ship user-facing text in English and Filipino.
+## Before coding
 
-## Before editing
+1. Check the current request, `git status --short` and [project memory](project-memory/index.md). Preserve unrelated changes.
+2. Find the [requirement](PRD.md#feature-status), its acceptance criteria and the [delivery milestone](PLAN.md#delivery-order). Choose [Android work](mobile/TASKS.md) or [portal work](web/TASKS.md). Check [shared dependencies](TASKS.md) before assuming the other client is ready.
+3. Read the relevant source, variant, migration and test. Use the proposal for scope and code for present behavior. Record conflicts under [Open questions](PRD.md#open-questions). A demo or SQL function alone cannot establish a working feature.
+4. For UI, use [rabi-design](../.agents/skills/rabi-design/SKILL.md) and the [platform screen table](DESIGN_SYSTEM.md#target-flow). Identify the entry, success, failure and exit before adding a control. Figma supplies visual details only.
 
-1. Read the requested outcome, [phase plan](PLAN.md) and current milestone ([Roadmap.md](Roadmap.md)). Identify the requirement ID in `docs/PRD.md` and its scenarios in `docs/Testing.md`. For a narrow fix, open only the other guides it touches.
-2. Inspect current files and local changes. Run `git status --short` if the folder is under version control. Keep unrelated edits. Do not initialize a repository, publish builds or change remote services as a side effect of an Android task.
-3. For screens, inspect the relevant Rabiiii frame and `docs/DESIGN_SYSTEM.md`. Check both themes, both languages and exits. If design access is missing, use the documented behavior and identify any unverified visuals.
-4. For data, follow `docs/Data.md`, `docs/Security.md` and the proposed `docs/API.md`. For patient guidance, follow clinical review ([ClinicalSafety.md](ClinicalSafety.md)). Flag unresolved decisions in the roadmap and continue with unaffected work.
+## During a change
 
-## How to resolve a conflict
+- Follow [Android architecture](ARCHITECTURE.md) or the [portal boundary](web/PLAN.md#implementation-boundaries). Do not make the public website a dependency of offline care.
+- Read [privacy](SECURITY.md) before collecting data and [clinical review](CLINICAL_SAFETY.md) before changing guidance. Keep unapproved paths closed. Update [contracts](API.md) and tests together for access, consent and queue changes.
+- Preserve contributor comments. Use simple English for code and docs. New Kotlin comments should describe one purpose in three to seven words. Pair Android copy in English and Filipino. Use synthetic data and label demos clearly.
 
-- The current user request sets the task. The proposal defines project scope. Use the newest approved product decision when older notes disagree.
-- The project files establish what actually exists. The approved Figma Mobile App page governs visual hierarchy, component states and layout. A scripted prototype cannot establish a backend contract or clinical rule.
-- A change to consent, access, clinical content or queue transitions needs matching contract and test updates. When approval is missing, use a safe fallback and synthetic test cases. Never invent approved wording, provider behavior or a successful transaction.
+## Handoff
 
-## Implementation rules
-
-- Keep the single `:app` module, Kotlin, XML Views, AndroidX, Material and the checked-in wrapper. Preserve `com.rabicheck.app` and min SDK 26. Add dependencies to the version catalog only when the current slice uses them.
-- Follow `docs/ARCHITECTURE.md`. Keep Fragments small. Let the ViewModel receive actions and expose immutable state. Inject repositories and clocks. Keep decisions out of layouts, adapters and Activity callbacks.
-- Preserve Android Studio comments and existing contributor comments. Write Kotlin for beginners. Use one line of simple English per new comment, with three to seven words describing only its purpose. Avoid symbols, column names and unnecessary technical terms.
-- Name files by behavior, for example `ReferralReviewFragment.kt`, `ReferralReviewViewModel.kt` and `fragment_referral_review.xml`. Use descriptive resource names like `referral_send` and `error_phone_length`.
-- Use string resources, format arguments and plurals. Keep server codes locale-independent. Provide visible labels, keyboard handling, accessible touch targets and a working Back path.
-- Never make the user finish registration, a chat, a timer or a permission dialog to access urgent help. Keep AI drafting, saving locally and sending to a clinic as separate decisions.
-- Never copy Figma patient examples, fixed dates, fake queue progress, topic-matching chat responses or placeholder clinic contacts into production. Put fakes in test source sets or explicitly labeled debug-only builds.
-- Avoid adding speculative abstractions, empty packages or unrelated upgrades. Never edit generated build outputs, SDK caches, IDE configuration or another project to address an app defect.
-
-## Finish one change
-
-- Exercise the happy path, a failure and the way back. Add a regression test for each fixed decision or state error. For UI changes check EN/FIL, day/night, small width, large text and keyboard behavior.
-- Run relevant checks from `docs/Testing.md`. Separate compilation, local tests, lint, device tests and actual API verification in the result. State what still needs a device, server or reviewer.
-- Review the diff for unexpected files, logs, untranslated copy, stale loading states and accidental demo data. Update only documents whose facts changed. Keep the milestone status in `docs/Roadmap.md` accurate.
-
-### Handoff format
-
-```text
-Requirement and outcome
-Files and design frames touched
-Checks run and outcomes
-Untested paths or decisions still open
-Next smallest task
-```
+Run the [relevant checks](TESTING.md). Review the diff and new files for private data, stale links, untranslated copy and stuck states. On Windows, use `git -c core.ignorecase=false status --short -uall` to spot case-only renames before sharing links. Update only affected guides and [memory](project-memory/index.md). Report the task ID, changed paths, actual results, skipped checks and pending decisions. Never publish or change remote services as a side effect of local work.

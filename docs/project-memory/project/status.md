@@ -1,25 +1,23 @@
 # Status
 
-2027-01-01 · Source snapshot on main at 9dc026c plus local Sauron setup.
-See [README](../../../README.md) and `docs/Roadmap.md`.
+2027-01-01 · Local documentation review against Android `8359b2b` and the
+separate [portal checkout](../../web/PLAN.md#folder-structure) at `2c495ac`.
 
-## Android
+- The [PRD](../../PRD.md) defines objectives, roles and acceptance criteria for both clients.
+  Setup can skip the town. Manual selection needs a loaded list but no GPS.
+  R03 remains partial. The full wash steps are debug only.
+- The portal has clinic publication, Admin access controls and staff phone and supply updates.
+  Staff hours, guide editing and intake still lack portal controls.
+- [Gemini access](../../ASK_RABI.md#release-decision) is blocked pending approval.
+- The three [rabi-design](../../../.agents/skills/rabi-design/SKILL.md) copies matched
+  and passed static validation. Runtime discovery remains unverified.
+- Visual checks used local snapshots and Android resources. Live Figma access, hosted
+  behavior and deployment were unverified. No builds or live tests ran for this review.
 
-- One activity hosts XML Fragment navigation. Onboarding records completion and town.
-  AppCompat stores language. Home, town selection and first aid share navigation.
-- Guide, wash timer, Health Office posts and topic readers are present. Ask Rabi keeps
-  draft text in AskDraftViewModel. Debug overrides expose checker and wound-care steps.
-- Centers includes search, list, map, clinic details, dialer and driving directions.
-  Location is optional. Route and street services need connectivity. A listing can lack a pin.
+## Earlier tool checks
 
-## Data and evidence
-
-- PublicClient uses Supabase PostgREST. Towns read the towns table. Centers, posts and
-  guides use list_centers, list_posts and list_guides. No Android staff portal here.
-- `docs/Testing.md` recorded 75 listings and 30 pins on 2026-12-31.
-  These are historical observations. Recheck before quoting live availability.
-- The local setup has nine selected skills and nine agent definitions each for Codex, Claude
-  Code and OpenCode. Gemini loads GEMINI.md and AGENTS.md. Caveman defaults to full
+- The original Sauron setup selected nine skills and nine agent definitions for Codex,
+  Claude Code and OpenCode. Gemini loads GEMINI.md and AGENTS.md. Caveman defaults to full
   with concise, natural Taglish for project chat.
 - The Rabi workflow in root AGENTS.md routes work by scope and risk. OpenCode loaded
   all nine customized prompts. In a read-only Codex CLI smoke test, all nine agents
