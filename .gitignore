@@ -71,6 +71,7 @@ keystore.properties
 !/.agents/**/
 !/.agents/anti-patterns.md
 !/.agents/skills/README.md
+!/.agents/skills/rabi-design/SKILL.md
 !/.agents/skills/audit-code-security/SKILL.md
 !/.agents/skills/caveman/SKILL.md
 !/.agents/skills/caveman/compress-docs/SKILL.md
@@ -98,6 +99,7 @@ keystore.properties
 !/.claude/agents/pippin.md
 !/.claude/agents/samwise.md
 !/.claude/skills/audit-code-security/SKILL.md
+!/.claude/skills/rabi-design/SKILL.md
 !/.claude/skills/caveman/SKILL.md
 !/.claude/skills/caveman/compress-docs/SKILL.md
 !/.claude/skills/caveman/show-caveman-help/SKILL.md
@@ -140,3 +142,4 @@ keystore.properties
 !/.opencode/agents/merry.md
 !/.opencode/agents/pippin.md
 !/.opencode/agents/samwise.md
+!/.opencode/skills/rabi-design/SKILL.md
