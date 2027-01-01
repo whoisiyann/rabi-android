@@ -24,13 +24,28 @@ keystore.properties
 *.local.yaml
 *.local.yml
 
-# Keep references private except for named contributor notes.
+# Share project documentation. Keep private notes and non-Markdown assets local.
 *.md
 !/README.md
+!/database/README.md
+!/database/review/README.md
 *.pdf
 /docs/**
-!/docs/AGENT.md
-!/docs/AGENTS.md
+!/docs/*.md
+!/docs/database/
+!/docs/database/*.md
+!/docs/reference/
+!/docs/reference/*.md
+!/docs/reference/locator/
+!/docs/reference/locator/README.md
+!/docs/superpowers/
+!/docs/superpowers/plans/
+!/docs/superpowers/plans/*.md
+!/docs/superpowers/specs/
+!/docs/superpowers/specs/*.md
+/docs/**/*.local.md
+/docs/**/*.private.md
+# Only curated memory travels with the repository.
 !/docs/project-memory/
 !/docs/project-memory/index.md
 !/docs/project-memory/project/

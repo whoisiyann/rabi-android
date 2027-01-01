@@ -22,10 +22,11 @@ Do not force-add ignored content. Keep project config free of personal settings.
 Review new agent and skill paths before adding them to the root .gitignore exceptions.
 The Sauron manifest, backups and local history stay on each machine. Check
 `npx sauron-ai@5.0.0 sync --dry-run` before regenerating customized files.
-Other than the contributor guides and selected memory, docs paths are local references.
+See the [documentation guide](docs/README.md) for shared references. Keep private
+session logs, local notes and unreviewed attachments out of Git.
 
 For Android work, match the requirement in `docs/PRD.md` to the
-`docs/PLAN.md`, `docs/Roadmap.md` and tests (local `docs/Testing.md`).
+`docs/PLAN.md`, `docs/Roadmap.md` and tests ([Testing.md](docs/Testing.md)).
 Verify behavior against current source sets. Distinguish proposals from shipped features.
 Use concise Taglish with the owner and English for code and technical notes.
 
@@ -37,8 +38,8 @@ Use concise Taglish with the owner and English for code and technical notes.
 - Follow `docs/ARCHITECTURE.md`. Fragments bind views and forward actions.
   ViewModels expose state. Repositories validate data and isolate I/O. Inject clocks and
   data sources for tests. Keep UI decisions out of adapters and business rules out of XML.
-- Check the relevant Rabiiii Mobile App frame and design system (local `docs/DESIGN_SYSTEM.md`).
-  For Centers use B1 parity (local `docs/CENTERS_PARITY.md`). Report unverified visuals.
+- Check the relevant Rabiiii Mobile App frame and design system ([DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)).
+  For Centers use B1 parity ([CENTERS_PARITY.md](docs/CENTERS_PARITY.md)). Report unverified visuals.
   Reuse existing dimensions, styles and colors. Pair English `values` with Filipino
   `values-b+fil`. Check both themes, small widths, large text, keyboard, labels and Back.
 
@@ -46,7 +47,7 @@ Use concise Taglish with the owner and English for code and technical notes.
 
 - Preserve offline first aid and manual town selection without login or location permission.
   Keep the checker and wound-care preview in debug and retain release fallbacks.
-  Follow clinical review (local `docs/ClinicalSafety.md`) before changing guidance.
+  Follow clinical review ([ClinicalSafety.md](docs/ClinicalSafety.md)) before changing guidance.
   Never derive clinical rules from mockups or enable unreviewed classification.
 - Consult `docs/Data.md`, `docs/Security.md` and `docs/API.md`
   before data changes. Verify actual database contracts in `supabase/migrations/`.

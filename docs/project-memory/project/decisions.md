@@ -8,7 +8,7 @@ Dates below indicate when the evidence was checked.
   resources and test layout. See [workflow](../../AGENT.md) and
   [Gradle configuration](../../../app/build.gradle.kts).
 - Keep reviewed first aid available while assessment rules await approval.
-  See clinical policy (local `docs/ClinicalSafety.md`) and release FirstAidFallback.kt.
+  See clinical policy ([ClinicalSafety.md](../../ClinicalSafety.md)) and release FirstAidFallback.kt.
 - Keep public directories separate from staff authorization and vaccine reporting.
   See [database publication migration](../../../supabase/migrations/20261231120000_secure_clinic_publication.sql).
 

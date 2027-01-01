@@ -4,10 +4,10 @@ Use this guide for every Android change. [AGENTS.md](AGENTS.md) points here so t
 
 ## Before editing
 
-1. Read the requested outcome, phase `docs/PLAN.md` and current milestone (local `docs/Roadmap.md`). Identify the requirement ID in `docs/PRD.md` and its scenarios in `docs/Testing.md`. For a narrow fix, open only the other guides it touches.
+1. Read the requested outcome, [phase plan](PLAN.md) and current milestone ([Roadmap.md](Roadmap.md)). Identify the requirement ID in `docs/PRD.md` and its scenarios in `docs/Testing.md`. For a narrow fix, open only the other guides it touches.
 2. Inspect current files and local changes. Run `git status --short` if the folder is under version control. Keep unrelated edits. Do not initialize a repository, publish builds or change remote services as a side effect of an Android task.
 3. For screens, inspect the relevant Rabiiii frame and `docs/DESIGN_SYSTEM.md`. Check both themes, both languages and exits. If design access is missing, use the documented behavior and identify any unverified visuals.
-4. For data, follow `docs/Data.md`, `docs/Security.md` and the proposed `docs/API.md`. For patient guidance, follow clinical review (local `docs/ClinicalSafety.md`). Flag unresolved decisions in the roadmap and continue with unaffected work.
+4. For data, follow `docs/Data.md`, `docs/Security.md` and the proposed `docs/API.md`. For patient guidance, follow clinical review ([ClinicalSafety.md](ClinicalSafety.md)). Flag unresolved decisions in the roadmap and continue with unaffected work.
 
 ## How to resolve a conflict
 

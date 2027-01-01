@@ -8,6 +8,6 @@
 - Step 3.5 remains under clinical and language review. Keep unapproved outcomes out of
   release. Consult `docs/ClinicalSafety.md`.
 - M3 needs continuing source, provider and entrance checks. See
-  Centers data (local `docs/CENTERS_DATA.md`). Field checks are distinct from emulator tests.
+  Centers data ([CENTERS_DATA.md](../../CENTERS_DATA.md)). Field checks are distinct from emulator tests.
 - Verify memory loading in fresh sessions when using each tool. After the selected
   files are committed, check the shared setup in a fresh clone without local history.

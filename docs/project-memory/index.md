@@ -15,7 +15,7 @@ to this folder. The shared entry point is [AGENTS.md](../../AGENTS.md).
 ## Finish substantive work
 
 - Refresh only changed facts in status, open items and the brief. Include evidence and date.
-  Check the local roadmap when available. Never promote a plan to a result.
+  Check the [roadmap](../Roadmap.md). Never promote a plan to a result.
 - Append a UTC entry to local `log.md` and link a dated note under `sessions/`.
   Create these local files as needed. Keep previous entries intact.
 - Save no patient data, credentials, raw logs or private conversations. Review ignored notes

@@ -15,6 +15,6 @@ Use the same package under `test`, `testDebug` or `androidTest` to find test cla
 | Map and route | ui/centers/MapSession.kt, ui/centers/ClinicActionDialog.kt, data/remote/OsrmClient.kt | MapSessionTest, OsrmClientTest, CenterListTest |
 | Health Office | data/remote/SupabasePostsSource.kt, data/repository/PostsRepository.kt, ui/posts/PostsFragment.kt | PostsRepositoryTest, PostsViewModelTest |
 | Database | supabase/migrations/, database/review/, database/generate-erd.mjs | supabase/tests/database/, local ERD check |
-| Design | app/src/main/res/layout/, values/, values-night/, values-b+fil/ | Design system (local `docs/DESIGN_SYSTEM.md`), Centers (local `docs/CENTERS_PARITY.md`) |
+| Design | app/src/main/res/layout/, values/, values-night/, values-b+fil/ | Design system ([DESIGN_SYSTEM.md](../../DESIGN_SYSTEM.md)), Centers ([CENTERS_PARITY.md](../../CENTERS_PARITY.md)) |
 
 Check `docs/Testing.md` for opt-in arguments and the device matrix.

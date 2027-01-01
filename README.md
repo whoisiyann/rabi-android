@@ -2,6 +2,10 @@
 
 RabiCheck helps people in Pangasinan find first aid information and bite centers after a dog or cat bite or scratch.
 
+Start with the [project requirements](docs/PRD.md), [development plan](docs/PLAN.md)
+and [milestone log](docs/Roadmap.md). The [documentation guide](docs/README.md)
+links to the design, database, implementation and testing notes.
+
 ## Project Overview
 
 The app appears as **Rabi** on Android. You can open first aid before finishing setup. You can also choose a town without giving location access. The app supports English and Filipino, with light and dark themes.
