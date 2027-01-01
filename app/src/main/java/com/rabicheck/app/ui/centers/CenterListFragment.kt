@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
 import androidx.recyclerview.widget.ConcatAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -56,7 +57,19 @@ class CenterListFragment : Fragment(R.layout.fragment_center_list) {
         val binding = FragmentCenterListBinding.bind(view)
         binding.applyCenterInsets()
         val list = binding.centerList
-        bindHomeNavigation(binding.bottomNavigation, list, R.id.centers)
+        val nav = findNavController()
+        val fromAid = arguments?.getBoolean("openRabiMap") == true
+        val returnToMap = nav.getBackStackEntry(R.id.centers).savedStateHandle.remove<Boolean>("openRabiMap") == true
+        if (returnToMap || (fromAid && savedInstanceState == null)) {
+            model.clear()
+            enterMap()
+        }
+        // First aid is also available before Home exists on the back stack.
+        if (fromAid && runCatching { nav.getBackStackEntry(R.id.home) }.isFailure) {
+            binding.bottomNavigation.root.isVisible = false
+        } else {
+            bindHomeNavigation(binding.bottomNavigation, list, R.id.centers)
+        }
         val header = ViewCenterHeaderBinding.inflate(layoutInflater, list, false)
         val footer = ViewCenterStateBinding.inflate(layoutInflater, list, false)
         val map = binding.mapSurface

@@ -54,7 +54,9 @@
     <fragment
         android:id="@+id/centers"
         android:name="com.rabicheck.app.ui.centers.CenterListFragment"
-        tools:layout="@layout/fragment_center_list" />
+        tools:layout="@layout/fragment_center_list">
+        <argument android:name="openRabiMap" app:argType="boolean" android:defaultValue="false" />
+    </fragment>
 
     <dialog
         android:id="@+id/clinic_details"

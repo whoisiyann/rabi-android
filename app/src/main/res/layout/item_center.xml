@@ -95,12 +95,18 @@
             style="@style/Widget.Rabi.ClinicButton.Primary"
             android:layout_marginStart="8dp"
             android:text="@string/pin_call" />
-        <com.google.android.material.textview.MaterialTextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/center_view"
             android:layout_width="0dp"
             android:layout_weight="1"
-            style="@style/Widget.Rabi.LocatorAction"
-            android:backgroundTint="@color/rabi_surface"
+            style="@style/Widget.Rabi.ClinicButton"
+            android:textSize="14sp"
+            app:backgroundTint="@color/rabi_surface"
+            app:icon="@drawable/ic_clinic_more"
+            app:iconGravity="textEnd"
+            app:iconSize="18dp"
+            app:iconPadding="3dp"
+            app:iconTint="@color/rabi_brown"
             android:layout_marginStart="8dp"
             android:text="@string/clinic_more" />
     </LinearLayout>

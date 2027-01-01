@@ -35,7 +35,7 @@
     <string name="aid_heading">Paunang lunas</string>
     <string name="aid_label">KAGAT O KALMOT NG ASO O PUSA</string>
     <string name="aid_source">World Health Organization • Rabies</string>
-    <string name="aid_maps">Maghanap sa Google Maps</string>
+    <string name="aid_maps">Maghanap ng klinika sa Rabi Map</string>
     <string name="aid_no_handler">Walang app na makapagbubukas ng link na ito.</string>
     <string name="aid_reminder">Magpatingin kahit wala ka pang numero sa pila.</string>
     <string name="location_heading">Lokasyon at paalala</string>

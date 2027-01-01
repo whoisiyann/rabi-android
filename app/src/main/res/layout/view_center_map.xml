@@ -286,16 +286,24 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:baselineAligned="false">
-                    <com.google.android.material.textview.MaterialTextView
-                        android:minHeight="48dp"
-                        android:gravity="center_vertical"
-                        android:focusable="true"
-                        android:id="@+id/map_details"
-                        style="@style/Widget.Rabi.TopicLabel"
+                    <FrameLayout
+                        android:id="@+id/map_details_container"
                         android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:textSize="14sp"
-                        android:textColor="@color/map_brown" />
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1">
+                        <com.google.android.material.textview.MaterialTextView
+                            android:minHeight="48dp"
+                            android:gravity="center_vertical"
+                            android:focusable="true"
+                            android:id="@+id/map_details"
+                            app:drawableEndCompat="@drawable/ic_clinic_more"
+                            app:drawableTint="@color/map_brown"
+                            android:drawablePadding="3dp"
+                            style="@style/Widget.Rabi.TopicLabel"
+                            android:layout_width="wrap_content"
+                            android:textSize="14sp"
+                            android:textColor="@color/map_brown" />
+                    </FrameLayout>
                     <com.google.android.material.textview.MaterialTextView
                         android:id="@+id/route_clear"
                         style="@style/Widget.Rabi.PostAction"

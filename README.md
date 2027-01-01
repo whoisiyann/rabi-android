@@ -8,6 +8,16 @@ The app appears as **Rabi** on Android. You can open first aid before finishing 
 
 The phone remembers whether you finished setup and which town you chose. Supabase supplies the public town list, clinic directory, Health Office posts and guides. The Android app only reads this data. It does not send your bite checker answers or Ask Rabi draft to Supabase.
 
+## Clinic data and staff access
+
+Use the ordered [Supabase migrations](supabase/migrations) to set up the current directory. The earlier full SQL and MySQL exports are historical snapshots. The Android app reads `list_centers` with a publishable key. The separate RabiCheck site has a `/portal/` entry for confirmed staff and admin accounts. Configure it with the same project using `node configure-portal.mjs <path-to-supabase.local.properties>` from the site checkout.
+
+Public listings carry source information. A listing alone does not grant a login, confirm a vaccine report or enable referrals. Use [initial oversight](database/review/initial_oversight.sql) only for an approved first appointment. An operator then reviews a clinic, verifies and publishes it, and assigns an existing confirmed staff account to that ABTC. A published clinic links to an exact match on town, type and normalized name. Review aliases separately. Staff use `staff_report_vaccine` with the current clinic version. Reports expire after 24 hours. The public list never includes the reporter's identity.
+
+Open [RabiCheck_ERD_DB.vuerd.json](supabase/RabiCheck_ERD_DB.vuerd.json) in ERD Editor. Run `node database/generate-erd.mjs --check` with the migrated local Docker stack to check the diagram. Omit `--check` to regenerate it. Update the positions in the generator before regenerating a custom layout. The diagram includes the Auth reference key only. Table comments preserve expression and partial index definitions that the editor cannot model directly.
+
+Run `supabase test db` locally for the database checks. The [clinic portal tests](supabase/tests/database/clinic_portal.test.sql) use synthetic rows and roll back the transaction.
+
 ## Key Features
 
 Search by filename in Android Studio to follow a feature. Most Kotlin files are under `app/src/main/java/com/rabicheck/app/`.
@@ -15,7 +25,7 @@ Search by filename in Android Studio to follow a feature. Most Kotlin files are 
 | Feature | What it does | Files to open |
 | --- | --- | --- |
 | Welcome and tour | Choose a language, take a four-step tour or skip it. | `IntroductionFragment.kt`, `TourFragment.kt` |
-| First aid | Show local instructions and offer an external clinic search. | `FirstAidFragment.kt`, `view_aid_steps.xml` |
+| First aid | Show local instructions and open Rabi Map in Centers. | `FirstAidFragment.kt`, `view_aid_steps.xml` |
 | Town selection | Pick a town or match an approximate location to one published town. | `TownPickerDialog.kt`, `DeviceTownLookup.kt`, `TownMatcher.kt` |
 | Home | Show the saved town, greeting, date and the first available post title. | `HomeFragment.kt`, `HomeViewModel.kt` |
 | Bite centers | Search by clinic, town or address. Check sources, hours and straight-line distance. Only verified clinics can have dated vaccine reports. | `CenterListFragment.kt`, `CenterListViewModel.kt`, `Center.kt` |

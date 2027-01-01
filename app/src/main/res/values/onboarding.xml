@@ -35,7 +35,7 @@
     <string name="aid_heading">First aid</string>
     <string name="aid_label">DOG OR CAT BITE OR SCRATCH</string>
     <string name="aid_source">World Health Organization • Rabies</string>
-    <string name="aid_maps">Find a clinic on Google Maps</string>
+    <string name="aid_maps">Find a clinic on Rabi Map</string>
     <string name="aid_no_handler">No app is available to open this link.</string>
     <string name="aid_reminder">Go now, even if you don’t have a queue number.</string>
     <string name="location_heading">Location &amp; disclaimer</string>

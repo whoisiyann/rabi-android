@@ -87,7 +87,7 @@ internal fun ViewCenterMapBinding.renderMapState(state: CenterListState) = with(
     }
     mapBack.contentDescription = getString(if (route) R.string.clear_route else R.string.clinic_map_back)
     mapPanel.show(center != null || empty || error != null || here, center?.id.takeUnless { here }, trip)
-    mapDetails.isVisible = center != null && !route && !here
+    mapDetailsContainer.isVisible = center != null && !route && !here
     mapDetails.text = center?.let { getString(R.string.center_area, clinicType(it), getString(R.string.clinic_more)) }
     mapsFallback.isVisible = center != null && !here
     mapsFallback.isEnabled = !state.loading

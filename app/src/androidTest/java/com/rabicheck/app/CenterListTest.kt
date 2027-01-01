@@ -837,6 +837,34 @@ class CenterListTest {
         onView(withText("Example Rural Health Unit")).check(matches(isDisplayed()))
     }
 
+    @Test fun firstAidOpensRabiMapAndDetailsHaveChevrons() = withHome { scenario ->
+        clinics = listOf(clinic.copy(point = ClinicPoint(16.04, 120.34)))
+        scenario.onActivity {
+            val nav = (it.supportFragmentManager.findFragmentById(R.id.main) as NavHostFragment).navController
+            nav.navigate(R.id.aid)
+        }
+        onView(withId(R.id.maps)).check(matches(allOf(withText(R.string.aid_maps), isCompletelyDisplayed())))
+        capture("first-aid-clinic")
+        onView(withId(R.id.maps)).perform(click())
+        browseWithoutLocation()
+        onView(withId(R.id.map_surface)).check(matches(isDisplayed()))
+        onView(withId(R.id.map_list)).perform(click())
+        reveal(scenario, R.id.clinic_actions)
+        onView(withId(R.id.center_view)).check { view, _ ->
+            assertNotNull((view as MaterialButton).icon)
+            assertEquals(MaterialButton.ICON_GRAVITY_TEXT_END, view.iconGravity)
+        }
+        capture("details-chevron")
+        onView(withId(R.id.clinic_pin)).perform(click())
+        browseWithoutLocation()
+        capture("map-details-chevron")
+        onView(withId(R.id.map_details)).check { view, _ ->
+            assertNotNull((view as TextView).compoundDrawablesRelative[2])
+        }
+        onView(withId(R.id.map_details)).perform(click())
+        onView(withId(R.id.detail_name)).check(matches(withText(clinic.name)))
+    }
+
     @Test fun offlineCentersOfferFirstAidAndRetry() {
         disconnected = true
         withHome { scenario ->
@@ -1346,6 +1374,7 @@ class CenterListTest {
 
     // Bring the full card into view
     private fun reveal(scenario: ActivityScenario<MainActivity>, id: Int) {
+        awaitScreen(scenario, "The clinic row was not laid out") { it.findViewById<View>(id)?.isLaidOut == true }
         scenario.onActivity { activity ->
             val list = activity.findViewById<RecyclerView>(R.id.center_list)
             val target = activity.findViewById<View>(id)

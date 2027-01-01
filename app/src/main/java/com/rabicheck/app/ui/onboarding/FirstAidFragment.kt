@@ -22,7 +22,16 @@ class FirstAidFragment : Fragment(R.layout.fragment_first_aid) {
         binding.washTimer.isVisible = arguments?.getBoolean("showTimer") == true
         binding.washTimer.setOnClickListener { openScreen(R.id.open_wash_timer) }
         binding.source.setOnClickListener { openRabiesSource() }
-        binding.maps.setOnClickListener { openBiteCenterMap() }
+        binding.maps.setOnClickListener {
+            val nav = findNavController()
+            val previous = nav.previousBackStackEntry
+            if (previous?.destination?.id == R.id.centers) {
+                previous.savedStateHandle["openRabiMap"] = true
+                nav.popBackStack()
+            } else {
+                openScreen(R.id.centers, Bundle().apply { putBoolean("openRabiMap", true) })
+            }
+        }
     }
 }
 
